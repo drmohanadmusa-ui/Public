@@ -293,3 +293,24 @@ Facts (v4.78.0, code + read-only data check 2026-11-28; real figures kept in cha
 - **66:** no priority muscles and no goal notes are set, so both optional blocks render as empty lines, while the floor rule always says "not on my priority list below".
 - **67:** notes have no edited date (only the whole exercise row has `updated_at`).
 - **68:** secondary muscles count only with "Count secondary muscles" on (currently off), at half a set. With it off, Leg Press would give hamstrings 0. Biceps 6/10 is a normal per-muscle target (any whole number 0-50, synced in `muscle_band`).
+
+## Batch 2026-11-28 (6): new gym from mid-December (setup file v2, 22 exercises)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 69 | Import must read every exercise field (category, liftType, primary/secondary muscles, weightIncrementKg, restSec, seatSetting, locationId, videoUrls, notes) for new and id-matched exercises; never overwrite notes on a match; only overwrite a field the file provides; validate step (2.5/5/10/20) and liftType. | change | question asked (Q70-Q72) |
+| 70 | Import "gymLocation": create or rename by id, add its period, validate dates, change the default only if makeDefault. | change | question asked (Q73) |
+| 71 | Import "settings": includeSecondaryMuscles and muscleBand (incl. perMuscle), old vs new shown before applying. | change | question asked (Q74-Q75) |
+| 72 | Re-importing the same file changes nothing. | change | agreed |
+| 73 | Review step summarises everything; wire it into Undo. | change | question asked (Q76) |
+| 74 | Every new field reaches Supabase; failed reads keep throwing. | change | agreed |
+| 75 | New muscle groups Adductors (inner thighs) and Abductors (outer hip), everywhere muscles are used, body map included. | change | question asked (Q77) |
+| 76 | Audit for other missing muscle groups, list for his decision. | question | question asked (Q78) |
+
+Facts (v4.78.0, code + read-only data check 2026-11-28):
+- **What imports today:** name, video links, notes (new exercises only) and `muscleGroups` (read as primary) and `exerciseSuggestions`. Ignored: category, liftType, muscleGroupsPrimary/Secondary, weightIncrementKg (falls back to 2.5), restSec (falls back to 60 s), seatSetting, locationId, the whole `gymLocation` and `settings` blocks. Without the location, all 22 would land with no location, and with locations on they would never be offered.
+- **Bugs on id-matched exercises:** an import with no videos wipes the existing videos; `muscleGroups` from the file is ignored when the exercise already has primary muscles.
+- **Undo** (Ctrl+Z) covers tasks only; training edits have none.
+- **liftType is used:** failure-test days pick isolation exercises (`isIsolationExercise`). All 19 current exercises are stored as isolation, including Leg Press, Chest Press and Low Row, and the Lift Type picker was removed from the editor in 4.59.
+- **Capacity check:** the file's MINs add up to 120 sets/week; the prompt's room is training days x 6 x 3 = 90, so it would always say "less than the MINs need", although one set can count for several muscles.
+- **The file already has** the abductor change, the adductor exercise and suggestion, and both perMuscle targets; no edits needed. 19 current exercises, all at the current location; no name clash.
