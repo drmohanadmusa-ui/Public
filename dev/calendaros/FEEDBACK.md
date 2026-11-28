@@ -326,6 +326,8 @@ Facts (v4.78.0, code + read-only data check 2026-11-28):
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | question asked (pick A, B or C) |
+| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | question asked (pick A-F) |
 
 Drafts shown on a private preview page (not in the repo): A anatomy chart (split heads, flat colour, thin outline), B muscle fibres (A's shapes plus fibre lines and shading), C soft silhouette (one shape per muscle, no outline, set into a solid body). All keep the 13 groups, front + back side by side, the same viewBox size, tap/click per muscle, and the same colour states.
+
+2026-11-28: he likes the drafts more than today's map; wants three more, "outside the box", keeping A's tap-to-highlight and B's muscle fibres. Added D engraved écorché (shaded bellies, fibres following each muscle's outline), E thermal glow (dark figure, glow strength = sets this week, fine fibres), F line study (fibre lines only in the status colour, tapped muscle fills solid). Every draft now highlights the tapped muscle (others dim). Same preview page.
