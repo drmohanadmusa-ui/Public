@@ -321,3 +321,68 @@ Facts (v4.78.0, code + read-only data check 2026-11-28):
 - Import reads every exercise field via `importExerciseFields` (only fields the file gives; notes never overwritten on a match; videos no longer wiped; invalid step / lift type / rest / location / muscle skipped and listed). `gymLocation` and `settings` via `resolveImportGymLocation` / `resolveImportSettings` / `applyImportSetup`; the file's period replaces that location's period; an overlap with another location's period is refused. Review screen shows `importChangeSummaryHtml` at the top (dates with the year); a second import shows "Nothing" and changes nothing. Undo import button after a setup import (`undoLastTrainingImport`), refused once a new exercise has sets; no Ctrl+Z.
 - Adductors / Abductors in `MUSCLE_GROUPS` (labels, targets 4-8, reasons, 4 rest tips each, both body maps: inner thigh front, outer hip back). Lift Type picker back in the exercise editor.
 - Coaching fixes as decided in Q61-Q69 (see the facts above). Checked in a real browser: the setup file imported into a copy of the current 19-exercise library (scratchpad only): 22 exercises with every field, 19 untouched, location + period, 13 targets, rows sent to Supabase, second import identical.
+
+## Batch 2026-11-28 (7): body map style
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | shipped (v5.0.0) |
+
+Drafts shown on a private preview page (not in the repo): A anatomy chart (split heads, flat colour, thin outline), B muscle fibres (A's shapes plus fibre lines and shading), C soft silhouette (one shape per muscle, no outline, set into a solid body). All keep the 13 groups, front + back side by side, the same viewBox size, tap/click per muscle, and the same colour states.
+
+2026-11-28: he likes the drafts more than today's map; wants three more, "outside the box", keeping A's tap-to-highlight and B's muscle fibres. Added D engraved écorché (shaded bellies, fibres following each muscle's outline), E thermal glow (dark figure, glow strength = sets this week, fine fibres), F line study (fibre lines only in the status colour, tapped muscle fills solid). Every draft now highlights the tapped muscle (others dim). Same preview page.
+
+2026-11-28 (2): D-F better but too similar to each other; he wants something more anatomically accurate, more options, or inspiration images to react to. Sent a numbered list of references (open-source anatomical SVG body maps with MIT licences, two commercial apps as style-only references, Gray's-based textbook plates). Proposed building on an MIT-licensed anatomical SVG mapped onto our 13 groups instead of hand-drawn shapes. Waiting for his likes per reference.
+
+2026-11-28 (3): he picked reference 1 (MuscleMap, MIT, github.com/melihcolpan/musclemap) and asked for 2-3 ways to implement it. Preview page now shows 3 options on the real MuscleMap male front/back paths, with its ~40 parts grouped into our 13 (upper/lower chest -> chest; obliques -> abs; front/rear delt + rotator cuff -> shoulders; inner/outer quad -> quads; traps + rhomboids -> traps; upper back -> lats; the two small upper-outer gluteal pieces and the front hip piece -> abductors; serratus, neck, forearms, calves, hands, feet, head stay neutral): 1 clean anatomy (flat status colour), 2 anatomy with fibres + shading, 3 heat glow (dark, brightness = sets). Tap highlights the whole group. Needs the MIT credit line in the app. Waiting for his pick.
+
+2026-11-28 (4): he likes option 2 (anatomy with fibres) but not the small lines inside a muscle group (e.g. upper/lower chest). Preview now shows 2A (with inner lines) and 2B (without: only each group's outer outline, left and right sides kept separate, fibres and shading kept; shading sized per group side). Waiting for 2A or 2B.
+
+**Decision 2026-11-28: option 2B**, to ship in the next version. Build notes:
+- Source: MuscleMap male front + back paths (MIT, github.com/melihcolpan/musclemap, files `Sources/MuscleMap/Data/MaleFrontPaths.swift` and `MaleBackPaths.swift`; front at x 0-727, back at x 718-1445, y 95-1375, viewBox `0 95 1445 1280`). Add the MIT credit line in the app (e.g. under the Weekly Volume map or in Settings > About).
+- Grouping into the 13 groups as listed above; the two small gluteal paths starting above y 700 are abductors, the front hipFlexors piece is abductors; serratus, neck, forearm, hands, knees, tibialis, calves, ankles, feet, head, hair stay neutral.
+- Look: per group and side, an outline ring in the background colour, then the parts filled and stroked in the status colour so no inner lines show; fibre hatching at each group's pull angle; soft shading per group side; untracked parts in soft grey.
+- Keep: tap highlights the whole group (others dim, outline in the highlight colour), tap again clears; same status colours; filter-by-muscle click on the Weekly Volume map; titles with set counts.
+- Replaces both maps: `renderWeeklyVolumePanel` body map and `bodyFigureMiniSVG` (Muscles by Day). Check dark mode, the small size and the phone layout with screenshots; no SQL.
+
+## Batch 2026-11-28 (8): major redesign (plan and mockups only, nothing shipped)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 78 | Major overhaul: the look is too complicated; make it beautiful and easy to use, drawing elements from the LedgerOS redesign (before/after). Done in stages. Likes Aurora, glass, animation; open to a complete redesign. | change | shipped (v5.0.0) |
+| 79 | He only uses Dashboard, Settings and Training. Remove Calendar and Overdue entirely; list every page with keep/remove. | change | shipped (v5.0.0) |
+| 80 | Dashboard first: understand its function, check best practice, keep core functions, drop or replace what isn't needed. | change | shipped (v5.0.0) |
+| 81 | Training page to match the new design later; the phone workout screen is perfect: no changes. | change | shipped (v5.0.0) |
+| 82 | Edit windows (e.g. Edit Exercise) are cluttered, text overlaps, intimidating: fix. | change | shipped (v5.0.0) |
+| 83 | New splash / loading screen, inspired by LedgerOS's options but not the same. | change | shipped (v5.0.0) |
+
+Mockup page (private, invented data): https://claude.ai/artifact/XTtrhHvD6dcQBxsVNTU6iY (tabs: Plan, Dashboard, Edit window, Splash, Settings).
+Facts (v4.79.0 + read-only data 2026-11-28): 12 pages (dashboard, overdue, tasks, calendar, week, lists, health, training, recipes, coffee, progress, settings). Cloud data: 447 one-time + 167 repeating tasks, 2,959 completions, 16 lists / 85 items, 93 health days (logged up to today), 1 recipe, 0 coffee rows. Settings is one page of 17 cards. Edit Exercise has 11 stacked fields with long explanations inside the labels.
+Proposal: keep Dashboard (becomes "Today"), Training (phone untouched), Settings (7 sections); remove Overdue, Calendar, Week, Recipes, Coffee; merge All Tasks and Progress into Today; Health Log and Lists his call. Removing a page deletes its code only; cloud data untouched. Stages: 1 look + Today + splash + removals, 2 edit windows (one side-sheet style), 3 Settings, 4 Training desktop restyle.
+Look: LedgerOS-style floating glass rail + top bar, drifting Aurora, accent-driven; CalendarOS's own violet-to-teal palette, Geist + Instrument Serif for big dates; Today = one ring, overdue line, tasks as glass cards with a View menu (hide completed, hide missed/moved, group by location), area chips, today's workout, week on-time bars, health line, coming up.
+Questions: Q79 overdue line on Today (A) or none (B); Q80 Health Log keep + quick line (A) or remove (B); Q81 Lists remove (A) / hide (B) / keep (C); Q82 All Tasks fold into Today (A) or keep page (B); Q83 violet-teal Aurora (A) or current colours (B); Q84 splash A/B/C or all three as a choice; Q85 keep a "classic" copy like LedgerOS (A) or not (B).
+
+**His answers (2026-11-28):** Recipes + Coffee: keep but hidden, with a Settings switch to show/hide pages (the app already has hidden pages under "Sidebar Pages & Order"; reuse it). Overdue: A (page goes, one "N overdue" line on Today). Health Log: keep, no line on Today. Lists: keep. All Tasks: A (fold into Today). Colours: A looks good, wants more options in that style. Splash: keep all three, B (Week sweep) default; animation loops until data is fully loaded; show load % and version on it. Classic copy: A (keep today's app as a classic link, like LedgerOS). Today: no training card; what else?
+Mockup v2 (same link): six Aurora palettes to try on the whole page (Violet tide, Ocean dusk, Northern lights, Sunset glow, Rose quartz, Midnight gold); Today's right column with switchable cards (Up next timeline with a now line, Pinned list from Lists, Streaks for daily habits, This week on time, Coming up, Quick add); splash screens that loop with step name, % and version until 100%, then finish; Settings > Appearance adds "Pages in the menu" switches.
+Still open: palette choice (one, or all six as a Settings choice); which right-column cards (recommended: Up next + Pinned list + This week + Coming up).
+
+**His answers (2026-11-28, 2):** palettes: keep all six as a Settings choice. Today's right-hand cards: OK (Up next, Pinned list, This week, Coming up). Splash: if loading finishes mid-loop, the current loop plays to its end before the finishing move. Show mockups of every page we keep (Training, Health Log, Lists, Recipes, Coffee too), each redesigned after understanding its function.
+Mockup v3 (same link): splash loops finish their cycle first; Settings has all seven sections filled in plus the palette choice. New page mockups:
+- Training (desktop; phone workout untouched): 7 sub-pages become 4: Today (log with sets table, suggestion chip, rest timer, weekly sets per muscle against the target band), Plan (Calendar View + Session Library: week grid, drag to move or swap, Review Pack and Import buttons), Library (exercises with muscle and location filters, weight step, last weight, video and stale-note badges; Resources linked to exercises), Progress (e1RM chart, week/month summary, Log History).
+- Health Log: day strip with completion dots, metric cards with a 14-day trend and 7-day average, groups kept, one "Mark day complete" button; Manage Metrics moves into a Customize sheet.
+- Lists: two panes (folders and lists with progress; the open list with quick add, drag, uncheck all, pin to Today).
+- Recipes (hidden by default): cards with meal filters; recipe view with servings scaling, ingredient tick list, numbered steps, import from AI, "add ingredients to Groceries".
+- Coffee (hidden by default): Brew (calculator + brew timer), Beans (bags with days since roast and amount left), Journal (taste scores), Insights.
+Waiting for his comments on the page mockups.
+
+**His notes before the build (2026-11-28, 3):** Health: keep moving between days with Alt+arrows, and Tab from one box to the next. Training: the number boxes are a bit big, make them smaller. Lists: keep the export (button copies the text to the clipboard) and the clear completed. In general, keep the original functionality as much as possible (applies to all pages, including Coffee with all its researched fields); refine later. Otherwise OK: ship everything as one version, 5.0.0.
+
+**Shipped 2026-11-28 as v5.0.0.** No SQL. Approach: one new CSS token layer (`body.v5:not(.mw-focus)`) restyles every page, so all existing functions stay; the phone workout screen is excluded and was checked pixel-identical to 4.79.0.
+- Classic copy: `CalendarOS-classic.html` = 4.79.0 frozen, plus a "Switch to the new look" link; the new app has "Classic look" in the side bar and Settings > Appearance > Look. Same data (settings keep unknown keys).
+- Look: floating glass rail, Aurora background, Geist + Instrument Serif; six palettes (`V5_PALETTES`, `body[data-palette]`), Background Aurora/Plain, Motion on/off (all device settings, no SQL).
+- Pages: Overdue, Calendar, Week, Progress removed from the menu and routing (`V5_REMOVED_PAGES`; their code is still in the file for a later clean-up); All Tasks opens from Today's "Manage tasks". Recipes and Coffee hidden once by default (`v5PagesSet`), Page Visibility shows them.
+- Today (`renderDashboard`): ring, overdue line + Review filter, View menu with the three switches, area chips, same task tickets; right cards Up next (open tasks by priority, follows the area filter: tasks have no times, so no clock timeline), Pinned list (the list itself; the floating pinned panel stays off on Today), This week on time by day, Coming up (one-time tasks, 14 days).
+- Loading screen: Week sweep (default), Aurora bloom, Three rings; % from the sync steps, version, finishes the running loop (`V5_SPLASH_CYCLE_MS`) before revealing; motion off / reduced motion skips the wait.
+- Training (computer): 4 tabs (Today, Plan = Calendar + Sessions, Library = Exercises + Resources, Progress = Trends + History); smaller number boxes. Edit windows (exercise, add exercise, task, metric, goals) as side sheets / bottom sheets with label hints. Health: 7-day strip, Customize metrics fold; Alt+arrows and Tab unchanged. Lists, Recipes, Coffee: same layout and functions, new look.
+- Body map 2B (item 77): MuscleMap (MIT, credit in the code and changelog), one shape per group-side via an SVG close filter, masked fibres and shading, on Weekly Volume and Muscles by Day.
+- Not done in this version (to refine later if wanted): a global top bar, the Lists two-pane layout, Recipes/Coffee/Health redesigns from the mockups beyond the shared look, deleting the removed pages' code.

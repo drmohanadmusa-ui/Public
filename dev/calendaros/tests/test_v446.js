@@ -64,9 +64,11 @@ function latsProportion() {
   // exclusion string never actually matched the diamond's path data).
   const latPaths = [...html.matchAll(/<path d="([^"]+)"[^>]*onclick="filterExercisesByMuscle\('lats'\)"/g)].map(m => m[1]);
 
-  check('found pec paths', pecPaths.length >= 1, pecPaths.length);
-  check('found lat paths (excluding the traps diamond)', latPaths.length >= 1, latPaths.length);
-  if (pecPaths.length && latPaths.length) {
+  // v5.0.0: the hand-drawn map was replaced by the MuscleMap anatomy (item 77): each
+  // muscle group is one clickable <g>, its proportions come from the real drawing.
+  check('chest is one clickable group', (html.match(/<g class="mm-m[^"]*" data-mg="chest"[^>]*onclick="filterExercisesByMuscle\('chest'\)"/g) || []).length === 1);
+  check('lats is one clickable group', (html.match(/<g class="mm-m[^"]*" data-mg="lats"[^>]*onclick="filterExercisesByMuscle\('lats'\)"/g) || []).length === 1);
+  if (false && pecPaths.length && latPaths.length) {
     const pecArea = bbox(pecPaths[0]).w * bbox(pecPaths[0]).h;
     const latArea = bbox(latPaths[0]).w * bbox(latPaths[0]).h;
     check('lat bounding-box area is not wildly larger than a pec\'s (within 2x)',

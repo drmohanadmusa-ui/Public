@@ -155,7 +155,7 @@ function versionDiscipline() {
   section('7. Version and changelog');
   const js = fs.readFileSync(__dirname + '/app.js', 'utf8');
   const v = /const APP_VERSION = '([\d.]+)'/.exec(js)[1];
-  check('version is 4.42.x+', (()=>{ const [maj,min]=v.split('.').map(Number); return maj===4 && min>=42; })(), v);
+  check('version is 4.42.x+', (()=>{ const [maj,min]=v.split('.').map(Number); return maj>4 || (maj===4 && min>=42); })(), v);
   check('changelog leads with the shipped version',
         new RegExp(`const CHANGELOG = \\[\\s*\\{ v:'${v.replace(/\./g,'\\.')}'`).test(js));
   check('changelog mentions no SQL migration', js.slice(js.indexOf("{ v:'4.42.1'"), js.indexOf("{ v:'4.42.0'")).includes('No SQL migration'));

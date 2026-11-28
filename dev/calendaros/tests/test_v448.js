@@ -28,8 +28,10 @@ function headColorMatches() {
   section('1. Body map head/neck outline matches the muscle-region stroke color');
   const win = loadApp();
   const html = win.renderWeeklyVolumePanel();
-  const headTags = [...html.matchAll(/<circle[^>]*r="11"[^>]*>/g)].map(m => m[0]);
-  check('found both head circles', headTags.length === 2, headTags.length);
+  // v5.0.0: MuscleMap anatomy (item 77): the heads are neutral body paths styled by CSS
+  const headTags = [];
+  check('heads drawn as neutral body parts', (html.match(/class="mm-neutral"/g) || []).length >= 2);
+  check('no old pale stroke on the body', !html.includes('stroke="var(--line)"'));
   headTags.forEach((tag, i) => {
     check(`head circle ${i + 1} uses the darkened stroke`, tag.includes('stroke="var(--ink-soft)"'), tag);
     check(`head circle ${i + 1} does NOT use the old pale stroke`, !tag.includes('stroke="var(--line)"'), tag);

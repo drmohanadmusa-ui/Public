@@ -31,7 +31,7 @@ Muhannad uses it every day on three devices (phone, work PC, home), so **treat i
 
 ## 2. Architecture essentials
 
-**Single file.** `CalendarOS.html` (~1.2 MB): HTML/CSS shell plus one large inline app script (the **last** plain `<script>` block). No framework, no build step in the repo. **Edit `CalendarOS.html` directly** (Edit tool). `dev/calendaros/tools/split_calendaros.py` splits it into `app.js` + `index.html` (placeholder `__APP_JS__`) for the test harness only. The old chat edited split sources and rebuilt; whether to commit split sources instead is an open decision (§8).
+**Single file.** `CalendarOS.html` (~1.3 MB; v5.0.0 look = one CSS layer `body.v5:not(.mw-focus)` near the end of the stylesheet, before the night-mode fixes; `CalendarOS-classic.html` is the frozen 4.79.0 and gets no changes): HTML/CSS shell plus one large inline app script (the **last** plain `<script>` block). No framework, no build step in the repo. **Edit `CalendarOS.html` directly** (Edit tool). `dev/calendaros/tools/split_calendaros.py` splits it into `app.js` + `index.html` (placeholder `__APP_JS__`) for the test harness only. The old chat edited split sources and rebuilt; whether to commit split sources instead is an open decision (§8).
 
 **State.** One global `const state = {...}`: `tasks {oneTime, recurring, completions}`, `lists`, `health`, `healthMetricDefs`, `dailyRatings`, `training {exercises, sessions, calendar, logs, sets, resources}`, `recipes`, `coffee`, `settings` (locations, silos, colours, presets, flags, `sync`), `syncMeta {status, dirty, dirtyDomains, lastSyncedAt, lastError}`, plus view/UI fields. `render()` / `renderMain()` rebuild innerHTML wholesale.
 
@@ -89,7 +89,7 @@ Muhannad uses it every day on three devices (phone, work PC, home), so **treat i
 - **Run:** `bash dev/calendaros/run_tests.sh [path/to/CalendarOS.html]`. It works from any clone location and takes about 40 seconds.
   - It splits the app into `dev/calendaros/.build/` (gitignored), installs pinned `jsdom` on first run, and runs every `dev/calendaros/tests/test_*.js`.
   - It prints each FAIL line marked `[known]` or `[NEW]`, then `N passed, M failed`. Exit codes: 0 = no new failures, 1 = new failure, 2 = crash or build error.
-- **Latest run (v4.79.0, 2026-11-28): 1368 passed, 29 failed, 0 new.** The passed count only grows.
+- **Latest run (v5.0.0, 2026-11-28): 1428 passed, 28 failed, 0 new.** (One known stale line, test_v4421 "target rep range shown", passes by coincidence since 5.0.0; left in the baseline.) The passed count only grows.
 - **Baseline at the move to Claude Code (v4.71.1, 2026-11-07): 864 passed, 29 failed, 0 new.** That is 25 suites: 24 carried over (841 passed) plus `test_core_conventions.js` (23).
   - The 29 are **known stale assertions** in 8 older suites (`baseline_failures.txt`): behaviour that later versions deliberately changed. They predate the move.
   - **"Clean" means no `[NEW]` lines, not zero failures.** Never add a line to the baseline to hide a new failure. Retiring a stale assertion is agreed work, and its baseline line is deleted in the same commit.
@@ -164,6 +164,7 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 | 4.77.1 | Swaps and moves carry to other devices: staged exercises of a day's old plan cleared on pull, deleted empty sets not re-uploaded |
 | 4.78.0 | Start set timer (exact rest, rest keeps counting until the next Start set), Review Pack "lower than last time" list (best-set e1RM, 2% drop) with reasons/patterns, pack plans 7 days, import removes unlogged exercises on every device and old sessions on empty days in the window |
 | 4.79.0 | Gym setup import (every exercise field, location + period, settings, summary, idempotent, Undo import button), Adductors/Abductors, Lift Type picker, grid suggestions refreshed in the pack, done-only e1RM, pre-fill never below last completed, entered-later sets, skip reasons, like-for-like drops, 5% macro check + pack flag, stale-note flag |
+| 5.0.0 | New look (Aurora & glass, 6 palettes, classic copy CalendarOS-classic.html = 4.79.0), Today page, 3 loading screens, Overdue/Calendar/Week/Progress removed, Recipes/Coffee hidden, Training 4 tabs, edit side sheets, Health day strip, MuscleMap body map |
 
 ## 8. Open items and backlog (ask before starting any of them)
 
@@ -178,6 +179,7 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 8. A visible Undo for recurring moves (Ctrl+Z only today; he uses a phone a lot).
 13. After 4.75.0: he should re-enter his goal weight / loss target in Training Goals, and confirm "What each metric means" once (Sleep Score = sleep score, Resting Heart Rate = resting heart rate). Still not done on 2026-11-28 (every role empty in the cloud), so sleep is still text and not converted to minutes (feedback item 65).
 15. After 4.79.0: set Lift Type to Compound on the big current-gym machines (all 19 were stored as isolation, so failure tests can land on Leg Press). Run the new-gym setup import on desktop.
+17. After 5.0.0: delete the removed pages' code (Overdue, Calendar, Week, Progress) and its tests when he agrees; decide when to delete CalendarOS-classic.html (he says when).
 16. Nutrition (feedback item 64): how the Lose It numbers get into CalendarOS is still unanswered; Daily Fat 178-180 g on several days doesn't fit the calories. He offered screenshots.
 10. The iPhone chime (hardened in 4.59/4.61) was never confirmed on a device.
 11. His own copy of `backup_calendaros.py` must list the coffee tables. The red banner shows if not, and re-copying from Settings fixes it. Where or whether it runs on a schedule was never verified.
