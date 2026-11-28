@@ -321,3 +321,11 @@ Facts (v4.78.0, code + read-only data check 2026-11-28):
 - Import reads every exercise field via `importExerciseFields` (only fields the file gives; notes never overwritten on a match; videos no longer wiped; invalid step / lift type / rest / location / muscle skipped and listed). `gymLocation` and `settings` via `resolveImportGymLocation` / `resolveImportSettings` / `applyImportSetup`; the file's period replaces that location's period; an overlap with another location's period is refused. Review screen shows `importChangeSummaryHtml` at the top (dates with the year); a second import shows "Nothing" and changes nothing. Undo import button after a setup import (`undoLastTrainingImport`), refused once a new exercise has sets; no Ctrl+Z.
 - Adductors / Abductors in `MUSCLE_GROUPS` (labels, targets 4-8, reasons, 4 rest tips each, both body maps: inner thigh front, outer hip back). Lift Type picker back in the exercise editor.
 - Coaching fixes as decided in Q61-Q69 (see the facts above). Checked in a real browser: the setup file imported into a copy of the current 19-exercise library (scratchpad only): 22 exercises with every field, 19 untouched, location + period, 13 targets, rows sent to Supabase, second import identical.
+
+## Batch 2026-11-28 (7): body map style
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | question asked (pick A, B or C) |
+
+Drafts shown on a private preview page (not in the repo): A anatomy chart (split heads, flat colour, thin outline), B muscle fibres (A's shapes plus fibre lines and shading), C soft silhouette (one shape per muscle, no outline, set into a solid body). All keep the 13 groups, front + back side by side, the same viewBox size, tap/click per muscle, and the same colour states.
