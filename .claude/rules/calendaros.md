@@ -81,6 +81,7 @@ Muhannad uses it every day on three devices (phone, work PC, home), so **treat i
   - sets are never auto-created for past days; plan import (4.78) removes every exercise without a done set on today and later covered dates (deletes sent to the cloud) and old sessions on days in the next 7 the plan leaves empty (`REVIEW_PLAN_DAYS`); the Review Pack plans 7 days, history 30
   - moving or swapping a day clears not-done training on the dates involved (`clearNotDoneTrainingForDate`); there is no Plan day button any more
   - **locations (4.76):** one `locationId` per exercise or `'everywhere'`; no location = never offered once any location exists (`exerciseAtLocation`, `locationForDate`)
+  - **4.79:** a staged working weight is never below the last completed weight (`stagedWeightFor`); e1RM counts done sets only; sets ticked on a later day than their date carry no timing (`setEnteredLater`); muscles are the 13 in `MUSCLE_GROUPS` (adductors, abductors added)
 - **Never put credentials or tokens in any file.** Test fixtures use invented data: names (Layla, Sam), silos (Alpha/Beta/Gamma), locations (Site A/B, Home, Office), host `proj.example.test`, PIN `1234`.
 
 ## 4. Tests
@@ -88,7 +89,7 @@ Muhannad uses it every day on three devices (phone, work PC, home), so **treat i
 - **Run:** `bash dev/calendaros/run_tests.sh [path/to/CalendarOS.html]`. It works from any clone location and takes about 40 seconds.
   - It splits the app into `dev/calendaros/.build/` (gitignored), installs pinned `jsdom` on first run, and runs every `dev/calendaros/tests/test_*.js`.
   - It prints each FAIL line marked `[known]` or `[NEW]`, then `N passed, M failed`. Exit codes: 0 = no new failures, 1 = new failure, 2 = crash or build error.
-- **Latest run (v4.78.0, 2026-11-28): 1303 passed, 29 failed, 0 new.** The passed count only grows.
+- **Latest run (v4.79.0, 2026-11-28): 1365 passed, 29 failed, 0 new.** The passed count only grows.
 - **Baseline at the move to Claude Code (v4.71.1, 2026-11-07): 864 passed, 29 failed, 0 new.** That is 25 suites: 24 carried over (841 passed) plus `test_core_conventions.js` (23).
   - The 29 are **known stale assertions** in 8 older suites (`baseline_failures.txt`): behaviour that later versions deliberately changed. They predate the move.
   - **"Clean" means no `[NEW]` lines, not zero failures.** Never add a line to the baseline to hide a new failure. Retiring a stale assertion is agreed work, and its baseline line is deleted in the same commit.
@@ -162,6 +163,7 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 | 4.77.0 | Sync safety for sets (reload keeps sets, newer copy wins before push), weight step synced, set start times + workout times, untick asks, heavier weight red, volume-based new bests, week/month summary on Progress, search shows occurrence dates, "Done, Move It". **SQL:** `weight_increment_kg`, `edited_at`, `started_at` |
 | 4.77.1 | Swaps and moves carry to other devices: staged exercises of a day's old plan cleared on pull, deleted empty sets not re-uploaded |
 | 4.78.0 | Start set timer (exact rest, rest keeps counting until the next Start set), Review Pack "lower than last time" list (best-set e1RM, 2% drop) with reasons/patterns, pack plans 7 days, import removes unlogged exercises on every device and old sessions on empty days in the window |
+| 4.79.0 | Gym setup import (every exercise field, location + period, settings, summary, idempotent, Undo import button), Adductors/Abductors, Lift Type picker, grid suggestions refreshed in the pack, done-only e1RM, pre-fill never below last completed, entered-later sets, skip reasons, like-for-like drops, 5% macro check + pack flag, stale-note flag |
 
 ## 8. Open items and backlog (ask before starting any of them)
 
@@ -174,7 +176,9 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 6. Retire the "Mobile workout (beta)" switch? (Keep the desktop layout code either way.)
 7. Remove the inert hydration plumbing (table sync, settings columns, backup entry)?
 8. A visible Undo for recurring moves (Ctrl+Z only today; he uses a phone a lot).
-13. After 4.75.0: he should re-enter his goal weight / loss target in Training Goals, and confirm "What each metric means" once (Sleep Score = sleep score, Resting Heart Rate = resting heart rate).
+13. After 4.75.0: he should re-enter his goal weight / loss target in Training Goals, and confirm "What each metric means" once (Sleep Score = sleep score, Resting Heart Rate = resting heart rate). Still not done on 2026-11-28 (every role empty in the cloud), so sleep is still text and not converted to minutes (feedback item 65).
+15. After 4.79.0: set Lift Type to Compound on the big current-gym machines (all 19 were stored as isolation, so failure tests can land on Leg Press). Run the new-gym setup import on desktop.
+16. Nutrition (feedback item 64): how the Lose It numbers get into CalendarOS is still unanswered; Daily Fat 178-180 g on several days doesn't fit the calories. He offered screenshots.
 10. The iPhone chime (hardened in 4.59/4.61) was never confirmed on a device.
 11. His own copy of `backup_calendaros.py` must list the coffee tables. The red banner shows if not, and re-copying from Settings fixes it. Where or whether it runs on a schedule was never verified.
 

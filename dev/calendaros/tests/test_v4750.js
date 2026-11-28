@@ -123,13 +123,13 @@ const set = (setNo, reps, extra) => Object.assign({ setNo, reps, weightKg: 40, r
     await win.setMetricValue('m_carb', '200');
     const e = () => t.state.health.find(h => h.date === today);
     check('macros within 10%: saved, no warning', e().custom.m_carb === 200 && !win.document.getElementById('macroWarnOverlay'));
-    await win.setMetricValue('m_fat', '80');   // 600+800+720 = 2120 <= 2200
-    check('2120 vs 2000 kcal is within 10%', e().custom.m_fat === 80 && !win.document.getElementById('macroWarnOverlay'));
-    await win.setMetricValue('m_fat', '120');  // 600+800+1080 = 2480 > 2200
-    check('over 10%: warning shown', !!win.document.getElementById('macroWarnOverlay'));
-    check('over 10%: not saved yet', e().custom.m_fat === 80);
-    await win.setMetricValue('m_fat', '120', true);
-    check('Save anyway saves', e().custom.m_fat === 120);
+    await win.setMetricValue('m_fat', '70');   // 600+800+630 = 2030 <= 2100 (5% since v4.79.0)
+    check('2030 vs 2000 kcal is within 5%', e().custom.m_fat === 70 && !win.document.getElementById('macroWarnOverlay'));
+    await win.setMetricValue('m_fat', '80');   // 600+800+720 = 2120 > 2100
+    check('over 5%: warning shown', !!win.document.getElementById('macroWarnOverlay'));
+    check('over 5%: not saved yet', e().custom.m_fat === 70);
+    await win.setMetricValue('m_fat', '80', true);
+    check('Save anyway saves', e().custom.m_fat === 80);
     win.document.querySelectorAll('.modal-overlay').forEach(o => o.remove());
 
     // day complete

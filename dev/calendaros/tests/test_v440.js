@@ -94,8 +94,9 @@ async function warmupExclusion() {
   const win = loadApp();
   // epley1RM already strips isWarmup internally, so passing a mix gives the
   // same result as passing working-sets only.
-  const warmupSet = { reps:8, weightKg:60, isWarmup:true, toFailure:false };
-  const workingSet = { reps:8, weightKg:50, isWarmup:false, toFailure:false };
+  // v4.79.0: epley1RM only counts done sets, so the fixtures are done sets
+  const warmupSet = { reps:8, weightKg:60, isWarmup:true, toFailure:false, done:true };
+  const workingSet = { reps:8, weightKg:50, isWarmup:false, toFailure:false, done:true };
   const e1rmAll = win.epley1RM([warmupSet, workingSet]);
   const e1rmWorking = win.epley1RM([workingSet]);
   check('epley1RM strips warmup sets internally', e1rmAll === e1rmWorking,
