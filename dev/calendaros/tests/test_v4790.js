@@ -141,7 +141,9 @@ const FILE = () => ({
     check('weekly volume body map: both regions, clickable', panel.includes("filterExercisesByMuscle('adductors')") && panel.includes("filterExercisesByMuscle('abductors')"));
     check('weekly volume: target rows for both', panel.includes('Adductors') && panel.includes('Abductors'));
     const mini = win.bodyFigureMiniSVG(() => 'fill:red', (mg) => mg);
-    check('mini body map: adductors and abductors', mini.includes('<title>adductors</title>') && mini.includes('<title>abductors</title>'));
+    const cnt = (x) => mini.split(x).length - 1;
+    check('mini body map: both sides of adductors and abductors', cnt('<title>adductors</title>') === 2 && cnt('<title>abductors</title>') === 2, cnt('<title>adductors</title>'));
+    check('weekly map: both sides of both regions', ['M 60 104', 'M 80 104', 'M 44 100', 'M 96 100'].every(d => panel.includes('d="' + d)));
     t.state.settings.includeSecondaryMuscles = true;
     const credits = win.exMuscleGroupCredits({ muscleGroupsPrimary: ['abductors'], muscleGroupsSecondary: ['glutes'] });
     check('volume credit: abductors 1, glutes 0.5', credits.abductors === 1 && credits.glutes === 0.5);
@@ -149,6 +151,10 @@ const FILE = () => ({
     win.openEditExerciseModal('LP');
     const body = win.document.body.innerHTML;
     check('editor: Lift Type picker and new muscles', body.includes('editExLiftTypePills') && body.includes('Compound') && body.includes('Adductors'));
+    const pill = win.document.querySelector('#editExLiftTypePills .radio-pill[data-val="compound"]');
+    if (pill) win.pickExCategoryUI('editExLiftTypePills', pill);
+    await win.submitEditExercise('LP');
+    check('editor: Lift Type saved', t.state.training.exercises.find(e => e.id === 'LP').liftType === 'compound');
   }
 
   // ---- 5. coaching-review fixes
@@ -202,6 +208,12 @@ const FILE = () => ({
       mk({ date: d(-4), exerciseId: 'AB', setNo: 1, weightKg: 30, reps: 15, done: true }));
     t.state.training.sessions.push({ id: 'S2', name: 'Core', type: 'strength', blocks: [{ exerciseId: 'AB', sets: 2, reps: '10-15' }] });
     t.state.training.calendar.push({ date: d(-12), sessionId: 'S2' }, { date: d(-4), sessionId: 'S2' });
+    // a heavier failure set alone would make the next session look lower
+    t.state.training.sets.push(
+      mk({ date: d(-14), exerciseId: 'CP', setNo: 1, weightKg: 35, reps: 12, done: true, toFailure: true }),
+      mk({ date: d(-14), exerciseId: 'CP', setNo: 2, weightKg: 30, reps: 15, done: true }),
+      mk({ date: d(-7), exerciseId: 'CP', setNo: 1, weightKg: 30, reps: 15, done: true }));
+    check('drops: a heavier failure set is not the baseline', !win.lowerThanLastTime(d(-30)).some(x => x.exercise === 'Chest Press'), JSON.stringify(win.lowerThanLastTime(d(-30))));
     check('drops: a failure set is not a baseline', !win.lowerThanLastTime(d(-30)).some(x => x.exercise === 'Crunch Machine'), JSON.stringify(win.lowerThanLastTime(d(-30))));
     t.state.training.sets.push(mk({ date: d(-20), exerciseId: 'AB', setNo: 1, weightKg: 30, reps: 18, done: true }));
     t.state.training.calendar.push({ date: d(-20), sessionId: 'S2' });
