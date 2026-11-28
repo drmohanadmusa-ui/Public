@@ -129,7 +129,7 @@ function nextDow(win, from, abbr) {
       hamstrings: [8, 14], glutes: [8, 14], traps: [6, 12], abs: [6, 12], lower_back: [4, 8] };
     const allSug = Object.entries(sug).every(([mg, [a, b]]) => { const r = win.muscleBandFor(mg); return r.min === a && r.max === b; });
     check('targets: suggested defaults used when nothing edited', allSug, JSON.stringify(win.allMuscleTargets()));
-    check('targets: all 11 muscle groups covered', Object.keys(win.allMuscleTargets()).length === 11);
+    check('targets: all 13 muscle groups covered (adductors/abductors since 4.79.0)', Object.keys(win.allMuscleTargets()).length === 13);
     check('targets: colour uses the muscle\'s own range (6 sets: traps in range, chest under)',
       win.muscleVolumeColour(6, win.muscleBandFor('traps')) === 'var(--teal)' && win.muscleVolumeColour(6, win.muscleBandFor('chest')) === '#E9B84A');
     t.state.settings.sync = { url: 'https://proj.example.test', anonKey: 'anon', pin: '1234' };
@@ -168,7 +168,7 @@ function nextDow(win, from, abbr) {
     t.state.muscleTargetsOpen = true;
     panel = win.renderWeeklyVolumePanel();
     const rows = (panel.match(/class="muscle-target-row"/g) || []).length;
-    check('panel: one editor row per muscle', rows === 11, rows);
+    check('panel: one editor row per muscle', rows === 13, rows);
     check('panel: reset button and reasons', panel.includes('resetMuscleTargets()') && panel.includes('Why these numbers'));
     // Review Pack.
     win.setMuscleTarget('glutes', 'min', 9);
@@ -188,8 +188,9 @@ function nextDow(win, from, abbr) {
     // Capacity warning when there is not enough room.
     t.state.settings.weekendDays = ['Sun','Mon','Tue','Wed','Thu','Fri'];
     const block = win.buildWeeklySetTargetsPromptBlock(1);
-    check('pack: warns when MINs do not fit', block.includes('LESS than the MINs need'));
-    check('pack: no warning when they fit', !win.buildWeeklySetTargetsPromptBlock(5).includes('LESS than the MINs need'));
+    // v4.79.0: one set counts toward several muscles, so a MIN total above the room is not flagged on its own
+    check('pack: capacity explains multi-muscle credit', block.includes('One set counts toward several muscles') && block.includes('cannot reach its own MIN'));
+    check('pack: no blanket shortfall warning', !block.includes('LESS than the MINs need'));
   }
 
   // ================= 4. Rest tips =================
@@ -230,7 +231,7 @@ function nextDow(win, from, abbr) {
     win.stopRestTimer();
     const src = fs.readFileSync(__dirname + '/app.js', 'utf8');
     const groups = (src.match(/const MUSCLE_GROUPS = \[([^\]]*)\]/) || [, ''])[1].match(/'[a-z_]+'/g) || [];
-    const ok = groups.length === 11 && groups.every(g => { const k = g.slice(1, -1); const r = win.restTipPoolForExercise; return true; });
+    const ok = groups.length === 13 && groups.every(g => { const k = g.slice(1, -1); const r = win.restTipPoolForExercise; return true; });
     const missing = groups.map(g => g.slice(1, -1)).filter(mg => {
       t.state.training.exercises.push({ id: 'p_' + mg, name: mg, category: 'strength', muscleGroupsPrimary: [mg] });
       return win.restTipPoolForExercise('p_' + mg).length < 4;

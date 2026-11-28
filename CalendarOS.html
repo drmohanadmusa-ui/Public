@@ -2444,7 +2444,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '4.78.0';
+const APP_VERSION = '4.79.0';
 const APP_NAME = 'CalendarOS';
 
 /* ---------- Change Log ----------
@@ -2452,6 +2452,19 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'4.79.0', changes: [
+    'No SQL migration needed — front-end only. Every new field already has its column.',
+    'NEW — Gym setup import: Training → Import reads every exercise field (category, lift type, primary and secondary muscles, weight step, rest, seat, location, videos), plus a new gym location with its dates and the muscle settings. Before anything changes you see a summary: new and updated exercises, the location and period, every setting’s old and new value, and any value that was skipped because it was invalid. Importing the same file again changes nothing. After a setup import an Undo import button puts everything back until you log a set on a new exercise (no Ctrl+Z).',
+    'NEW — Two muscle groups: Adductors (inner thighs) and Abductors (outer hip). They are on the body map, in the exercise editor, weekly volume, targets (suggested 4–8 sets), rest tips, filters, Progress and the Review Pack.',
+    'NEW — Exercise editor: Lift Type (Auto / Compound / Isolation) is back. Failure-test days only pick isolation exercises, so set Leg Press, Chest Press and other big machines to Compound.',
+    'NEW — An exercise note that mentions a weight far from what you lift now (more than 20% off) is marked “may be out of date” in the Notes sheet, the exercise editor and the Review Pack.',
+    'FIX — Suggested weights land on each machine’s own steps (Leg Press goes 70 → 80, never 72.5), and upcoming suggestions are recalculated when the Review Pack is built, so an old one made with the wrong step is replaced.',
+    'FIX — e1RM, new-best badges and the Review Pack only count sets you ticked done; planned or skipped rows no longer count.',
+    'FIX — A new day’s sets never pre-fill below the weight you last completed (rounded up to the machine’s steps), and later planned sets you have not touched are raised after a heavier session.',
+    'FIX — Sets ticked on a later day than their date (entered after the fact) no longer record rest or start times, and that day is left out of workout length and rest in History and the Review Pack.',
+    'FIX — Review Pack: a missed-day reason is dropped once that day has done sets; “lower than last time” leaves out failure sets and caps reps at the top of the range on both sides; days whose macros add up to more than 5% above the calories are flagged; the capacity check explains that one set counts toward several muscles; no more reference to a priority list that is not set, and no empty lines.',
+    'CHANGED — Health Log calorie check warns from 5% above the calories logged (was 10%).',
+  ]},
   { v:'4.78.0', changes: [
     'No SQL migration needed — front-end only.',
     'NEW — Phone workout: a Start set button. Tap it when you begin a set and the box counts the set up; the set ends when you tick it and pick the RIR. The rest timer then counts down, and when it runs out it keeps counting ("Rested 2:35") until you tap Start set for the next set, so the rest is measured exactly. Ticking without Start set still works as before.',
@@ -9345,15 +9358,15 @@ async function saveMetricRoles(){
   renderMain();
   showToast(conv ? 'Saved \u2014 old sleep / weight entries converted' : 'Saved');
 }
-/* Calorie check: protein x4 + carbs x4 + fat x9 more than ~10% above the
-   day's calories. Missing macros count as 0. Returns the macro kcal or null. */
+/* Calorie check: protein x4 + carbs x4 + fat x9 more than 5% above the
+   day's calories (10% before v4.79.0). Missing macros count as 0. Returns the macro kcal or null. */
 function macroCheckFails(entry){
   const cal = roleValue(entry,'calories');
   if(!cal || cal <= 0) return null;
   const p = roleValue(entry,'protein'), c = roleValue(entry,'carbs'), f = roleValue(entry,'fat');
   if(p==null && c==null && f==null) return null;
   const kcal = (p||0)*4 + (c||0)*4 + (f||0)*9;
-  return kcal > cal*1.1 ? Math.round(kcal) : null;
+  return kcal > cal*1.05 ? Math.round(kcal) : null;
 }
 function setHealthDayComplete(on){
   const entry = getHealthEntry(state.healthViewDate);
@@ -9853,7 +9866,7 @@ async function deleteMetricDef(metricId){
 
 const MUSCLE_GROUPS = [
   'chest','traps','lats','lower_back','shoulders','biceps','triceps',
-  'quads','hamstrings','glutes','abs',
+  'quads','hamstrings','glutes','abs','adductors','abductors',   // v4.79.0: adductors = inner thighs, abductors = outer hip (gluteus medius)
 ];
 /* v4.50.0: was 3 separate copies of this label map scattered across the
    Exercise Library row, the body map, and the Add/Edit pill picker — all had
@@ -9871,7 +9884,7 @@ const MUSCLE_GROUPS = [
 const MUSCLE_GROUP_LABELS = {
   chest:'Chest', traps:'Traps', lats:'Lats', lower_back:'Lower Back',
   shoulders:'Shoulders', biceps:'Biceps', triceps:'Triceps', quads:'Quads',
-  hamstrings:'Hamstrings', glutes:'Glutes', abs:'Abs',
+  hamstrings:'Hamstrings', glutes:'Glutes', abs:'Abs', adductors:'Adductors', abductors:'Abductors',
 };
 
 function doubleProgressionSuggestion(exId, sessionTarget, lastSets){
@@ -9893,7 +9906,8 @@ function doubleProgressionSuggestion(exId, sessionTarget, lastSets){
   const allAtTop = atTop.every(s=> s.reps >= repsMax);
   const anyBelowBottom = atTop.some(s=> s.reps < repsMin);
   if(allAtTop){
-    const newW = (topW||0)+increment;
+    // v4.79.0: the next step on the machine's own grid (70 -> 80 on a 10 kg stack, 72.5 -> 80 too)
+    const newW = cleanKg((Math.floor((topW||0)/increment + 1e-9) + 1) * increment);
     const maxReps = Math.max(...atTop.map(s=>s.reps||0));
     // v4.74.0 big-jump check: estimate reps at the new weight (Epley, keeping
     // 2 in reserve). If that lands under the bottom of the range, build reps
@@ -9905,7 +9919,7 @@ function doubleProgressionSuggestion(exId, sessionTarget, lastSets){
         message:`+${increment} kg is a big jump from ${cleanKg(topW)} kg (about ${Math.max(0, Math.floor(predicted))} reps) \u2014 build to ${repsTarget} reps first` };
     }
     return { type:'addWeight', newWeightKg:newW,
-      repsTarget:repsMin, message:`All sets hit ${repsMax} reps \u2014 try +${increment} kg, drop back to ${repsMin}` };
+      repsTarget:repsMin, message:`All sets hit ${repsMax} reps \u2014 try ${cleanKg(newW)} kg (+${cleanKg(newW-(topW||0))} kg), drop back to ${repsMin}` };
   }
   if(anyBelowBottom) return { type:'hold', newWeightKg:topW,
     repsTarget:repsMin, message:`Hold the weight — didn't reach ${repsMin} reps on all sets` };
@@ -9969,7 +9983,7 @@ function getLastSetsForExercise(exId, excludeDate){
 }
 function epley1RM(sets){
   if(!sets||!sets.length) return null;
-  const w=sets.filter(s=>!s.isWarmup&&!s.toFailure&&s.reps&&s.reps<=10&&s.weightKg);
+  const w=sets.filter(s=>s.done&&!s.isWarmup&&!s.toFailure&&s.reps&&s.reps<=10&&s.weightKg); // v4.79.0: done sets only
   if(!w.length) return null;
   return Math.max(...w.map(s=>s.weightKg*(1+s.reps/30)));
 }
@@ -10245,6 +10259,18 @@ const MUSCLE_REST_TIPS = {
     'Abs: move slowly \u2014 momentum takes the work away from your abs',
     'Abs: keep your lower back in control and stop the set if it starts to arch',
     'Abs: a gentle standing side bend, or lie back over a bench, to stretch',
+  ],
+  adductors:[
+    'Adductors: squeeze slowly and pause for a second with the pads together',
+    'Adductors: open only as far as is comfortable; the stretch should never be sharp',
+    'Adductors: a gentle seated butterfly stretch, 15\u201320s, knees down without bouncing',
+    'Adductors: let the pads open under control over 2\u20133 seconds, not with a bounce',
+  ],
+  abductors:[
+    'Abductors: push out with your knees and hold for a second at the widest point',
+    'Abductors: sit tall and keep your back on the pad, no rocking',
+    'Abductors: cross one ankle over the other knee and lean forward gently to stretch the outer hip',
+    'Abductors: bring the pads back in slowly over 2\u20133 seconds; the return counts too',
   ],
 };
 let _currentTipText = '';
@@ -10669,6 +10695,18 @@ async function mergeServerTrainingSets(){
   diagLogEvent('supabase', 'Kept newer sets from the cloud before sending', { sets: touched.size });
   await safeStorageSet(STORAGE_KEYS.TRAINING, JSON.stringify(state.training), 'training');
 }
+/* v4.79.0: stored suggestions for today and later are recalculated from their
+   session (so a weight step changed since then, e.g. 2.5 -> 10, is used). */
+function refreshUpcomingSuggestions(){
+  const sugg = state.settings.trainingSuggestions || {}, today = todayStr(), redo = {};
+  Object.keys(sugg).forEach(k=>{
+    const [d, exId] = k.split('::'), v = sugg[k];
+    if(d < today) return;
+    if(v && v.basedOnDate && !(redo[exId] >= v.basedOnDate)) redo[exId] = v.basedOnDate;
+    delete sugg[k];
+  });
+  Object.keys(redo).forEach(exId=>{ try{ refreshSuggestionForExercise(exId, redo[exId]); }catch(e){} });
+}
 function getTrainingSuggestion(date,exId){
   return (state.settings.trainingSuggestions||{})[`${date}::${exId}`]||null;
 }
@@ -10871,7 +10909,7 @@ function ensureSetsAutoFilled(date, exerciseIds, session){
     const block = session.blocks.find(b=>b.exerciseId===exId);
     if(!block || !block.sets) return;
     if(getSetsForExercise(date, exId).length) return;
-    const suggestedWeightKg = parseSuggestedWeightKg(block.notes);
+    const suggestedWeightKg = stagedWeightFor(exId, date, parseSuggestedWeightKg(block.notes));
     const repsMin = parseRepRange(block.reps).top;   // v4.69.0: top of the range (name kept for the diff)
     let setNo = 1;
     if(suggestedWeightKg!=null){
@@ -10892,6 +10930,28 @@ function ensureSetsAutoFilled(date, exerciseIds, session){
     }
     scheduleTrainingDraftSave();
   });
+}
+/* v4.79.0: a staged working weight is never below the last completed weight
+   (getWeightFloor), rounded up onto the machine's grid. */
+function stagedWeightFor(exId, date, planKg){
+  const floor = getWeightFloor(exId, date);
+  if(!floor || floor.weightKg == null) return planKg;
+  if(planKg != null && planKg >= floor.weightKg - 1e-9) return planKg;
+  return ceilToIncrement(floor.weightKg, getExerciseWeightIncrement(exId));
+}
+/* v4.79.0: after a set is done, later staged sets of that exercise that were never
+   touched (not done, never edited) are raised to the new floor. */
+function raiseStagedSetsToFloor(exId, fromDate){
+  let n = 0;
+  (state.training.sets||[]).forEach(s=>{
+    if(s.exerciseId!==exId || s.date<=fromDate || s.done || s.isWarmup || s.editedAt) return;
+    const w = stagedWeightFor(exId, s.date, s.weightKg);
+    if(w != null && w !== s.weightKg){
+      s.weightKg = w; n++;
+      if(_setSnap.has(setKey(s))) _setSnap.set(setKey(s), setBody(s)); // still an app change, not your edit
+    }
+  });
+  return n;
 }
 function getTrainingExerciseById(id){
   return state.training.exercises.find(e=>e.id===id) || null;
@@ -11260,11 +11320,21 @@ function openMwNotesSheet(date, exId){
   mwSheet('mwNotes', `
     <div class="mw-eyebrow">NOTES${ex ? ' \u00b7 ' + escapeHtml(ex.name) : ''}</div>
     <div class="field"><label>Today's note for this exercise</label><textarea id="mwDayNote" rows="3">${escapeHtml(log ? log.notes||'' : '')}</textarea></div>
-    ${ex ? `<div class="field"><label>Exercise note (always shown)</label><textarea id="mwExNote" rows="3">${escapeHtml(ex.notes||'')}</textarea></div>` : ''}
+    ${ex ? `<div class="field"><label>Exercise note (always shown)${exNoteStaleReason(ex) ? ` <span style="color:var(--flag,#D95B5B);">\u2014 may be out of date (${escapeHtml(exNoteStaleReason(ex))})</span>` : ''}</label><textarea id="mwExNote" rows="3">${escapeHtml(ex.notes||'')}</textarea></div>` : ''}
     <div class="mw-daybtns">
       <button class="mw-pill wide" onclick="mwCloseSheet('mwNotes')">Cancel</button>
       <button class="mw-pill wide on" onclick="saveMwNotes('${date}','${escapeHtml(exId)}')">Save</button>
     </div>`);
+}
+/* v4.79.0: an exercise note that mentions a weight more than 20% away from the
+   last completed top weight is probably out of date. Returns a short reason or null. */
+function exNoteStaleReason(ex){
+  if(!ex || !ex.notes) return null;
+  const last = getLastCompletedSession(ex.id, null);
+  if(!last || !last.topWeightKg) return null;
+  const kgs = [...String(ex.notes).matchAll(/(\d+(?:\.\d+)?)\s*kg/gi)].map(m=>Number(m[1])).filter(x=>x > 0);
+  const off = kgs.find(x=> Math.abs(x - last.topWeightKg) > 0.2*last.topWeightKg);
+  return off != null ? `mentions ${cleanKg(off)} kg, last time ${cleanKg(last.topWeightKg)} kg` : null;
 }
 function saveMwNotes(date, exId){
   const dayEl = document.getElementById('mwDayNote'), exEl = document.getElementById('mwExNote');
@@ -11391,7 +11461,7 @@ function mwEmptyHtml(date, session){
 /* v4.77.0: a day's workout times. Start = the first set's start time if
    recorded, else the first set marked done; end = the last set marked done. */
 function workoutTimes(date){
-  const done = (state.training.sets||[]).filter(s=>s.date===date && s.done && s.loggedAt);
+  const done = (state.training.sets||[]).filter(s=>s.date===date && s.done && s.loggedAt && !setEnteredLater(s)); // v4.79.0
   const ends = done.map(s=>Date.parse(s.loggedAt)).filter(t=>!isNaN(t));
   if(!ends.length) return null;
   const starts = done.map(s=>Date.parse(s.startedAt||'')).filter(t=>!isNaN(t));
@@ -12374,8 +12444,12 @@ function updateSetField(date, exId, setNo, field, value){
      exercise); gaps over 30 min are a break, not rest.
    - "Rested longer?": more reps than an earlier RIR-0 / failure set of the
      same exercise that day asks once why; the answer is saved on the set. */
+/* v4.79.0: a set ticked on a later day than its own date was entered after the
+   fact: its tick times say nothing about rest or workout length. */
+function setEnteredLater(s){ return !!(s && s.loggedAt && fmtDate(new Date(s.loggedAt)) > s.date); }
 function onSetDoneChanged(s){
   if(!s.done){ s.restTakenSec = null; s.startedAt = null; return; }
+  if(setEnteredLater(s)){ s.restTakenSec = null; s.startedAt = null; clearSetTimer(); if(!s.isWarmup) raiseStagedSetsToFloor(s.exerciseId, s.date); return; }
   const now = Date.parse(s.loggedAt);
   const prev = (state.training.sets||[]).filter(x=>x!==s && x.date===s.date && x.done && x.loggedAt)
     .map(x=>Date.parse(x.loggedAt)).filter(t=>!isNaN(t) && t<=now);
@@ -12395,6 +12469,7 @@ function onSetDoneChanged(s){
     s.startedAt = (s.restTakenSec!=null && restEnd && restEnd >= lastEnd && restEnd <= now) ? new Date(restEnd).toISOString() : null;
   }
   clearSetTimer();
+  if(!s.isWarmup) raiseStagedSetsToFloor(s.exerciseId, s.date);
   if(s.isWarmup || s.note) return;
   const reps = Number(s.reps)||0;
   const beat = (state.training.sets||[]).some(x=>x.date===s.date && x.exerciseId===s.exerciseId && x.setNo<s.setNo
@@ -12465,6 +12540,7 @@ const MUSCLE_TARGETS_SUGGESTED = {
   chest:{min:10,max:16}, lats:{min:10,max:18}, shoulders:{min:10,max:16}, quads:{min:10,max:16},
   biceps:{min:8,max:14}, triceps:{min:8,max:14}, hamstrings:{min:8,max:14}, glutes:{min:8,max:14},
   traps:{min:6,max:12}, abs:{min:6,max:12}, lower_back:{min:4,max:8},
+  adductors:{min:4,max:8}, abductors:{min:4,max:8},
 };
 const MUSCLE_TARGET_REASONS = {
   chest:'major pressing muscle; direct pressing also gives triceps and front shoulders indirect work',
@@ -12478,6 +12554,8 @@ const MUSCLE_TARGET_REASONS = {
   traps:'rows, pulldowns and shoulder raises already train them heavily indirectly',
   abs:'bracing on compound lifts trains them indirectly; direct work recovers fast',
   lower_back:'hinges and rows train it indirectly; extra direct work adds fatigue quickly, so keep it low',
+  adductors:'inner thighs; leg presses and squats already train them indirectly, so a little direct work is enough',
+  abductors:'outer hip (gluteus medius); leg presses and squats already train them indirectly, so a little direct work is enough',
 };
 function _validMuscleRange(r){
   return !!r && Number.isFinite(r.min) && Number.isFinite(r.max) && r.min >= 0 && r.max >= r.min;
@@ -12697,6 +12775,8 @@ function bodyFigureMiniSVG(fs, labelFn){
     <path d="M 110 83 C 113 90, 114 100, 111 108 C 109 112, 103 111, 103 104 C 103 96, 105 88, 110 83 Z" fill="var(--paper-dim)" fill-opacity="0.3" stroke="var(--ink-soft)" stroke-width="1"/>
     <path d="M 52 102 C 46 108, 44 130, 46 150 C 47 158, 62 159, 63 150 C 65 130, 62 110, 58 102 Z" style="${fs('quads')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('quads')}</title></path>
     <path d="M 88 102 C 94 108, 96 130, 94 150 C 93 158, 78 159, 77 150 C 75 130, 78 110, 82 102 Z" style="${fs('quads')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('quads')}</title></path>
+    <path d="M 60 104 C 64 106, 67 112, 67 122 C 67 130, 65 136, 63 138 C 62 128, 61 114, 60 104 Z" style="${fs('adductors')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('adductors')}</title></path>
+    <path d="M 80 104 C 76 106, 73 112, 73 122 C 73 130, 75 136, 77 138 C 78 128, 79 114, 80 104 Z" style="${fs('adductors')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('adductors')}</title></path>
     <path d="M 49 162 C 46 170, 46 185, 49 194 C 51 198, 60 197, 60 190 C 60 180, 58 168, 54 162 Z" fill="var(--paper-dim)" fill-opacity="0.3" stroke="var(--ink-soft)" stroke-width="1"/>
     <path d="M 91 162 C 94 170, 94 185, 91 194 C 89 198, 80 197, 80 190 C 80 180, 82 168, 86 162 Z" fill="var(--paper-dim)" fill-opacity="0.3" stroke="var(--ink-soft)" stroke-width="1"/>
     <g transform="translate(150,0)">
@@ -12712,6 +12792,8 @@ function bodyFigureMiniSVG(fs, labelFn){
       <path d="M 110 83 C 113 90, 114 100, 111 108 C 109 112, 103 111, 103 104 C 103 96, 105 88, 110 83 Z" fill="var(--paper-dim)" fill-opacity="0.3" stroke="var(--ink-soft)" stroke-width="1"/>
       <path d="M 55 98 C 47 100, 44 110, 48 118 C 52 124, 65 123, 66 114 C 67 105, 62 99, 55 98 Z" style="${fs('glutes')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('glutes')}</title></path>
       <path d="M 85 98 C 93 100, 96 110, 92 118 C 88 124, 75 123, 74 114 C 73 105, 78 99, 85 98 Z" style="${fs('glutes')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('glutes')}</title></path>
+      <path d="M 44 100 C 41 104, 41 112, 44 116 C 46 110, 49 104, 53 99 C 50 98, 46 98, 44 100 Z" style="${fs('abductors')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('abductors')}</title></path>
+      <path d="M 96 100 C 99 104, 99 112, 96 116 C 94 110, 91 104, 87 99 C 90 98, 94 98, 96 100 Z" style="${fs('abductors')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('abductors')}</title></path>
       <path d="M 51 122 C 46 128, 45 142, 48 155 C 50 161, 62 161, 62 152 C 63 140, 59 128, 55 122 Z" style="${fs('hamstrings')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('hamstrings')}</title></path>
       <path d="M 89 122 C 94 128, 95 142, 92 155 C 90 161, 78 161, 78 152 C 77 140, 81 128, 85 122 Z" style="${fs('hamstrings')}" stroke="var(--ink-soft)" stroke-width="1"><title>${labelFn('hamstrings')}</title></path>
       <path d="M 49 162 C 46 170, 46 185, 49 194 C 51 198, 60 197, 60 190 C 60 180, 58 168, 54 162 Z" fill="var(--paper-dim)" fill-opacity="0.3" stroke="var(--ink-soft)" stroke-width="1"/>
@@ -12872,6 +12954,8 @@ function renderWeeklyVolumePanel(){
           <path d="M 110 83 C 113 90, 114 100, 111 108 C 109 112, 103 111, 103 104 C 103 96, 105 88, 110 83 Z" fill="var(--paper-dim)" fill-opacity="0.5" stroke="var(--ink-soft)" stroke-width="1.1"/>
           <path d="M 52 102 C 46 108, 44 130, 46 150 C 47 158, 62 159, 63 150 C 65 130, 62 110, 58 102 Z" style="${fs('quads')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('quads')"><title>Quads: ${vol.quads||0} sets</title></path>
           <path d="M 88 102 C 94 108, 96 130, 94 150 C 93 158, 78 159, 77 150 C 75 130, 78 110, 82 102 Z" style="${fs('quads')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('quads')"><title>Quads</title></path>
+          <path d="M 60 104 C 64 106, 67 112, 67 122 C 67 130, 65 136, 63 138 C 62 128, 61 114, 60 104 Z" style="${fs('adductors')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('adductors')"><title>Adductors: ${vol.adductors||0} sets</title></path>
+          <path d="M 80 104 C 76 106, 73 112, 73 122 C 73 130, 75 136, 77 138 C 78 128, 79 114, 80 104 Z" style="${fs('adductors')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('adductors')"><title>Adductors</title></path>
           <path d="M 49 162 C 46 170, 46 185, 49 194 C 51 198, 60 197, 60 190 C 60 180, 58 168, 54 162 Z" fill="var(--paper-dim)" fill-opacity="0.5" stroke="var(--ink-soft)" stroke-width="1.1"/>
           <path d="M 91 162 C 94 170, 94 185, 91 194 C 89 198, 80 197, 80 190 C 80 180, 82 168, 86 162 Z" fill="var(--paper-dim)" fill-opacity="0.5" stroke="var(--ink-soft)" stroke-width="1.1"/>
           <text x="70" y="215" text-anchor="middle" font-size="9" fill="var(--ink-soft)">FRONT</text>
@@ -12891,6 +12975,8 @@ function renderWeeklyVolumePanel(){
             <path d="M 110 83 C 113 90, 114 100, 111 108 C 109 112, 103 111, 103 104 C 103 96, 105 88, 110 83 Z" fill="var(--paper-dim)" fill-opacity="0.5" stroke="var(--ink-soft)" stroke-width="1.1"/>
             <path d="M 55 98 C 47 100, 44 110, 48 118 C 52 124, 65 123, 66 114 C 67 105, 62 99, 55 98 Z" style="${fs('glutes')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('glutes')"><title>Glutes: ${vol.glutes||0} sets</title></path>
             <path d="M 85 98 C 93 100, 96 110, 92 118 C 88 124, 75 123, 74 114 C 73 105, 78 99, 85 98 Z" style="${fs('glutes')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('glutes')"><title>Glutes</title></path>
+            <path d="M 44 100 C 41 104, 41 112, 44 116 C 46 110, 49 104, 53 99 C 50 98, 46 98, 44 100 Z" style="${fs('abductors')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('abductors')"><title>Abductors: ${vol.abductors||0} sets</title></path>
+            <path d="M 96 100 C 99 104, 99 112, 96 116 C 94 110, 91 104, 87 99 C 90 98, 94 98, 96 100 Z" style="${fs('abductors')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('abductors')"><title>Abductors</title></path>
             <path d="M 51 122 C 46 128, 45 142, 48 155 C 50 161, 62 161, 62 152 C 63 140, 59 128, 55 122 Z" style="${fs('hamstrings')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('hamstrings')"><title>Hamstrings: ${vol.hamstrings||0} sets</title></path>
             <path d="M 89 122 C 94 128, 95 142, 92 155 C 90 161, 78 161, 78 152 C 77 140, 81 128, 85 122 Z" style="${fs('hamstrings')}" stroke="var(--ink-soft)" stroke-width="1.1" onclick="filterExercisesByMuscle('hamstrings')"><title>Hamstrings</title></path>
             <path d="M 49 162 C 46 170, 46 185, 49 194 C 51 198, 60 197, 60 190 C 60 180, 58 168, 54 162 Z" fill="var(--paper-dim)" fill-opacity="0.5" stroke="var(--ink-soft)" stroke-width="1.1"/>
@@ -15955,19 +16041,27 @@ ${JSON.stringify(template, null, 2)}`;
    (about one rep fewer on the best set at the same weight). */
 function lowerThanLastTime(sinceDate){
   const byEx = {};
+  // v4.79.0 like-for-like: failure sets are left out, and reps are capped at the
+  // range top (the later session's plan) on both sides.
+  const rangeTop = (date, exId)=>{
+    const cal = getTrainingCalEntry(date), sess = cal ? getTrainingSessionById(cal.sessionId) : null;
+    const b = sess && sess.blocks ? sess.blocks.find(x=>x.exerciseId===exId) : null;
+    return b && b.reps ? parseRepRange(b.reps).top : null;
+  };
   (state.training.sets||[]).forEach(s=>{
-    if(!s.done || s.isWarmup || !(Number(s.reps) > 0)) return;
+    if(!s.done || s.isWarmup || s.toFailure || !(Number(s.reps) > 0)) return;
     const e = byEx[s.exerciseId] || (byEx[s.exerciseId] = {});
     (e[s.date] || (e[s.date] = [])).push(s);
   });
-  const best = sets=>{
+  const best = (sets, cap)=>{
     const w = sets.filter(s=>Number(s.weightKg) > 0);
     const pool = w.length ? w : sets;
-    const score = s=> w.length ? s.weightKg*(1+s.reps/30) : Number(s.reps);
+    const r = s=> cap ? Math.min(Number(s.reps), cap) : Number(s.reps);
+    const score = s=> w.length ? s.weightKg*(1+r(s)/30) : r(s);
     const top = pool.reduce((a,b)=> score(b) > score(a) ? b : a);
     return { kind: w.length ? 'e1rm' : 'reps', score: score(top), set: top };
   };
-  const avgRest = sets=>{ const r = sets.map(s=>s.restTakenSec).filter(x=>x > 0); return r.length ? Math.round(r.reduce((a,b)=>a+b,0)/r.length) : null; };
+  const avgRest = sets=>{ const r = sets.filter(s=>!setEnteredLater(s)).map(s=>s.restTakenSec).filter(x=>x > 0); return r.length ? Math.round(r.reduce((a,b)=>a+b,0)/r.length) : null; };
   const order = date=>{ // exercise order that day, by first set marked done
     const first = {};
     (state.training.sets||[]).filter(s=>s.date===date && s.done && s.loggedAt).forEach(s=>{ const t = Date.parse(s.loggedAt); if(!(first[s.exerciseId] <= t)) first[s.exerciseId] = t; });
@@ -15980,7 +16074,8 @@ function lowerThanLastTime(sinceDate){
     for(let i=1;i<dates.length;i++){
       const d = dates[i], p = dates[i-1];
       if(d < sinceDate) continue;
-      const now = best(days[d]), prev = best(days[p]);
+      const cap = rangeTop(d, exId) || rangeTop(p, exId);
+      const now = best(days[d], cap), prev = best(days[p], cap);
       if(now.kind !== prev.kind || !(prev.score > 0)) continue;
       const pct = Math.round((now.score/prev.score - 1)*1000)/10;
       if(pct > -2) continue;
@@ -16036,8 +16131,8 @@ function buildTrainingReviewPack(){
         done: s.done,
         rir: s.toFailure ? 0 : s.rir,   // v4.75.0: a failure set is RIR 0, not null
         toFailure: s.toFailure,
-        restTakenSec: s.restTakenSec || null,
-        ...(s.startedAt ? { startedAt: fmtClockTime(Date.parse(s.startedAt)) } : {}),
+        restTakenSec: setEnteredLater(s) ? null : (s.restTakenSec || null),   // v4.79.0: entered later = no timing
+        ...(s.startedAt && !setEnteredLater(s) ? { startedAt: fmtClockTime(Date.parse(s.startedAt)) } : {}),
         ...(s.note ? { note: s.note } : {}),
       })),
       dayNote: (getTrainingLogForExercise(e.date, e.exerciseId)||{}).notes || null,
@@ -16055,6 +16150,7 @@ function buildTrainingReviewPack(){
   const { doneVol: volumeByMuscle, plannedVol: plannedRemainingVolumeByMuscle } = computeCalendarWeekVolume(0);
 
   // --- Suggestions generated after last session ---
+  refreshUpcomingSuggestions();
   const suggestions = state.settings.trainingSuggestions||{};
   const upcomingSuggestions = Object.entries(suggestions)
     .filter(([k])=> k.split('::')[0] >= today)
@@ -16111,6 +16207,9 @@ function buildTrainingReviewPack(){
     .sort((a,b)=>a.date<b.date?-1:1);
 
   const missingHealthData = reviewPackMissingData();
+  // v4.79.0: days whose macros add up to more than 5% above the calories logged
+  const macrosDontAddUp = state.health.filter(h=>h.date >= sinceDate).map(h=>({ date:h.date, caloriesLogged: roleValue(h,'calories'), macroKcal: macroCheckFails(h) }))
+    .filter(x=>x.macroKcal != null).sort((a,b)=>a.date<b.date?-1:1);
 
   // --- Adherence ---
   const calendarDates = state.training.calendar.filter(c=>c.date>=sinceDate&&c.date<=today);
@@ -16154,6 +16253,7 @@ function buildTrainingReviewPack(){
     bodyMetrics,
     ...buildReviewPackExtras(sinceDate, today),
     missingHealthData,
+    macrosDontAddUp,
     adherence,
     weeklyVolumeByMuscle: volumeByMuscle,
     plannedRemainingVolumeByMuscle,
@@ -16188,7 +16288,9 @@ function buildReviewPackExtras(sinceDate, today){
       avgSleepMin: wk('sleep'), avgSleepScore: wk('sleep_score'), avgRestingHr: wk('resting_hr') };
   });
   const reasons = state.settings.trainingSkipReasons || {};
-  const skipReasons = Object.keys(reasons).filter(d=>d>=sinceDate && d<=today).sort().map(d=>({ date:d, reason:reasons[d] }));
+  // v4.79.0: a date trained after all (done sets) no longer carries a missed-day reason
+  const skipReasons = Object.keys(reasons).filter(d=>d>=sinceDate && d<=today && !(state.training.sets||[]).some(x=>x.date===d && x.done))
+    .sort().map(d=>({ date:d, reason:reasons[d] }));
   const days = [...new Set((state.training.sets||[]).filter(x=>x.date>=sinceDate && x.done && x.loggedAt).map(x=>x.date))].sort();
   const sessionLengthMin = days.map(d=>{ const w = workoutTimes(d); return w ? { date:d, minutes:w.minutes, start:fmtClockTime(w.start), end:fmtClockTime(w.end) } : null; }).filter(Boolean);
   const plannedVsDone = state.training.calendar.filter(c=>c.sessionId && c.date>=sinceDate && c.date<today).sort((a,b)=>a.date<b.date?-1:1).map(c=>{
@@ -16309,7 +16411,7 @@ function buildWeeklySetTargetsPromptBlock(trainingDays){
   return `WEEKLY SET TARGETS PER MUSCLE (hard working sets per calendar week, Sunday to Saturday; warm-ups never count). I set these myself in the app, one range per muscle:
 ${lines}
 WHY THESE RANGES: more weekly sets build more muscle, but each extra set adds less than the one before (Pelland et al. 2024 dose-response meta-regression). I am in a calorie deficit to lose fat while keeping and building muscle; about 10 hard sets per muscle per week is enough to hold muscle in a deficit, and in one trial 20 weekly sets did no better than 12 (Roth et al.). So the MINs sit near 10 and the MAXs are moderate: going above a MAX mostly adds fatigue I cannot recover from while dieting. Muscles that get a lot of indirect work from compound lifts have lower numbers. Sets count the way my app counts them: 1 per set for an exercise's primary muscles${state.settings.includeSecondaryMuscles ? ', plus 0.5 per set for its secondary muscles' : ' only (secondary muscles are not counted at the moment)'}.
-CAPACITY CHECK: the MINs add up to ${sumMin} sets/week. With ${days} training days, at most 6 exercises a day and 3 working sets each, there is room for about ${room} sets/week${sumMin>room?' \u2014 that is LESS than the MINs need, so say so plainly and propose the least-bad compromise instead of silently missing floors':''}.`;
+CAPACITY CHECK: the MINs add up to ${sumMin} sets/week. With ${days} training days, at most 6 exercises a day and 3 working sets each, there is room for about ${room} sets/week. One set counts toward several muscles: 1 toward each of the exercise's primary muscles${state.settings.includeSecondaryMuscles ? ' and 0.5 toward each secondary muscle' : ''}, so a MIN total above that room is normal and not a problem on its own. Only say so plainly, and propose the least-bad compromise, if a specific muscle cannot reach its own MIN with the exercises in my library; never silently miss a floor.`;
 }
 function copyTrainingReviewPack(){
   const pack = buildTrainingReviewPack();
@@ -16325,6 +16427,7 @@ function copyTrainingReviewPack(){
     id: e.id, name: e.name, category: e.category||'strength',
     primaryMuscles: exMuscleGroups(e,'primary'), secondaryMuscles: exMuscleGroups(e,'secondary'), tags: e.tags||[],
     weightIncrementKg: e.weightIncrementKg || 2.5, seatSetting: e.seatSetting || null, notes: e.notes || null,
+    ...(exNoteStaleReason(e) ? { notesMayBeOutOfDate: exNoteStaleReason(e) } : {}),
     lastCompleted: (()=>{ const l = getLastCompletedSession(e.id, null); return l ? { date:l.date, topWeightKg:l.topWeightKg } : null; })(),
   }));
 
@@ -16345,16 +16448,14 @@ ${JSON.stringify(pack.trainingSchedule, null, 2)}
 \`\`\`
 ${weeklySetTargetsBlock}
 
-EVERY tracked muscle group must get AT LEAST its own MIN from the WEEKLY SET TARGETS table above, every week — this is a floor, not a suggestion, and applies even to muscles not on my priority list below. If a muscle is under-served, close the gap using the ordered steps in the working-sets rule below (extra training day, different primary exercise, secondary credit, and only then a 4th set), while staying reasonable and accounting for my actual progression (don't just pile sets onto a muscle that's clearly still struggling to progress at its current volume — spread the increase out, and lean on secondary-muscle credit from compound movements where that genuinely covers it before adding more direct isolation work).
-${priorityMuscleLabels.length ? `\nMY PRIORITY MUSCLE GROUPS: ${priorityMuscleLabels.join(', ')}. These should get a higher weekly volume than the rest (aim toward the upper end of their own range in the WEEKLY SET TARGETS table, even above it if adherence supports it), AND should be trained directly across MORE days in the ${REVIEW_PLAN_DAYS}-day plan than muscles not on this list — frequency matters as much as total volume for growth. Muscles not listed should get a standard maintenance level of work (the lower end of their own range, never below its MIN), not neglected, just not the focus.` : ''}
-${trainingGoals.notes ? `\nADDITIONAL GOAL NOTES FROM ME: ${trainingGoals.notes}` : ''}
-${locationsBlock}
+EVERY tracked muscle group must get AT LEAST its own MIN from the WEEKLY SET TARGETS table above, every week — this is a floor, not a suggestion, and applies to every muscle${priorityMuscleLabels.length ? ', even those not on my priority list below' : ''}. If a muscle is under-served, close the gap using the ordered steps in the working-sets rule below (extra training day, different primary exercise, secondary credit, and only then a 4th set), while staying reasonable and accounting for my actual progression (don't just pile sets onto a muscle that's clearly still struggling to progress at its current volume — spread the increase out, and lean on secondary-muscle credit from compound movements where that genuinely covers it before adding more direct isolation work).
+${[priorityMuscleLabels.length ? `\nMY PRIORITY MUSCLE GROUPS: ${priorityMuscleLabels.join(', ')}. These should get a higher weekly volume than the rest (aim toward the upper end of their own range in the WEEKLY SET TARGETS table, even above it if adherence supports it), AND should be trained directly across MORE days in the ${REVIEW_PLAN_DAYS}-day plan than muscles not on this list — frequency matters as much as total volume for growth. Muscles not listed should get a standard maintenance level of work (the lower end of their own range, never below its MIN), not neglected, just not the focus.` : '', trainingGoals.notes ? `\nADDITIONAL GOAL NOTES FROM ME: ${trainingGoals.notes}` : '', locationsBlock].filter(Boolean).join('\n')}
 MY EXERCISE LIBRARY (use these IDs in the plan; weightIncrementKg is the smallest weight jump that exercise's equipment actually allows — round any suggested weight for it to that grid; seatSetting, where present, is my own note on how I have that machine dialed in — purely informational, nothing for you to act on; lastCompleted is the date and heaviest working weight of my most recent completed session of that exercise, null if I have never done it):
 \`\`\`json
 ${JSON.stringify(exerciseLibrary, null, 2)}
 \`\`\`
 
-MY DATA PACK (also: weeklyHistory = my last 4 full weeks of sets per muscle and average weight / waist / calories / protein / sleep minutes / sleep score / resting heart rate; skipReasons = why planned days were missed ("swapped days" = I moved that session to another day, not skipped it); workingSets[].restTakenSec = actual rest before that set; workingSets[].startedAt = local time the set started (when I tapped Start set, or else when the rest before it ended); lowerThanLastTime = sessions that did worse than the previous one (see item 2b); note = why a set beat an earlier failure set; dayNote = my note for that exercise that day; sessionLengthMin = each workout's length in minutes with its local start and end time; plannedVsDone = each block of the previous plan against what I did; bodyMetrics days marked partial = I did not confirm that day's log was complete; library notes = my permanent note on that exercise):
+MY DATA PACK (also: weeklyHistory = my last 4 full weeks of sets per muscle and average weight / waist / calories / protein / sleep minutes / sleep score / resting heart rate; skipReasons = why planned days were missed ("swapped days" = I moved that session to another day, not skipped it); workingSets[].restTakenSec = actual rest before that set; workingSets[].startedAt = local time the set started (when I tapped Start set, or else when the rest before it ended); lowerThanLastTime = sessions that did worse than the previous one (see item 2b); macrosDontAddUp = days where protein x4 + carbs x4 + fat x9 is more than 5% above the calories logged, so that day's food numbers are unreliable: do not draw conclusions from them; note = why a set beat an earlier failure set; dayNote = my note for that exercise that day; sessionLengthMin = each workout's length in minutes with its local start and end time; plannedVsDone = each block of the previous plan against what I did; bodyMetrics days marked partial = I did not confirm that day's log was complete; library notes = my permanent note on that exercise; notesMayBeOutOfDate = that note mentions a weight far from what I lift now, so trust my logged sets over it):
 \`\`\`json
 ${packJson}
 \`\`\`
@@ -16367,7 +16468,7 @@ WHAT I NEED FROM YOU:
 
 2. **Flags** (bullet points): any exercise that stalled (same weight ≥ 2 sessions with RIR > 2), any muscle that is consistently under its MIN or over its MAX in the WEEKLY SET TARGETS table, any anomalies.
 
-2b. **Lower than last time: find the reason.** \`lowerThanLastTime\` in the data pack lists every session in the review period where an exercise did at least 2% worse than its previous session (measured on the best working set's estimated 1RM, Epley; best reps for bodyweight moves). For each one: name it plainly (exercise, date, by how much, best set now vs before). Then look for the likely reason in everything I log: sleep minutes and sleep score the night before, resting heart rate, calories and protein that day and the days before, a partial health-log day, rest taken between sets (avgRestSec vs previousAvgRestSec), time of day, its position in the session, days since it was last trained, the location, missed-day reasons, set notes and day notes. Then look across ALL the drops (and the sessions that went well) for patterns, e.g. drops after short sleep, high resting heart rate, low calories, short rests or a late position in the session, and say how strong each link is (a one-off vs repeated) without inventing one: if the data shows no clear reason, say "no clear reason in the data". Finish each with one concrete thing to do about it, and reflect that in the plan where it applies (for example hold the weight instead of raising it, move the exercise earlier, or rest longer). If the list is empty, say so in one line.
+2b. **Lower than last time: find the reason.** \`lowerThanLastTime\` in the data pack lists every session in the review period where an exercise did at least 2% worse than its previous session (measured on the best working set's estimated 1RM, Epley; best reps for bodyweight moves; failure sets left out and reps capped at the top of the rep range on both sides, so a set taken past the range does not create a false drop). For each one: name it plainly (exercise, date, by how much, best set now vs before). Then look for the likely reason in everything I log: sleep minutes and sleep score the night before, resting heart rate, calories and protein that day and the days before, a partial health-log day, rest taken between sets (avgRestSec vs previousAvgRestSec), time of day, its position in the session, days since it was last trained, the location, missed-day reasons, set notes and day notes. Then look across ALL the drops (and the sessions that went well) for patterns, e.g. drops after short sleep, high resting heart rate, low calories, short rests or a late position in the session, and say how strong each link is (a one-off vs repeated) without inventing one: if the data shows no clear reason, say "no clear reason in the data". Finish each with one concrete thing to do about it, and reflect that in the plan where it applies (for example hold the weight instead of raising it, move the exercise earlier, or rest longer). If the list is empty, say so in one line.
 
 3. **Failure-test calibration.** My app automatically schedules one isolation exercise's last set as a true push-to-failure test roughly every 12 days — see \`failureTests\` in the data pack. This is the strongest signal available for whether an exercise's working weight is right: if a failure set logged well above its \`currentTargetRepRange\`, the working weight is too light and should increase; well below it, ease back. Call out any exercise where this happened, and reflect it directly in the weights/rep ranges you recommend for that exercise below. (The app keeps scheduling these failure tests on its own in future sessions regardless of what's in the imported plan — you don't need to add anything to make that happen, just use the results already collected.)
 
@@ -16494,8 +16595,93 @@ function stripJsonComments(text){
    works instantly), then an unambiguous case-insensitive name match, and
    only fall to asking when neither resolves cleanly — either no match, or
    more than one existing entry shares that name. */
+const IMPORT_WEIGHT_STEPS = [2.5, 5, 10, 20];
+const IMPORT_LIFT_TYPES = ['compound', 'isolation'];
+/* v4.79.0: the fields an import may set on an exercise. Invalid values are left out
+   and listed in res.warnings; the rest of the import goes ahead. */
+function importExerciseFields(ex, urls, groups, warnings, data){
+  const name = ex.name, f = { name };
+  const warn = (field, value, why)=> warnings.push({ exercise:name, field, value: value==null ? '' : String(value), why });
+  const fileLocId = data && data.gymLocation && data.gymLocation.id;
+  if(urls.length){ f.videoUrl = urls[0]; f.videoUrls = urls; }
+  if(typeof ex.notes === 'string' && ex.notes.trim()) f.notes = ex.notes.trim();
+  if(typeof ex.category === 'string' && ex.category.trim()) f.category = ex.category.trim();
+  const muscles = (list, field)=>{
+    const ok = list.filter(mg=> MUSCLE_GROUPS.includes(mg));
+    list.filter(mg=> !MUSCLE_GROUPS.includes(mg)).forEach(mg=> warn(field, mg, 'unknown muscle group'));
+    return ok;
+  };
+  const primary = Array.isArray(ex.muscleGroupsPrimary) && ex.muscleGroupsPrimary.filter(Boolean).length ? ex.muscleGroupsPrimary.filter(Boolean) : groups;
+  const prim = muscles(primary, 'muscleGroupsPrimary');
+  if(prim.length){ f.muscleGroupsPrimary = prim; f.muscleGroups = prim; }
+  if(Array.isArray(ex.muscleGroupsSecondary) && ex.muscleGroupsSecondary.filter(Boolean).length){
+    const sec = muscles(ex.muscleGroupsSecondary.filter(Boolean), 'muscleGroupsSecondary').filter(mg=> !prim.includes(mg));
+    if(sec.length) f.muscleGroupsSecondary = sec;
+  }
+  if(ex.liftType != null && ex.liftType !== ''){
+    if(IMPORT_LIFT_TYPES.includes(ex.liftType)) f.liftType = ex.liftType; else warn('liftType', ex.liftType, 'must be compound or isolation');
+  }
+  if(ex.weightIncrementKg != null && ex.weightIncrementKg !== ''){
+    const w = Number(ex.weightIncrementKg);
+    if(IMPORT_WEIGHT_STEPS.includes(w)) f.weightIncrementKg = w; else warn('weightIncrementKg', ex.weightIncrementKg, 'must be 2.5, 5, 10 or 20');
+  }
+  if(ex.restSec != null && ex.restSec !== ''){
+    const r = Number(ex.restSec);
+    if(Number.isInteger(r) && r >= 10 && r <= 900) f.restSec = r; else warn('restSec', ex.restSec, 'must be whole seconds, 10 to 900');
+  }
+  if(typeof ex.seatSetting === 'string' && ex.seatSetting.trim()) f.seatSetting = ex.seatSetting.trim();
+  if(typeof ex.locationId === 'string' && ex.locationId.trim()){
+    const id = ex.locationId.trim();
+    if(id === LOC_EVERYWHERE || id === fileLocId || gymLocs().list.some(l=>l.id===id)) f.locationId = id;
+    else warn('locationId', id, 'no such location');
+  }
+  return f;
+}
+/* v4.79.0: the "gymLocation" and "settings" blocks of an import file, validated. */
+const IMPORT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function importIsDate(d){ return typeof d === 'string' && IMPORT_DATE_RE.test(d) && fmtDate(new Date(d+'T00:00:00')) === d; }
+function resolveImportGymLocation(gl, warnings){
+  if(!gl) return null;
+  const warn = (field, value, why)=> warnings.push({ exercise:'Location', field, value: value==null ? '' : String(value), why });
+  const id = typeof gl.id === 'string' ? gl.id.trim() : '', name = typeof gl.name === 'string' ? gl.name.trim() : '';
+  if(!id || !name){ warn('gymLocation', id || name, 'needs an id and a name'); return null; }
+  const out = { id, name, makeDefault: gl.makeDefault === true, period: null };
+  const p = gl.period;
+  if(p){
+    if(!importIsDate(p.from) || !importIsDate(p.to)) warn('period', `${p.from} to ${p.to}`, 'dates must be real YYYY-MM-DD dates');
+    else if(p.to < p.from) warn('period', `${p.from} to ${p.to}`, 'the end is before the start');
+    else {
+      const clash = gymLocs().periods.find(x=> x.locationId !== id && !(x.to < p.from || x.from > p.to));
+      if(clash) warn('period', `${p.from} to ${p.to}`, `overlaps ${gymLocationName(clash.locationId)||'another location'} (${clash.from} to ${clash.to})`);
+      else out.period = { from:p.from, to:p.to };
+    }
+  }
+  return out;
+}
+function resolveImportSettings(st, warnings){
+  if(!st || typeof st !== 'object') return null;
+  const warn = (field, value, why)=> warnings.push({ exercise:'Settings', field, value: value==null ? '' : String(value), why });
+  const out = {};
+  if(typeof st.includeSecondaryMuscles === 'boolean') out.includeSecondaryMuscles = st.includeSecondaryMuscles;
+  const mb = st.muscleBand;
+  if(mb && typeof mb === 'object'){
+    const okRange = r=> r && Number.isInteger(r.min) && Number.isInteger(r.max) && r.min >= 0 && r.max <= 50 && r.min <= r.max;
+    const band = {};
+    if(mb.min != null || mb.max != null){ if(okRange(mb)){ band.min = mb.min; band.max = mb.max; } else warn('muscleBand', `${mb.min}-${mb.max}`, 'min and max must be whole numbers 0-50, min not above max'); }
+    if(mb.perMuscle && typeof mb.perMuscle === 'object'){
+      band.perMuscle = {};
+      Object.entries(mb.perMuscle).forEach(([mg, r])=>{
+        if(!MUSCLE_GROUPS.includes(mg)) warn('perMuscle', mg, 'unknown muscle group');
+        else if(!okRange(r)) warn('perMuscle.'+mg, r ? `${r.min}-${r.max}` : '', 'min and max must be whole numbers 0-50, min not above max');
+        else band.perMuscle[mg] = { min:r.min, max:r.max };
+      });
+    }
+    if(Object.keys(band).length) out.muscleBand = band;
+  }
+  return Object.keys(out).length ? out : null;
+}
 function buildImportResolution(data){
-  const res = { exercises: [], sessions: [], calendar: Array.isArray(data.calendar)?data.calendar:[], skipped: 0,
+  const res = { exercises: [], sessions: [], calendar: Array.isArray(data.calendar)?data.calendar:[], skipped: 0, warnings: [],
     // Item 3 (v4.58.0): per-exercise fallback suggestions from the review
     // pack — see recomputeBlockPlanForSwap. Only kept when both an
     // exerciseId and a weight are actually present; a malformed entry is
@@ -16521,8 +16707,9 @@ function buildImportResolution(data){
     // set, on every re-import that happens not to mention them.
     const importedGroups = Array.isArray(ex.muscleGroups) ? ex.muscleGroups.filter(Boolean)
       : (ex.muscleGroup ? [ex.muscleGroup] : []);
-    const fields = { name: ex.name, videoUrl: importedUrls[0]||'', videoUrls: importedUrls, notes: ex.notes||'' };
-    if(importedGroups.length) fields.muscleGroups = importedGroups;
+    // v4.79.0: every exercise field is read, each only when the file gives a value, so a
+    // missing or empty field never wipes what you have (videos used to be wiped).
+    const fields = importExerciseFields(ex, importedUrls, importedGroups, res.warnings, data);
     const byId = importedId ? (state.training.exercises.find(e=>e.id===importedId) || null) : null;
     let matched = byId, matchType = byId ? 'id' : null, candidates = [];
     if(!matched){
@@ -16532,6 +16719,8 @@ function buildImportResolution(data){
     res.exercises.push({ importedId, fields, matched, matchType, candidates });
   });
 
+  res.gymLocation = resolveImportGymLocation(data.gymLocation, res.warnings);
+  res.settings = resolveImportSettings(data.settings, res.warnings);
   (Array.isArray(data.sessions)?data.sessions:[]).forEach(sess=>{
     if(!sess || !sess.name){ res.skipped++; return; }
     const importedId = (sess.id||'').trim();
@@ -16569,6 +16758,7 @@ function openTrainingImportReviewModal(res){
         ${autoSessCount ? `${autoSessCount} session${autoSessCount===1?'':'s'} matched automatically. ` : ''}
         ${(unresolvedEx.length || unresolvedSess.length) ? `The rest below need a decision — map to an existing one, or create new.` : 'Everything matched — nothing to decide.'}
       </div>
+      ${importChangeSummaryHtml(res)}
       ${unresolvedEx.length ? `
         <div style="margin-top:14px;">
           <b style="font-size:13px;">Exercises (${unresolvedEx.length})</b>
@@ -16949,10 +17139,133 @@ function continueImportAfterWeightCheck(res){
   }
   applyTrainingImportResolution(res);
 }
+/* v4.79.0: what an import will change, for the review step (and the "nothing
+   changes" check on a second import of the same file). */
+const IMPORT_FIELD_LABELS = { name:'name', videoUrls:'videos', category:'category', muscleGroupsPrimary:'primary muscles', muscleGroupsSecondary:'secondary muscles',
+  liftType:'lift type', weightIncrementKg:'weight step', restSec:'rest', seatSetting:'seat', locationId:'location' };
+function importChangeSummary(res){
+  const same = (a, b)=> JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const ex = res.exercises.map(item=>{
+    if(!item.matched) return { name:item.fields.name, kind:'new' };
+    const cur = item.matched;
+    const changed = Object.keys(IMPORT_FIELD_LABELS).filter(k=> k in item.fields && !same(k==='muscleGroupsPrimary' ? exMuscleGroups(cur,'primary') : k==='videoUrls' ? exVideoUrls(cur) : cur[k], item.fields[k]));
+    return { name:cur.name, kind: changed.length ? 'updated' : 'same', changed: changed.map(k=>IMPORT_FIELD_LABELS[k]) };
+  });
+  let location = null;
+  const gl = res.gymLocation;
+  if(gl){
+    const g = gymLocs(), had = g.list.find(l=>l.id===gl.id);
+    const per = g.periods.filter(p=>p.locationId===gl.id);
+    const periodSame = !gl.period || (per.length===1 && per[0].from===gl.period.from && per[0].to===gl.period.to);
+    location = { name:gl.name, kind: !had ? 'new' : (had.name!==gl.name ? 'renamed' : 'same'), oldName: had ? had.name : null,
+      period: gl.period, periodKind: periodSame ? 'same' : (per.length ? 'moved' : 'new'), oldPeriods: per,
+      makeDefault: gl.makeDefault && g.defaultId !== gl.id };
+  }
+  const settings = [];
+  const st = res.settings;
+  if(st){
+    if(st.includeSecondaryMuscles != null && !!state.settings.includeSecondaryMuscles !== st.includeSecondaryMuscles)
+      settings.push({ label:'Count secondary muscles (half a set each)', from: state.settings.includeSecondaryMuscles ? 'on' : 'off', to: st.includeSecondaryMuscles ? 'on' : 'off' });
+    const band = st.muscleBand;
+    if(band){
+      const cur = state.settings.muscleBand || MUSCLE_BAND_DEFAULT;
+      if(band.min != null && (cur.min !== band.min || cur.max !== band.max)) settings.push({ label:'Default weekly sets', from:`${cur.min}\u2013${cur.max}`, to:`${band.min}\u2013${band.max}` });
+      Object.entries(band.perMuscle||{}).forEach(([mg, r])=>{
+        const old = muscleBandFor(mg);
+        if(old.min !== r.min || old.max !== r.max) settings.push({ label:`${MUSCLE_GROUP_LABELS[mg]||mg} weekly sets`, from:`${old.min}\u2013${old.max}`, to:`${r.min}\u2013${r.max}` });
+      });
+    }
+  }
+  const nothing = !ex.some(x=>x.kind!=='same') && (!location || (location.kind==='same' && location.periodKind==='same' && !location.makeDefault)) && !settings.length;
+  return { exercises: ex, location, settings, nothing };
+}
+function importChangeSummaryHtml(res){
+  const sum = importChangeSummary(res);
+  const list = (title, rows)=> rows.length ? `<div style="margin-top:12px;"><b style="font-size:13px;">${title} (${rows.length})</b><div class="page-sub" style="font-size:12px; line-height:1.6; margin-top:4px;">${rows.join('<br>')}</div></div>` : '';
+  const nw = sum.exercises.filter(x=>x.kind==='new').map(x=>escapeHtml(x.name));
+  const up = sum.exercises.filter(x=>x.kind==='updated').map(x=>`${escapeHtml(x.name)}: ${escapeHtml(x.changed.join(', '))}`);
+  const loc = sum.location;
+  const locRows = !loc ? [] : [
+    loc.kind==='new' ? `New location: <b>${escapeHtml(loc.name)}</b>` : loc.kind==='renamed' ? `Location renamed: ${escapeHtml(loc.oldName)} \u2192 <b>${escapeHtml(loc.name)}</b>` : `Location: ${escapeHtml(loc.name)} (already there)`,
+    ...(loc.period && loc.periodKind!=='same' ? [`Period: ${loc.oldPeriods.length ? loc.oldPeriods.map(p=>`${escapeHtml(p.from)} \u2013 ${escapeHtml(p.to)}`).join(', ')+' \u2192 ' : ''}<b>${escapeHtml(loc.period.from)} \u2013 ${escapeHtml(loc.period.to)}</b>`] : []),
+    ...(loc.makeDefault ? ['Becomes your usual location'] : []),
+  ];
+  const setRows = sum.settings.map(x=>`${escapeHtml(x.label)}: ${escapeHtml(x.from)} \u2192 <b>${escapeHtml(x.to)}</b>`);
+  const warnRows = (res.warnings||[]).map(w=>`${escapeHtml(w.exercise)}: ${escapeHtml(w.field)} "${escapeHtml(w.value)}" skipped (${escapeHtml(w.why)})`);
+  return `<div style="margin-top:14px; border-top:1px solid var(--line,#ddd); padding-top:8px;"><b>What will change</b>
+    ${sum.nothing && !warnRows.length ? '<div class="page-sub" style="margin-top:6px;">Nothing \u2014 everything in this file is already in the app.</div>' : ''}
+    ${list('New exercises', nw)}${list('Updated exercises (notes are never overwritten)', up)}${list('Location', locRows)}${list('Settings', setRows)}${list('\u26a0 Skipped values', warnRows)}
+  </div>`;
+}
+/* v4.79.0: the location and settings blocks. Returns true when anything changed. */
+function applyImportSetup(res){
+  let changed = false;
+  const gl = res.gymLocation;
+  if(gl){
+    const g = gymLocs(), list = g.list.map(l=>({ ...l }));
+    const i = list.findIndex(l=>l.id===gl.id);
+    if(i < 0){ list.push({ id:gl.id, name:gl.name }); changed = true; }
+    else if(list[i].name !== gl.name){ list[i].name = gl.name; changed = true; }
+    let periods = g.periods.slice();
+    if(gl.period){
+      const own = periods.filter(p=>p.locationId===gl.id);
+      if(!(own.length===1 && own[0].from===gl.period.from && own[0].to===gl.period.to)){
+        periods = periods.filter(p=>p.locationId!==gl.id).concat([{ from:gl.period.from, to:gl.period.to, locationId:gl.id }]).sort((a,b)=>a.from<b.from?-1:1);
+        changed = true;
+      }
+    }
+    let defaultId = g.defaultId;
+    if(gl.makeDefault && defaultId !== gl.id){ defaultId = gl.id; changed = true; }
+    if(changed) state.settings.gymLocations = { list, defaultId, periods };
+  }
+  const st = res.settings;
+  if(st){
+    if(st.includeSecondaryMuscles != null && !!state.settings.includeSecondaryMuscles !== st.includeSecondaryMuscles){ state.settings.includeSecondaryMuscles = st.includeSecondaryMuscles; changed = true; }
+    if(st.muscleBand){
+      const cur = state.settings.muscleBand || { ...MUSCLE_BAND_DEFAULT };
+      const next = { ...cur, ...(st.muscleBand.min != null ? { min:st.muscleBand.min, max:st.muscleBand.max } : {}) };
+      if(st.muscleBand.perMuscle) next.perMuscle = { ...(cur.perMuscle||{}), ...st.muscleBand.perMuscle };
+      if(JSON.stringify(next) !== JSON.stringify(cur)){ state.settings.muscleBand = next; changed = true; }
+    }
+  }
+  return changed;
+}
+/* v4.79.0: Undo for a setup import (exercises, location, settings; no sessions or
+   calendar). A button only, no Ctrl+Z. Refused once a new exercise has sets. */
+let _lastImportUndo = null;
+function openImportDoneModal(text){
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay'; ov.id = 'importDoneOverlay';
+  ov.innerHTML = `<div class="modal" style="max-width:460px;"><h3>Imported</h3><div class="modal-sub">${escapeHtml(text)}</div>
+    <div class="modal-actions"><button class="btn secondary" onclick="undoLastTrainingImport()">Undo import</button>
+    <button class="btn brass" onclick="document.getElementById('importDoneOverlay').remove()">Done</button></div></div>`;
+  document.body.appendChild(ov);
+}
+async function undoLastTrainingImport(){
+  const u = _lastImportUndo;
+  const ov = document.getElementById('importDoneOverlay');
+  if(!u){ if(ov) ov.remove(); showToast('Nothing to undo'); return; }
+  if((state.training.sets||[]).some(x=>u.newIds.includes(x.exerciseId))){ showToast('Can\u2019t undo: sets are already logged on the new exercises'); return; }
+  if(!confirm('Undo this import? New exercises are removed and the location and settings go back to how they were.')) return;
+  u.newIds.forEach(id=> pendingTrainingDeletes.push({ table:'training_exercises', match:{ id } }));
+  state.training.exercises = u.snap.exercises;
+  ['gymLocations','muscleBand','includeSecondaryMuscles','exerciseSuggestions'].forEach(k=>{ state.settings[k] = u.snap[k]; });
+  _lastImportUndo = null;
+  if(ov) ov.remove();
+  await saveTraining();
+  await saveSettings();
+  renderMain();
+  showToast('Import undone');
+}
 function applyTrainingImportResolution(res, opts){
   opts = opts || {};
   const exIdMap = {}; // importedId -> resolved id actually used in state
   let newExCount=0, updExCount=0;
+  const clone = x=> x == null ? x : JSON.parse(JSON.stringify(x));
+  const undoSnap = { exercises: clone(state.training.exercises), gymLocations: clone(state.settings.gymLocations), muscleBand: clone(state.settings.muscleBand),
+    includeSecondaryMuscles: state.settings.includeSecondaryMuscles, exerciseSuggestions: clone(state.settings.exerciseSuggestions) };
+  const summary = importChangeSummary(res);
+  const newIds = [];
   res.exercises.forEach(item=>{
     if(item.matched){
       // v4.59.0: notes is a manually-curated field (Edit Exercise → Notes) —
@@ -16974,6 +17287,7 @@ function applyTrainingImportResolution(res, opts){
     } else {
       const newEx = Object.assign({ id: item.importedId || newId('ex') }, item.fields);
       state.training.exercises.push(newEx);
+      newIds.push(newEx.id);
       exIdMap[item.importedId] = newEx.id;
       newExCount++;
     }
@@ -17071,6 +17385,8 @@ function applyTrainingImportResolution(res, opts){
     if(!state.settings.exerciseSuggestions) state.settings.exerciseSuggestions = {};
     res.exerciseSuggestions.forEach(s=>{
       const resolvedId = exIdMap[s.exerciseId] || s.exerciseId;
+      const had = state.settings.exerciseSuggestions[resolvedId];
+      if(had && had.weightKg === Number(s.suggestedWeightKg) && had.reps === (s.reps || '8-12')) return; // v4.79.0: re-import changes nothing
       state.settings.exerciseSuggestions[resolvedId] = {
         weightKg: Number(s.suggestedWeightKg), reps: s.reps || '8-12',
         basis: 'ai-review-pack', updatedAt: new Date().toISOString(),
@@ -17079,6 +17395,11 @@ function applyTrainingImportResolution(res, opts){
     saveSettings();
   }
 
+  // v4.79.0: location + settings blocks, and Undo for a setup import
+  const setupChanged = applyImportSetup(res);
+  if(setupChanged) saveSettings();
+  const isSetup = !res.sessions.length && !res.calendar.length;
+  if(isSetup && !summary.nothing) _lastImportUndo = { snap: undoSnap, newIds };
   saveTraining();
   diagLogEvent('activity', 'Imported training plan', {
     newEx:newExCount, updEx:updExCount, newSess:newSessCount, updSess:updSessCount, newCal:newCalCount, updCal:updCalCount, clearedPending:clearedPendingCount, clearedSets:clearedSetsCount,
@@ -17086,6 +17407,10 @@ function applyTrainingImportResolution(res, opts){
   renderMain();
   const clearedTotal = clearedPendingCount + clearedSetsCount;
   showToast(`Imported: ${newExCount+updExCount} exercises, ${newSessCount+updSessCount} sessions, ${newCalCount+updCalCount} calendar days${clearedTotal ? ` — cleared ${clearedTotal} unlogged item${clearedTotal===1?'':'s'} from touched future days first` : ''}`);
+  if(isSetup && !summary.nothing){
+    const nNew = summary.exercises.filter(x=>x.kind==='new').length, nUp = summary.exercises.filter(x=>x.kind==='updated').length;
+    openImportDoneModal(`${nNew} new and ${nUp} updated exercise${nNew+nUp===1?'':'s'}${summary.location ? ', the location' : ''}${summary.settings.length ? `, ${summary.settings.length} setting${summary.settings.length===1?'':'s'}` : ''}. Changed your mind? Undo works until you log a set on a new exercise.`);
+  }
 }
 
 function processTrainingImportText(text){
@@ -17101,8 +17426,8 @@ function processTrainingImportText(text){
   const unresolvedEx = res.exercises.filter(e=>!e.matched);
   const unresolvedSess = res.sessions.filter(s=>!s.matched);
 
-  if(unresolvedEx.length || unresolvedSess.length){
-    openTrainingImportReviewModal(res);
+  if(unresolvedEx.length || unresolvedSess.length || res.gymLocation || res.settings || res.warnings.length || importChangeSummary(res).exercises.some(x=>x.kind==='updated')){
+    openTrainingImportReviewModal(res);   // v4.79.0: anything beyond a plain plan shows the full summary first
     return;
   }
 
@@ -18023,6 +18348,14 @@ function openEditExerciseModal(id){
         </div>
       </div>
       <div class="field">
+        <label>Lift Type <span class="page-sub" style="font-weight:400;">\u2014 failure-test days only pick isolation exercises; Auto guesses from the muscles</span></label>
+        <div class="radio-pills" id="editExLiftTypePills">
+          <button type="button" class="radio-pill ${!ex.liftType?'active':''}" data-val="" onclick="pickExCategoryUI('editExLiftTypePills', this)">Auto</button>
+          <button type="button" class="radio-pill ${ex.liftType==='compound'?'active':''}" data-val="compound" onclick="pickExCategoryUI('editExLiftTypePills', this)">Compound</button>
+          <button type="button" class="radio-pill ${ex.liftType==='isolation'?'active':''}" data-val="isolation" onclick="pickExCategoryUI('editExLiftTypePills', this)">Isolation</button>
+        </div>
+      </div>
+      <div class="field">
         <label>Rest between sets (seconds) <span class="page-sub" style="font-weight:400;">— overrides the default (60s)</span></label>
         <input type="number" id="editExRestSec" min="30" max="600" step="5" placeholder="e.g. 90" value="${ex.restSec||''}" style="width:100px;">
       </div>
@@ -18037,7 +18370,7 @@ function openEditExerciseModal(id){
         <div class="page-sub" style="margin-top:4px;">One per line. With more than one, the ▶ button opens a list to pick from.</div>
       </div>
       ${exLocationSelectHtml('editExLocation', ex.locationId)}
-      <div class="field"><label>Notes (optional)</label><input type="text" id="editExNotes" value="${escapeHtml(ex.notes||'')}"></div>
+      <div class="field"><label>Notes (optional)${exNoteStaleReason(ex) ? ` <span style="color:var(--flag,#D95B5B);">\u2014 may be out of date (${escapeHtml(exNoteStaleReason(ex))})</span>` : ''}</label><input type="text" id="editExNotes" value="${escapeHtml(ex.notes||'')}"></div>
       <div class="modal-actions">
         <button class="btn secondary" onclick="document.getElementById('editExerciseOverlay').remove();">Cancel</button>
         <button class="btn brass" onclick="submitEditExercise('${id}')">Save</button>
@@ -18070,6 +18403,8 @@ async function submitEditExercise(id){
   ex.muscleGroup = null;
   const weightIncBtn = document.querySelector('#editExWeightIncrementPills .radio-pill.active');
   ex.weightIncrementKg = weightIncBtn ? Number(weightIncBtn.dataset.val) : 2.5;
+  const liftBtn = document.querySelector('#editExLiftTypePills .radio-pill.active');   // v4.79.0
+  if(liftBtn) ex.liftType = liftBtn.dataset.val || null;
   const rsEl = document.getElementById('editExRestSec');
   if(rsEl) ex.restSec = rsEl.value !== '' ? Number(rsEl.value) : null;
   const seatEl = document.getElementById('editExSeatSetting');

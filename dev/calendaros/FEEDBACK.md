@@ -268,3 +268,56 @@ Facts (v4.77.1):
 - **57:** Start set in the phone workout's timer box (idle box before the first set; on the rest box during and after the rest). Set start = the tap; rest = previous set's end to the tap (30 min cap = a break). The rest countdown keeps counting as "Rested M:SS" after it runs out, until Start set (stops after 30 min). Ticking without Start set works as before. The running set survives a reload in the same tab (sessionStorage `cos_mwSetTimer`). Desktop: the rest box's "Done early" is now Start set; no idle box there.
 - **58 (Q57 decision):** measure = the best working set's estimated 1RM (Epley), because volume changes with the number of sets and total reps ignore weight; bodyweight moves compare best reps. Every session in the 30-day review window at least 2% below that exercise's previous session is listed in `lowerThanLastTime` (best sets, change, sets, volume, average rest, position in the session, workout start). Prompt item 2b asks for the likely reason from sleep, resting heart rate, food, rest, time, order, location, missed days and notes, patterns across all drops, how strong each link is, and one action each. Interpretation: every drop in the window, not only the latest, so the AI has enough cases to find patterns.
 - **59:** plan window 7 days (`REVIEW_PLAN_DAYS`), history still 30 days. Import: covered dates (today and later) lose every exercise without a done set, with the deletes queued for the cloud (they used to be device-only, so a sync could bring them back); a day in the next 7 days that the plan leaves empty loses its old session unless it has a done set.
+
+## Batch 2026-11-28 (5): coaching review of the Review Pack (period 2026-10-29 to 2026-11-28)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 60 | Leg Press has a 10 kg step, but currentSuggestions says "try +2.5 kg" -> 72.5 (off-grid); old plans kept prescribing 72.5. Every suggestion path must use the exercise's own step. | bug | shipped (v4.79.0), Q61 A |
+| 61 | Logged weight shows lower when I come back to the machine. Verify edited weight persists, lastCompleted = max done working weight, next session pre-fills from it. Arm Curl 2026-11-23 e1rmKg 13.3 comes from a 10 kg set marked not done. e1RM, PRs, lastCompleted and lowerThanLastTime must use done working sets only. | bug | shipped (v4.79.0), Q62 A |
+| 62 | 2026-11-23/24 are "swapped days" in skipReasons but have completed sessions; session length 1 min / 0 min, rest 1-5 s, every set RIR 1, though logged live. Check (a) reason only on the original date, (b) why times collapsed, (c) whether RIR is pre-filled. | bug | shipped (v4.79.0), Q63 A, Q64 A |
+| 63 | False "lower than last time": 5 of 7 drops compared against an earlier failure / above-range set. Propose a like-for-like comparison with options. | change | shipped (v4.79.0), Q65 A |
+| 64 | Nutrition from Lose It: macro kcal above Total Calories on 11-10, 11-21, 11-27; Daily Fat 178-180 g on five days. Net vs food calories? Fat mapping? Add a >5% validation flag. Screenshots to follow. | bug / question | shipped (v4.79.0), Q66b A (Q66 how values get in: not answered) |
+| 65 | Sleep comes in as "6.34" (h.mm) and once "5:00". Store minutes, accept h:mm. | change | no build: confirm "What each metric means" on the Health Log |
+| 66 | Prompt says "applies even to muscles not on my priority list below" but no list renders; empty lines. | bug | shipped (v4.79.0), Q68 A |
+| 67 | Stale library notes (e.g. Total Abdominal "20kg x 10" at 50 kg). Last-edited date or an "old note" flag? Propose only. | question | shipped (v4.79.0), Q69 A |
+| 68 | Considering: hamstrings primary -> secondary on Leg Press; biceps targets MIN 6 / MAX 10. Confirm they work with volume counting. | question | answered |
+
+Facts (v4.78.0, code + read-only data check 2026-11-28; real figures kept in chat):
+- **60:** the cloud has Leg Press at 10 kg since 11:03 on Nov 28. The stored suggestions for 11-25 and 11-29 were written at 09:20 that morning, while the step was still the 2.5 the old sync kept resetting (fixed in 4.77.0), and stored suggestions are never recomputed. The old 72.5 plans came from the same lost step: the pack sent 2.5, so the import's grid check accepted 72.5. Also `doubleProgressionSuggestion` adds the step to the top weight without putting the result on the grid. The big-jump check runs for every exercise; +2.5 on 70 was simply not "big".
+- **61:** `epley1RM` ignores `done`, so the day card's e1RM and PR badge, the pack's `e1rmKg` and `isPR`, and `bestE1RMForExercise` count not-done rows, including never-done planned rows on past dates. `getLastCompletedSession` (lastCompleted, weight floor) and `lowerThanLastTime` already use done working sets only. **Pre-fill:** a new day's sets take the plan's "suggested starting weight" only (`ensureSetsAutoFilled`), never raised to the last completed weight, so a plan written before a heavier session pre-fills lower. Edits save through `updateSetField`; the reload and stale-copy losses were fixed in 4.77.0. Minor: starting a drag on an off-grid weight snaps it to the grid first. Arm Curl 11-23 set 1 (10 kg) is not done and not a warm-up; the same row on 11-24 is a warm-up.
+- **62:** every 11-23 and 11-24 set was ticked on Nov 28, 09:19-09:20 and 09:30-09:31, about one per second (the re-entry noted under item 44). Rest = gap between ticks, so 1-5 s; session length = first to last tick. Rest is only recorded since 4.75.0 (first value written Nov 26). "Swapped days" is never set by the app: it is a button in the missed-days prompt, and on Nov 28 before 09:19 those dates had no done sets, so they were listed. RIR has no default: each RIR tap marks the set done. Only 11-23 and 11-24 have sets ticked on a later day.
+- **63:** `lowerThanLastTime` (4.78.0) counts failure sets and reps above the range top.
+- **64:** the app has no Lose It link and the project has no server functions, so the values come in by hand or by something outside the app. A save-time check already exists (4.75.0): macro kcal more than 10% above calories warns. It is not in the pack.
+- **65:** already built in 4.75.0 (minutes, h:mm and h.mm input, old entries converted), but it switches on only after "What each metric means" is saved. Every metric role in the cloud is still empty, so Sleep Hours is still a text box.
+- **66:** no priority muscles and no goal notes are set, so both optional blocks render as empty lines, while the floor rule always says "not on my priority list below".
+- **67:** notes have no edited date (only the whole exercise row has `updated_at`).
+- **68:** secondary muscles count only with "Count secondary muscles" on (currently off), at half a set. With it off, Leg Press would give hamstrings 0. Biceps 6/10 is a normal per-muscle target (any whole number 0-50, synced in `muscle_band`).
+
+## Batch 2026-11-28 (6): new gym from mid-December (setup file v2, 22 exercises)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 69 | Import must read every exercise field (category, liftType, primary/secondary muscles, weightIncrementKg, restSec, seatSetting, locationId, videoUrls, notes) for new and id-matched exercises; never overwrite notes on a match; only overwrite a field the file provides; validate step (2.5/5/10/20) and liftType. | change | shipped (v4.79.0), Q70 A, Q71 A |
+| 70 | Import "gymLocation": create or rename by id, add its period, validate dates, change the default only if makeDefault. | change | shipped (v4.79.0), Q72 A |
+| 71 | Import "settings": includeSecondaryMuscles and muscleBand (incl. perMuscle), old vs new shown before applying. | change | shipped (v4.79.0), Q73 A |
+| 72 | Re-importing the same file changes nothing. | change | shipped (v4.79.0) |
+| 73 | Review step summarises everything; wire it into Undo. | change | shipped (v4.79.0), Q75: Undo import button only, no Ctrl+Z |
+| 74 | Every new field reaches Supabase; failed reads keep throwing. | change | shipped (v4.79.0) |
+| 75 | New muscle groups Adductors (inner thighs) and Abductors (outer hip), everywhere muscles are used, body map included. | change | shipped (v4.79.0), Q76 A |
+| 76 | Audit for other missing muscle groups, list for his decision. | question | answered: only the file's two groups (adductors, abductors) |
+
+Facts (v4.78.0, code + read-only data check 2026-11-28):
+- **What imports today:** name, video links, notes (new exercises only) and `muscleGroups` (read as primary) and `exerciseSuggestions`. Ignored: category, liftType, muscleGroupsPrimary/Secondary, weightIncrementKg (falls back to 2.5), restSec (falls back to 60 s), seatSetting, locationId, the whole `gymLocation` and `settings` blocks. Without the location, all 22 would land with no location, and with locations on they would never be offered.
+- **Bugs on id-matched exercises:** an import with no videos wipes the existing videos; `muscleGroups` from the file is ignored when the exercise already has primary muscles.
+- **Undo** (Ctrl+Z) covers tasks only; training edits have none.
+- **liftType is used:** failure-test days pick isolation exercises (`isIsolationExercise`). All 19 current exercises are stored as isolation, including Leg Press, Chest Press and Low Row, and the Lift Type picker was removed from the editor in 4.59.
+- **Capacity check:** the file's MINs add up to 120 sets/week; the prompt's room is training days x 6 x 3 = 90, so it would always say "less than the MINs need", although one set can count for several muscles.
+- **The file already has** the abductor change, the adductor exercise and suggestion, and both perMuscle targets; no edits needed. 19 current exercises, all at the current location; no name clash.
+
+**His answers (2026-11-28):** "go with your recommendations" for Q62 to the end, except: capacity check: he enables secondary muscles at 0.5 (one app-wide switch, not per exercise); Adductors/Abductors on the body map; Undo not with Ctrl+Z; Q77 add only the muscle groups in the file. Then "ship". Q61 (in his item 1) built with the recommendation too.
+
+**Shipped 2026-11-28 as v4.79.0 (both batches, one version).** No SQL.
+- Import reads every exercise field via `importExerciseFields` (only fields the file gives; notes never overwritten on a match; videos no longer wiped; invalid step / lift type / rest / location / muscle skipped and listed). `gymLocation` and `settings` via `resolveImportGymLocation` / `resolveImportSettings` / `applyImportSetup`; the file's period replaces that location's period; an overlap with another location's period is refused. Review screen shows `importChangeSummaryHtml` at the top (dates with the year); a second import shows "Nothing" and changes nothing. Undo import button after a setup import (`undoLastTrainingImport`), refused once a new exercise has sets; no Ctrl+Z.
+- Adductors / Abductors in `MUSCLE_GROUPS` (labels, targets 4-8, reasons, 4 rest tips each, both body maps: inner thigh front, outer hip back). Lift Type picker back in the exercise editor.
+- Coaching fixes as decided in Q61-Q69 (see the facts above). Checked in a real browser: the setup file imported into a copy of the current 19-exercise library (scratchpad only): 22 exercises with every field, 19 untouched, location + period, 13 targets, rows sent to Supabase, second import identical.
