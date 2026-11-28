@@ -326,7 +326,7 @@ Facts (v4.78.0, code + read-only data check 2026-11-28):
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | question asked (pick A-F) |
+| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | agreed: option 2B, ship in the next version |
 
 Drafts shown on a private preview page (not in the repo): A anatomy chart (split heads, flat colour, thin outline), B muscle fibres (A's shapes plus fibre lines and shading), C soft silhouette (one shape per muscle, no outline, set into a solid body). All keep the 13 groups, front + back side by side, the same viewBox size, tap/click per muscle, and the same colour states.
 
@@ -337,3 +337,10 @@ Drafts shown on a private preview page (not in the repo): A anatomy chart (split
 2026-11-28 (3): he picked reference 1 (MuscleMap, MIT, github.com/melihcolpan/musclemap) and asked for 2-3 ways to implement it. Preview page now shows 3 options on the real MuscleMap male front/back paths, with its ~40 parts grouped into our 13 (upper/lower chest -> chest; obliques -> abs; front/rear delt + rotator cuff -> shoulders; inner/outer quad -> quads; traps + rhomboids -> traps; upper back -> lats; the two small upper-outer gluteal pieces and the front hip piece -> abductors; serratus, neck, forearms, calves, hands, feet, head stay neutral): 1 clean anatomy (flat status colour), 2 anatomy with fibres + shading, 3 heat glow (dark, brightness = sets). Tap highlights the whole group. Needs the MIT credit line in the app. Waiting for his pick.
 
 2026-11-28 (4): he likes option 2 (anatomy with fibres) but not the small lines inside a muscle group (e.g. upper/lower chest). Preview now shows 2A (with inner lines) and 2B (without: only each group's outer outline, left and right sides kept separate, fibres and shading kept; shading sized per group side). Waiting for 2A or 2B.
+
+**Decision 2026-11-28: option 2B**, to ship in the next version. Build notes:
+- Source: MuscleMap male front + back paths (MIT, github.com/melihcolpan/musclemap, files `Sources/MuscleMap/Data/MaleFrontPaths.swift` and `MaleBackPaths.swift`; front at x 0-727, back at x 718-1445, y 95-1375, viewBox `0 95 1445 1280`). Add the MIT credit line in the app (e.g. under the Weekly Volume map or in Settings > About).
+- Grouping into the 13 groups as listed above; the two small gluteal paths starting above y 700 are abductors, the front hipFlexors piece is abductors; serratus, neck, forearm, hands, knees, tibialis, calves, ankles, feet, head, hair stay neutral.
+- Look: per group and side, an outline ring in the background colour, then the parts filled and stroked in the status colour so no inner lines show; fibre hatching at each group's pull angle; soft shading per group side; untracked parts in soft grey.
+- Keep: tap highlights the whole group (others dim, outline in the highlight colour), tap again clears; same status colours; filter-by-muscle click on the Weekly Volume map; titles with set counts.
+- Replaces both maps: `renderWeeklyVolumePanel` body map and `bodyFigureMiniSVG` (Muscles by Day). Check dark mode, the small size and the phone layout with screenshots; no SQL.

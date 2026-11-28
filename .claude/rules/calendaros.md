@@ -178,6 +178,7 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 8. A visible Undo for recurring moves (Ctrl+Z only today; he uses a phone a lot).
 13. After 4.75.0: he should re-enter his goal weight / loss target in Training Goals, and confirm "What each metric means" once (Sleep Score = sleep score, Resting Heart Rate = resting heart rate). Still not done on 2026-11-28 (every role empty in the cloud), so sleep is still text and not converted to minutes (feedback item 65).
 15. After 4.79.0: set Lift Type to Compound on the big current-gym machines (all 19 were stored as isolation, so failure tests can land on Leg Press). Run the new-gym setup import on desktop.
+17. **Next version:** new body map, option 2B (feedback item 77, agreed 2026-11-28): MuscleMap anatomy (MIT, credit line needed), one outlined shape per group and side, fibres and shading, tap to highlight. Build notes are in the tracker.
 16. Nutrition (feedback item 64): how the Lose It numbers get into CalendarOS is still unanswered; Daily Fat 178-180 g on several days doesn't fit the calories. He offered screenshots.
 10. The iPhone chime (hardened in 4.59/4.61) was never confirmed on a device.
 11. His own copy of `backup_calendaros.py` must list the coffee tables. The red banner shows if not, and re-copying from Settings fixes it. Where or whether it runs on a schedule was never verified.
