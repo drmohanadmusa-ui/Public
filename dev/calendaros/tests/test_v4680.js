@@ -22,7 +22,7 @@ function setup(){
   win.setDashboardSilo('Alpha');
   html = win.renderDashboard();
   check('Alpha only', html.includes('AlphaTask') && !html.includes('BetaTask'));
-  check('stat strip still overall (2 due today)', /<div class="stat-num">2<\/div>\s*<div class="stat-label">Due Today/.test(html));
+  check('today ring still overall (2 due today, v5)', html.includes('<span>of 2</span>'));
   check('remembered in settings', t.state.settings.dashboardSilo === 'Alpha');
   t.state.settings.silos = ['Beta'];
   html = win.renderDashboard();

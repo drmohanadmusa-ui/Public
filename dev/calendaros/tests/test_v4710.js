@@ -128,7 +128,7 @@ function setup(){
     // collapse
     await win.toggleMetricGroupCollapse(gs[0].id);
     html = win.renderHealthView();
-    check('collapsed group hides its cards', !html.includes('health-input-card') || !/>Protein</.test(html.split('Manage Metrics')[0]));
+    check('collapsed group hides its cards', !html.includes('health-input-card') || !/>Protein</.test(html.split('Customize metrics')[0]));
     await win.toggleMetricGroupCollapse(gs[0].id);
     // rename
     win.prompt = ()=>'Macronutrients'; await win.renameMetricGroup(gs[0].id);

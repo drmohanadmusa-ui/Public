@@ -326,7 +326,7 @@ Facts (v4.78.0, code + read-only data check 2026-11-28):
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | agreed: option 2B, ship in the next version |
+| 77 | Doesn't like the body map picture; wants something organic, like the real muscles. Draft 3 samples to choose from, same function and same places as now. | change | shipped (v5.0.0) |
 
 Drafts shown on a private preview page (not in the repo): A anatomy chart (split heads, flat colour, thin outline), B muscle fibres (A's shapes plus fibre lines and shading), C soft silhouette (one shape per muscle, no outline, set into a solid body). All keep the 13 groups, front + back side by side, the same viewBox size, tap/click per muscle, and the same colour states.
 
@@ -349,12 +349,12 @@ Drafts shown on a private preview page (not in the repo): A anatomy chart (split
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 78 | Major overhaul: the look is too complicated; make it beautiful and easy to use, drawing elements from the LedgerOS redesign (before/after). Done in stages. Likes Aurora, glass, animation; open to a complete redesign. | change | mockup v2 shown; palette + Today cards open |
-| 79 | He only uses Dashboard, Settings and Training. Remove Calendar and Overdue entirely; list every page with keep/remove. | change | decided (see below) |
-| 80 | Dashboard first: understand its function, check best practice, keep core functions, drop or replace what isn't needed. | change | mockup v2 shown; right-column cards open |
-| 81 | Training page to match the new design later; the phone workout screen is perfect: no changes. | change | agreed (stage 4, phone untouched) |
-| 82 | Edit windows (e.g. Edit Exercise) are cluttered, text overlaps, intimidating: fix. | change | mockup shown |
-| 83 | New splash / loading screen, inspired by LedgerOS's options but not the same. | change | decided: all three, B default, loops until loaded, % + version |
+| 78 | Major overhaul: the look is too complicated; make it beautiful and easy to use, drawing elements from the LedgerOS redesign (before/after). Done in stages. Likes Aurora, glass, animation; open to a complete redesign. | change | shipped (v5.0.0) |
+| 79 | He only uses Dashboard, Settings and Training. Remove Calendar and Overdue entirely; list every page with keep/remove. | change | shipped (v5.0.0) |
+| 80 | Dashboard first: understand its function, check best practice, keep core functions, drop or replace what isn't needed. | change | shipped (v5.0.0) |
+| 81 | Training page to match the new design later; the phone workout screen is perfect: no changes. | change | shipped (v5.0.0) |
+| 82 | Edit windows (e.g. Edit Exercise) are cluttered, text overlaps, intimidating: fix. | change | shipped (v5.0.0) |
+| 83 | New splash / loading screen, inspired by LedgerOS's options but not the same. | change | shipped (v5.0.0) |
 
 Mockup page (private, invented data): https://claude.ai/artifact/XTtrhHvD6dcQBxsVNTU6iY (tabs: Plan, Dashboard, Edit window, Splash, Settings).
 Facts (v4.79.0 + read-only data 2026-11-28): 12 pages (dashboard, overdue, tasks, calendar, week, lists, health, training, recipes, coffee, progress, settings). Cloud data: 447 one-time + 167 repeating tasks, 2,959 completions, 16 lists / 85 items, 93 health days (logged up to today), 1 recipe, 0 coffee rows. Settings is one page of 17 cards. Edit Exercise has 11 stacked fields with long explanations inside the labels.
@@ -374,3 +374,15 @@ Mockup v3 (same link): splash loops finish their cycle first; Settings has all s
 - Recipes (hidden by default): cards with meal filters; recipe view with servings scaling, ingredient tick list, numbered steps, import from AI, "add ingredients to Groceries".
 - Coffee (hidden by default): Brew (calculator + brew timer), Beans (bags with days since roast and amount left), Journal (taste scores), Insights.
 Waiting for his comments on the page mockups.
+
+**His notes before the build (2026-11-28, 3):** Health: keep moving between days with Alt+arrows, and Tab from one box to the next. Training: the number boxes are a bit big, make them smaller. Lists: keep the export (button copies the text to the clipboard) and the clear completed. In general, keep the original functionality as much as possible (applies to all pages, including Coffee with all its researched fields); refine later. Otherwise OK: ship everything as one version, 5.0.0.
+
+**Shipped 2026-11-28 as v5.0.0.** No SQL. Approach: one new CSS token layer (`body.v5:not(.mw-focus)`) restyles every page, so all existing functions stay; the phone workout screen is excluded and was checked pixel-identical to 4.79.0.
+- Classic copy: `CalendarOS-classic.html` = 4.79.0 frozen, plus a "Switch to the new look" link; the new app has "Classic look" in the side bar and Settings > Appearance > Look. Same data (settings keep unknown keys).
+- Look: floating glass rail, Aurora background, Geist + Instrument Serif; six palettes (`V5_PALETTES`, `body[data-palette]`), Background Aurora/Plain, Motion on/off (all device settings, no SQL).
+- Pages: Overdue, Calendar, Week, Progress removed from the menu and routing (`V5_REMOVED_PAGES`; their code is still in the file for a later clean-up); All Tasks opens from Today's "Manage tasks". Recipes and Coffee hidden once by default (`v5PagesSet`), Page Visibility shows them.
+- Today (`renderDashboard`): ring, overdue line + Review filter, View menu with the three switches, area chips, same task tickets; right cards Up next (open tasks by priority, follows the area filter: tasks have no times, so no clock timeline), Pinned list (the list itself; the floating pinned panel stays off on Today), This week on time by day, Coming up (one-time tasks, 14 days).
+- Loading screen: Week sweep (default), Aurora bloom, Three rings; % from the sync steps, version, finishes the running loop (`V5_SPLASH_CYCLE_MS`) before revealing; motion off / reduced motion skips the wait.
+- Training (computer): 4 tabs (Today, Plan = Calendar + Sessions, Library = Exercises + Resources, Progress = Trends + History); smaller number boxes. Edit windows (exercise, add exercise, task, metric, goals) as side sheets / bottom sheets with label hints. Health: 7-day strip, Customize metrics fold; Alt+arrows and Tab unchanged. Lists, Recipes, Coffee: same layout and functions, new look.
+- Body map 2B (item 77): MuscleMap (MIT, credit in the code and changelog), one shape per group-side via an SVG close filter, masked fibres and shading, on Weekly Volume and Muscles by Day.
+- Not done in this version (to refine later if wanted): a global top bar, the Lists two-pane layout, Recipes/Coffee/Health redesigns from the mockups beyond the shared look, deleting the removed pages' code.

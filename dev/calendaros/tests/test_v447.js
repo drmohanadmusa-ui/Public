@@ -196,8 +196,10 @@ function latsMuscleGroup() {
   const pathTags = [...html.matchAll(/<path[^>]*>/g)].map(m => m[0]);
   const latShapeCount = pathTags.filter(p => p.includes("filterExercisesByMuscle('lats')")).length;
   const trapsShapeCount = pathTags.filter(p => p.includes("filterExercisesByMuscle('traps')")).length;
-  check('lats has its own shapes (the former lat-wing paths), not zero', latShapeCount >= 1, latShapeCount);
-  check('traps is still just the one diamond shape', trapsShapeCount === 1, trapsShapeCount);
+  // v5.0.0: MuscleMap anatomy (item 77): one clickable group per muscle, drawn from real shapes
+  const gTags = [...html.matchAll(/<g class="mm-m[^>]*>/g)].map(m => m[0]);
+  check('lats has its own group, not zero', gTags.filter(g => g.includes("filterExercisesByMuscle('lats')")).length === 1, latShapeCount);
+  check('traps is its own single group', gTags.filter(g => g.includes("filterExercisesByMuscle('traps')")).length === 1, trapsShapeCount);
 
   // Exercise library: filter and chip count both recognize lats.
   t.state.muscleGroupFilter = 'lats';

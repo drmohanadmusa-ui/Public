@@ -30,7 +30,7 @@ function setup(mobile=true){
 }
 { const { win, t } = setup(false);
   const h = win.renderTrainingView();
-  check('desktop unchanged', !h.includes('class="mw"') && h.includes('Log Training'));
+  check('desktop unchanged (v5 tabs)', !h.includes('class="mw"') && h.includes('>Plan</button>') && h.includes('>Library</button>'));
   check('review/import buttons carry desk-only class', /train-desk-only[^>]*openTrainingGoalsModal/.test(h) && /train-desk-only[^>]*openTrainingPasteImportModal/.test(h) && /<label class="btn secondary sm train-desk-only"/.test(h));
   check('export still shown', h.includes('exportTrainingJson'));
 }

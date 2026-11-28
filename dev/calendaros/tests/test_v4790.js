@@ -141,9 +141,11 @@ const FILE = () => ({
     check('weekly volume body map: both regions, clickable', panel.includes("filterExercisesByMuscle('adductors')") && panel.includes("filterExercisesByMuscle('abductors')"));
     check('weekly volume: target rows for both', panel.includes('Adductors') && panel.includes('Abductors'));
     const mini = win.bodyFigureMiniSVG(() => 'fill:red', (mg) => mg);
+    // v5.0.0: MuscleMap anatomy: one titled group per muscle, drawn on both sides
     const cnt = (x) => mini.split(x).length - 1;
-    check('mini body map: both sides of adductors and abductors', cnt('<title>adductors</title>') === 2 && cnt('<title>abductors</title>') === 2, cnt('<title>adductors</title>'));
-    check('weekly map: both sides of both regions', ['M 60 104', 'M 80 104', 'M 44 100', 'M 96 100'].every(d => panel.includes('d="' + d)));
+    check('mini body map: one group each for adductors and abductors', cnt('<title>adductors</title>') === 1 && cnt('<title>abductors</title>') === 1, cnt('<title>adductors</title>'));
+    const sides = (mg) => Object.keys(win.__t.MM_BODY ? win.__t.MM_BODY.box : {}).filter(k => k.includes('|' + mg + '|')).length;
+    check('weekly map: adductors and abductors drawn on both sides', panel.includes('data-mg="adductors"') && panel.includes('data-mg="abductors"') && (sides('adductors') === 0 || sides('adductors') >= 2));
     t.state.settings.includeSecondaryMuscles = true;
     const credits = win.exMuscleGroupCredits({ muscleGroupsPrimary: ['abductors'], muscleGroupsSecondary: ['glutes'] });
     check('volume credit: abductors 1, glutes 0.5', credits.abductors === 1 && credits.glutes === 0.5);

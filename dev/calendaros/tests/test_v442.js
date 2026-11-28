@@ -167,7 +167,7 @@ function progressPageRenders() {
   // Tasks tab
   win.__t.state.progressTab = 'tasks';
   let threw = false;
-  try { win.render(); } catch(e) { threw = true; console.log('Tasks tab error:', e.message); }
+  try { win.document.getElementById('app').innerHTML = win.renderProgressView(); /* v5.0.0: page removed from navigation; renderer still checked */ } catch(e) { threw = true; console.log('Tasks tab error:', e.message); }
   check('tasks tab renders without error', !threw);
   const tasksHtml = win.document.getElementById('app').innerHTML;
   check('tasks tab shows commitment rate', tasksHtml.includes('Commitment Rate'));
@@ -175,7 +175,7 @@ function progressPageRenders() {
 
   // Training tab
   win.__t.state.progressTab = 'training';
-  try { win.render(); } catch(e) { threw = true; console.log('Training tab error:', e.message); }
+  try { win.document.getElementById('app').innerHTML = win.renderProgressView(); /* v5.0.0: page removed from navigation; renderer still checked */ } catch(e) { threw = true; console.log('Training tab error:', e.message); }
   check('training tab renders without error', !threw);
   const trainingHtml = win.document.getElementById('app').innerHTML;
   check('shows sessions logged', trainingHtml.includes('Sessions logged'));
@@ -196,7 +196,7 @@ function emptyState() {
   win.__t.state.progressTab = 'training';
   win.document.getElementById('app').classList.remove('hidden');
   let threw = false;
-  try { win.render(); } catch(e) { threw = true; console.log('Empty state error:', e.message); }
+  try { win.document.getElementById('app').innerHTML = win.renderProgressView(); /* v5.0.0: page removed from navigation; renderer still checked */ } catch(e) { threw = true; console.log('Empty state error:', e.message); }
   check('renders without error when no training data', !threw);
   const html = win.document.getElementById('app').innerHTML;
   check('shows empty state message', html.includes('No training data yet'));
@@ -211,7 +211,7 @@ function tasksTabBackwardsCompat() {
   win.__t.state.progressRangeDays = 30;
   win.__t.state.progressKindFilter = 'all';
   win.document.getElementById('app').classList.remove('hidden');
-  win.render();
+  win.document.getElementById('app').innerHTML = win.renderProgressView(); /* v5.0.0: page removed from navigation; renderer still checked */
   const html = win.document.getElementById('app').innerHTML;
   check('commitment rate shown', html.includes('Commitment Rate'));
   check('completed stat shown', html.includes('Completed'));
@@ -229,7 +229,7 @@ function versionDiscipline() {
   section('9. Version and changelog');
   const js = fs.readFileSync(__dirname + '/app.js', 'utf8');
   const v = /const APP_VERSION = '([\d.]+)'/.exec(js)[1];
-  check('version is 4.4x', (()=>{ const [maj,min]=v.split('.').map(Number); return maj===4 && min>=40; })(), v);
+  check('version is 4.4x', (()=>{ const [maj,min]=v.split('.').map(Number); return maj>4 || (maj===4 && min>=40); })(), v);
   check('changelog leads with the shipped version',
         new RegExp(`const CHANGELOG = \\[\\s*\\{ v:'${v.replace(/\./g,'\\.')}'`).test(js));
   check('changelog says no SQL migration needed', js.slice(js.indexOf("{ v:'4.42.0'"), js.indexOf("{ v:'4.41.0'")).includes('No SQL migration'));
