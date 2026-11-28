@@ -386,3 +386,14 @@ Waiting for his comments on the page mockups.
 - Training (computer): 4 tabs (Today, Plan = Calendar + Sessions, Library = Exercises + Resources, Progress = Trends + History); smaller number boxes. Edit windows (exercise, add exercise, task, metric, goals) as side sheets / bottom sheets with label hints. Health: 7-day strip, Customize metrics fold; Alt+arrows and Tab unchanged. Lists, Recipes, Coffee: same layout and functions, new look.
 - Body map 2B (item 77): MuscleMap (MIT, credit in the code and changelog), one shape per group-side via an SVG close filter, masked fibres and shading, on Weekly Volume and Muscles by Day.
 - Not done in this version (to refine later if wanted): a global top bar, the Lists two-pane layout, Recipes/Coffee/Health redesigns from the mockups beyond the shared look, deleting the removed pages' code.
+
+## Batch 2026-11-28 (9): after v5.0.0
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 84 | The New Day window needs a redesign (screenshot sent; real data, not stored here). | change | options shown (Q86) |
+| 85 | The task cards need a redesign too. Give options, with better UI/UX. | change | options shown (Q87-Q88) |
+
+Facts (v5.0.0): the task card (`renderTicket`) shows a tilted stamp (Overdue / streak / Rescheduled), a coloured circle that is the tick button (coloured by location, reads like an avatar), title + note flag, then up to 8 meta chips (location, area, type, priority, on-time stats, next date, due label; the repeat type appears twice), the shift-next row, and Missed + Delete buttons; tapping the body edits. The New Day window shows yesterday's summary (one-time, repeating, overdue cleared, day rating) and full task cards for every item to review, then Start Today.
+Mockups (private, invented data): https://claude.ai/artifact/ (cards-newday) with Task cards A compact row / B card with actions / C checklist with details, and New Day A one at a time / B checklist sheet / C yesterday recap. Every option keeps all current functions.
+Questions: Q86 New Day B (rec.) / A / C; Q87 task card A / B / C or a mix (e.g. A with B's buttons on the phone); Q88 on-time stats only on hover/details (A, rec.) or on every card (B).
