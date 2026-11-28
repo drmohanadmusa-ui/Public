@@ -344,3 +344,20 @@ Drafts shown on a private preview page (not in the repo): A anatomy chart (split
 - Look: per group and side, an outline ring in the background colour, then the parts filled and stroked in the status colour so no inner lines show; fibre hatching at each group's pull angle; soft shading per group side; untracked parts in soft grey.
 - Keep: tap highlights the whole group (others dim, outline in the highlight colour), tap again clears; same status colours; filter-by-muscle click on the Weekly Volume map; titles with set counts.
 - Replaces both maps: `renderWeeklyVolumePanel` body map and `bodyFigureMiniSVG` (Muscles by Day). Check dark mode, the small size and the phone layout with screenshots; no SQL.
+
+## Batch 2026-11-28 (8): major redesign (plan and mockups only, nothing shipped)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 78 | Major overhaul: the look is too complicated; make it beautiful and easy to use, drawing elements from the LedgerOS redesign (before/after). Done in stages. Likes Aurora, glass, animation; open to a complete redesign. | change | mockup shown, questions asked (Q79-Q85) |
+| 79 | He only uses Dashboard, Settings and Training. Remove Calendar and Overdue entirely; list every page with keep/remove. | change | proposal shown (Q79-Q82) |
+| 80 | Dashboard first: understand its function, check best practice, keep core functions, drop or replace what isn't needed. | change | mockup shown |
+| 81 | Training page to match the new design later; the phone workout screen is perfect: no changes. | change | agreed (stage 4, phone untouched) |
+| 82 | Edit windows (e.g. Edit Exercise) are cluttered, text overlaps, intimidating: fix. | change | mockup shown |
+| 83 | New splash / loading screen, inspired by LedgerOS's options but not the same. | change | 3 options shown (Q84) |
+
+Mockup page (private, invented data): https://claude.ai/artifact/XTtrhHvD6dcQBxsVNTU6iY (tabs: Plan, Dashboard, Edit window, Splash, Settings).
+Facts (v4.79.0 + read-only data 2026-11-28): 12 pages (dashboard, overdue, tasks, calendar, week, lists, health, training, recipes, coffee, progress, settings). Cloud data: 447 one-time + 167 repeating tasks, 2,959 completions, 16 lists / 85 items, 93 health days (logged up to today), 1 recipe, 0 coffee rows. Settings is one page of 17 cards. Edit Exercise has 11 stacked fields with long explanations inside the labels.
+Proposal: keep Dashboard (becomes "Today"), Training (phone untouched), Settings (7 sections); remove Overdue, Calendar, Week, Recipes, Coffee; merge All Tasks and Progress into Today; Health Log and Lists his call. Removing a page deletes its code only; cloud data untouched. Stages: 1 look + Today + splash + removals, 2 edit windows (one side-sheet style), 3 Settings, 4 Training desktop restyle.
+Look: LedgerOS-style floating glass rail + top bar, drifting Aurora, accent-driven; CalendarOS's own violet-to-teal palette, Geist + Instrument Serif for big dates; Today = one ring, overdue line, tasks as glass cards with a View menu (hide completed, hide missed/moved, group by location), area chips, today's workout, week on-time bars, health line, coming up.
+Questions: Q79 overdue line on Today (A) or none (B); Q80 Health Log keep + quick line (A) or remove (B); Q81 Lists remove (A) / hide (B) / keep (C); Q82 All Tasks fold into Today (A) or keep page (B); Q83 violet-teal Aurora (A) or current colours (B); Q84 splash A/B/C or all three as a choice; Q85 keep a "classic" copy like LedgerOS (A) or not (B).
