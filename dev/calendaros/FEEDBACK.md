@@ -391,9 +391,13 @@ Waiting for his comments on the page mockups.
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 84 | The New Day window needs a redesign (screenshot sent; real data, not stored here). | change | options shown (Q86) |
-| 85 | The task cards need a redesign too. Give options, with better UI/UX. | change | options shown (Q87-Q88) |
+| 84 | The New Day window needs a redesign (screenshot sent; real data, not stored here). | change | narrowed to B / C / new D (Q89) |
+| 85 | The task cards need a redesign too. Give options, with better UI/UX. | change | C chosen as the base; variations C2 / C3 shown (Q90) |
+| 86 | New Day: clicking Missed on a repeating task should offer "mark missed AND move a one-time copy to today", so it still gets done. | new | in the mockup (Q91-Q92) |
 
 Facts (v5.0.0): the task card (`renderTicket`) shows a tilted stamp (Overdue / streak / Rescheduled), a coloured circle that is the tick button (coloured by location, reads like an avatar), title + note flag, then up to 8 meta chips (location, area, type, priority, on-time stats, next date, due label; the repeat type appears twice), the shift-next row, and Missed + Delete buttons; tapping the body edits. The New Day window shows yesterday's summary (one-time, repeating, overdue cleared, day rating) and full task cards for every item to review, then Start Today.
 Mockups (private, invented data): https://claude.ai/artifact/Q8Pi4vZBnUKdtLZP8c6Lez with Task cards A compact row / B card with actions / C checklist with details, and New Day A one at a time / B checklist sheet / C yesterday recap. Every option keeps all current functions.
 Questions: Q86 New Day B (rec.) / A / C; Q87 task card A / B / C or a mix (e.g. A with B's buttons on the phone); Q88 on-time stats only on hover/details (A, rec.) or on every card (B).
+Answers 2026-11-29: Q86 New Day B and C liked, add a third option; Q87 task card C (cleanest, details on click), give two variations on C. Q88 settled by C (stats only in the details).
+Mockup v2 (same link): Task cards C / C2 details in a side panel (bottom sheet on the phone) / C3 status icons + two-week history strip in the details. New Day B / C / D review and plan today (Done or Missed per row, a separate + Today switch, a "Today gets" box). B and C repeating rows now read Done / Missed / Missed + today.
+Questions: Q89 New Day D (rec.) / B / C; Q90 task card C2 (rec.) / C / C3, history strip can go into any; Q91 the copy is a one-time task due today with the same title, area, location and priority, marked "from yesterday" (A, rec.) or unmarked (B); Q92 if the repeating task is due today anyway, no copy, show "already on today" (A, rec.) or add the copy anyway (B).
