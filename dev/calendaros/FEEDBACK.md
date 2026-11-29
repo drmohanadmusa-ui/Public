@@ -415,7 +415,9 @@ Answers 2026-11-29 (2): "go ahead with your recommendation, log everything, but 
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 87 | "The list is not as we agreed, it looks like the old version?" | bug? | question asked (Q93, Q94) |
+| 87 | "The list is not as we agreed, it looks like the old version?" He means the **Lists page**, not the task cards. | change | question asked (Q95) |
 
 Facts: the live file is 5.1.0 (checked), there is no offline cache in the app, and every task list draws through the new line (`renderTicket`). Differences from mockup C2 that can read as "old": each task is still its own bordered glass card with a gap between, the old location group headers ("Office 0/3 (0%)") stay with no progress bar, and a grey date ("Yesterday") shows on one-time lines not due today. In the mockup the lines are flat rows inside one panel under a "Today 1/5" header with a progress bar.
 Questions: Q93 what version the side bar shows at the bottom (v5.0.0 = an old copy cached on that device; reopen or refresh). Q94 if it says v5.1.0: match the mockup exactly, with flat lines in one panel, group header with a progress bar and no date on the line (A, rec.), or something else (screenshot).
+Answer 2026-11-29: he meant the Lists page. Q93/Q94 dropped (they were about task cards). Fact: the Lists page was never rebuilt. The two-pane Lists mockup (https://claude.ai/artifact/XTtrhHvD6dcQBxsVNTU6iY, Lists tab: folders and lists with progress on the left, the open list on the right with quick add, drag, uncheck all, pin to Today) was listed under "Not done in this version" when 5.0.0 shipped; 5.0.0 only gave Lists the new colours and glass. 5.1.0 did not touch Lists.
+Question: Q95 build the Lists page as in that mockup as the next version, 5.2.0, keeping export (copy to clipboard), clear completed and every current function (A, rec.), or change the mockup first (B).
