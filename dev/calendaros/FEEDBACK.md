@@ -410,3 +410,12 @@ Answers 2026-11-29 (2): "go ahead with your recommendation, log everything, but 
 4. Tests: a new `tests/test_v5100.js` covering the C2 line and panel, the history strip, the New Day D rows, the copy (fields, mark, due today), the no-copy-when-due-today case and that Start Today deletes nothing; then the full suite, break-then-restore, phone and desktop screenshots, privacy scan. Mockup (private, invented data): https://claude.ai/artifact/Q8Pi4vZBnUKdtLZP8c6Lez
 
 **Built and shipped 2026-11-29 as v5.1.0 (PR #109):** all four scope points. "From yesterday" = `carriedFrom {taskId, date}` on the one-time task, synced in the existing `one_time_tasks.meta` jsonb (checked in the cloud read-only: the column exists). SQL: none. Behaviour to know: a repeating row left on Missed is recorded as missed at Start Today (before, non-daily ones stayed open as Overdue); a one-time row left on Not yet with + Today on moves to today (old date kept in its Moved history). The shift controls moved from the card into the panel, so `test_v439` sections 7-8 now open the panel (same checks). Tests: `test_v5100.js` 62/62; full suite 1488 passed, 30 failed, 0 new; break-then-restore 8/8 red, restored green; phone 390x844 and desktop 1366x860 screenshots checked (a long-title overflow on the phone was found and fixed); not tried on a real phone.
+
+## Batch 2026-11-29 (10): after v5.1.0
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 87 | "The list is not as we agreed, it looks like the old version?" | bug? | question asked (Q93, Q94) |
+
+Facts: the live file is 5.1.0 (checked), there is no offline cache in the app, and every task list draws through the new line (`renderTicket`). Differences from mockup C2 that can read as "old": each task is still its own bordered glass card with a gap between, the old location group headers ("Office 0/3 (0%)") stay with no progress bar, and a grey date ("Yesterday") shows on one-time lines not due today. In the mockup the lines are flat rows inside one panel under a "Today 1/5" header with a progress bar.
+Questions: Q93 what version the side bar shows at the bottom (v5.0.0 = an old copy cached on that device; reopen or refresh). Q94 if it says v5.1.0: match the mockup exactly, with flat lines in one panel, group header with a progress bar and no date on the line (A, rec.), or something else (screenshot).
