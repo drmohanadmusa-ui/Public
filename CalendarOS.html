@@ -2154,6 +2154,63 @@ body.v5 .v5-today .topbar .search-box{ margin-left:auto; }
 @keyframes v5Grow{ from{ transform:scaleY(0); } }
 body.v5:not(.mw-focus) .ticket{ border-radius:16px; transition:transform .2s, box-shadow .2s; }
 body.v5:not(.mw-focus) .ticket:hover{ transform:translateY(-1px); }
+/* v5.1.0 task card C2: plain checklist line + details panel; New Day D */
+body.v5:not(.mw-focus) .ticket.tline{ align-items:center; gap:10px; padding:9px 12px; border-radius:14px; cursor:pointer; }
+body.v5:not(.mw-focus) .ticket.tline::before{ display:none; }
+body.v5:not(.mw-focus) .ticket.tline .tick-btn{ width:26px; height:26px; margin:0; border:2px solid color-mix(in srgb, var(--ink) 25%, transparent); background:transparent; }
+body.v5:not(.mw-focus) .ticket.tline .tick-btn.checked{ background:var(--pb); border-color:var(--pb); color:#fff; }
+body.v5:not(.mw-focus) .ticket.tline .tick-btn.missed-tick{ background:var(--flag); border-color:var(--flag); color:#fff; }
+body.v5:not(.mw-focus) .ticket.tline .ticket-body{ display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 0; width:0; } /* width:0 so a long title never widens the page */
+body.v5:not(.mw-focus) .ticket.tline .ticket-title{ min-width:0; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+body.v5:not(.mw-focus) .ticket.tline.overdue, body.v5:not(.mw-focus) .ticket.tline.missed{ background:var(--paper-raised); border-color:var(--glass-edge); }
+.tl-when{ font-size:12px; color:var(--ink-faint); font-family:var(--font-mono); white-space:nowrap; }
+.tl-chev{ color:var(--ink-faint); font-size:18px; line-height:1; }
+.tl-pill{ font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+.tl-pill.late{ background:var(--flag-soft); color:var(--flag); }
+.tl-pill.streak{ background:color-mix(in srgb, #f59e0b 16%, transparent); color:#b87300; }
+.tl-pill.moved{ background:var(--accent-soft); color:var(--brass); }
+.tl-from{ font-size:10.5px; font-weight:700; color:var(--brass); background:var(--accent-soft); padding:1px 6px; border-radius:6px; white-space:nowrap; }
+body.dark-mode .tl-pill.streak{ color:#f5b544; }
+.task-panel{ position:relative; display:grid; gap:12px; align-content:start; }
+.tp-x{ position:absolute; top:12px; right:12px; font-size:18px; line-height:1; }
+.tp-eb{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); font-weight:600; }
+.tp-title{ margin:0; padding-right:36px; }
+.tp-pills{ display:flex; gap:6px; flex-wrap:wrap; } .tp-pills:empty{ display:none; }
+.tp-kv{ display:grid; grid-template-columns:96px minmax(0,1fr); gap:6px 10px; font-size:13px; align-items:baseline; }
+.tp-kv > span:nth-child(odd){ color:var(--ink-faint); }
+.tp-faint{ color:var(--ink-faint); font-size:12px; }
+.tp-note{ white-space:pre-wrap; }
+.tp-dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:0; }
+.tp-hist{ display:grid; grid-template-columns:repeat(14,1fr); gap:3px; }
+.tp-hist span, .tp-legend i{ height:16px; border-radius:4px; background:var(--line); }
+.tp-hist .d, .tp-legend i.d{ background:var(--pb); } .tp-hist .m, .tp-legend i.m{ background:var(--flag); }
+.tp-hist .v, .tp-legend i.v{ background:#f59e0b; } .tp-hist .o, .tp-legend i.o{ background:transparent; box-shadow:inset 0 0 0 1.5px var(--ink-faint); }
+.tp-legend{ display:flex; gap:10px; flex-wrap:wrap; font-size:11px; color:var(--ink-faint); }
+.tp-legend i{ display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+.tp-acts{ display:grid; gap:8px; } .tp-acts > .btn{ width:100%; justify-content:center; }
+.tp-shift{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0; }
+.tp-row{ display:flex; gap:8px; } .tp-row .btn{ flex:1; justify-content:center; }
+.tp-del{ color:var(--flag) !important; }
+.nd-sum{ display:flex; gap:14px; align-items:center; margin-bottom:10px; } .nd-sum h3{ margin:0 0 4px; }
+.nd-ring{ width:88px; height:88px; position:relative; flex:none; } .nd-ring svg{ width:100%; height:100%; transform:rotate(-90deg); }
+.nd-ring-lb{ position:absolute; inset:0; display:grid; place-content:center; text-align:center; line-height:1.1; } .nd-ring-lb b{ font-size:20px; } .nd-ring-lb small{ font-size:10px; color:var(--ink-faint); }
+.newday-review-list{ display:grid; gap:6px; }
+.nd-row{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; align-items:center; padding:8px 10px; border-radius:12px; background:var(--paper-raised); border:1px solid var(--line); }
+.nd-row-title{ font-weight:600; font-size:13.5px; } .nd-row-meta{ font-size:11.5px; color:var(--ink-faint); }
+.nd-seg{ display:inline-flex; padding:3px; border-radius:11px; background:color-mix(in srgb, var(--ink) 7%, transparent); }
+.nd-seg button{ border:0; background:transparent; color:var(--ink-soft); font:600 11.5px var(--font-body); padding:6px 9px; border-radius:8px; cursor:pointer; }
+.nd-seg button.on.d{ background:var(--pb); color:#fff; } .nd-seg button.on.m{ background:var(--flag); color:#fff; } .nd-seg button.on.o{ background:var(--pa); color:#fff; }
+.nd-plus{ border:1px dashed var(--line); background:transparent; color:var(--ink-faint); border-radius:9px; padding:5px 8px; font:600 11.5px var(--font-body); cursor:pointer; white-space:nowrap; }
+.nd-plus.on{ border-style:solid; border-color:var(--pa); background:var(--accent-soft); color:var(--brass); }
+.nd-plus:disabled{ opacity:.35; cursor:default; }
+.nd-already{ font-size:11px; color:var(--ink-faint); white-space:nowrap; }
+.nd-todaybox{ margin-top:10px; border-radius:14px; padding:10px 12px; border:1px dashed color-mix(in srgb, var(--pa) 45%, transparent); display:grid; gap:5px; }
+.nd-get{ font-size:13px; display:flex; gap:6px; align-items:center; }
+.nd-new{ font-size:10.5px; font-weight:700; color:var(--brass); background:var(--accent-soft); padding:1px 6px; border-radius:6px; }
+@media (max-width: 560px){
+  .nd-row{ grid-template-columns:minmax(0,1fr) auto; } .nd-row-main{ grid-column:1 / -1; } .nd-seg{ justify-self:start; }
+  body.v5:not(.mw-focus) .ticket.tline.overdue .tl-when{ display:none; }
+}
 /* edit windows as side sheets (bottom sheets on the phone) */
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet{ justify-content:flex-end; align-items:stretch; padding:12px; }
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet > .modal{ width:min(540px, 100%); max-width:none; max-height:none; height:auto; margin:0; overflow-y:auto; border-radius:24px; animation:v5SheetIn .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -2651,7 +2708,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.0.0';
+const APP_VERSION = '5.1.0';
 const APP_NAME = 'CalendarOS';
 
 /* ---------- Change Log ----------
@@ -2659,6 +2716,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.1.0', changes: [
+    'No SQL migration needed — front-end only. The “from yesterday” mark travels in a field your one-time tasks already sync (meta).',
+    'CHANGED — Task cards are now a plain checklist line: tick, title, one status (Overdue, Missed, Moved, or a streak) and an arrow. Everywhere: Today, Tasks and search.',
+    'NEW — Tap a task to open its details: from the right on the computer, from the bottom on the phone. It shows the repeat, area, location, priority, on-time record, next date and note, with Mark done, Missed, Shift next date (repeating) or Move (one-time), Edit and Delete. Tap outside, × or Esc to close.',
+    'NEW — Repeating tasks show the last two weeks in the details as a strip: done, missed, moved, due, not due.',
+    'CHANGED — New Day window: yesterday’s ring and numbers, then one short row per item. Repeating: Done or Missed. One-time: Done or Not yet. Each row has its own “+ Today” switch, and a “Today gets” box shows what will be added. Nothing happens until Start Today, and nothing is deleted.',
+    'NEW — Missed + today: a repeating task marked Missed with + Today on keeps the miss in your history and adds a one-time copy due today (same title, area, location and priority), marked “from yesterday”. If that task is due today anyway, no copy is made and the row says “already on today”.',
+    'CHANGED — One-time tasks left on Not yet with + Today on move to today (the old date is kept in their Moved history). Repeating tasks left on Missed are recorded as missed for that day.',
+  ]},
   { v:'5.0.0', changes: [
     'No SQL migration needed — front-end only. Your data is unchanged.',
     'NEW — A new look: Aurora & glass. A floating glass side bar, softly drifting coloured light behind glass panels, new type and gentle animations. Six colour palettes in Settings → Appearance → Look (Violet tide, Ocean dusk, Northern lights, Sunset glow, Rose quartz, Midnight gold), plus Background (Aurora or Plain) and Motion (on or off). Light and dark both work.',
@@ -4882,11 +4948,13 @@ function oneTimeToRow(t){
   const s = state.settings.sync;
   return { id:t.id, pin:s.pin, name:t.name, location:t.location, silo:t.silo, priority:t.priority,
            due:t.due||null, done:!!t.done, done_date:t.doneDate||null, notes:t.notes||'',
-           due_history: t.dueHistory||[], meta:{}, updated_at:new Date().toISOString() };
+           due_history: t.dueHistory||[], meta: t.carriedFrom ? { carriedFrom: t.carriedFrom } : {}, updated_at:new Date().toISOString() };
 }
 function rowToOneTime(r){
-  return { id:r.id, name:r.name, location:r.location, silo:r.silo, priority:r.priority||'Medium',
+  const t = { id:r.id, name:r.name, location:r.location, silo:r.silo, priority:r.priority||'Medium',
            due:r.due, done:!!r.done, doneDate:r.done_date, notes:r.notes||'', dueHistory:r.due_history||[] };
+  if(r.meta && r.meta.carriedFrom) t.carriedFrom = r.meta.carriedFrom; // v5.1.0 "from yesterday" copy (meta jsonb, no new column)
+  return t;
 }
 function recurringToRow(t){
   const s = state.settings.sync;
@@ -8017,6 +8085,23 @@ function renderTicketList(rows, opts){
   return `<div class="ticket-list">${sortWithCompletedLast(rows).map(r=>renderTicket(r, opts)).join('')}</div>`;
 }
 
+/* v5.1.0 task card = C2: a plain checklist line (tick, title, one status pill,
+   chevron). Everything else lives in the details panel (openTaskPanel). */
+function ticketStatusPill(row){
+  const t = row.task, isRecurring = row.kind === 'recurring';
+  if(row.overdue) return `<span class="tl-pill late">Overdue</span>`;
+  if(isRecurring && isMissedOn(t.id, row.dueOn)) return `<span class="tl-pill late">Missed</span>`;
+  if(!isRecurring && t.dueHistory && t.dueHistory.length) return `<span class="tl-pill moved" title="Rescheduled ${t.dueHistory.length}×">Moved ${t.dueHistory.length}×</span>`;
+  if(row.rescheduled){ const exc = rescheduleExceptionFor(t, row.dueOn); return `<span class="tl-pill moved" title="Moved from ${exc?humanDate(exc.from):'another day'}">Moved</span>`; }
+  const streak = isRecurring ? computeStreak(t, addDays(row.dueOn,-1)) : 0;
+  if(streak >= 2) return `<span class="tl-pill streak">${streak}-day streak</span>`;
+  return '';
+}
+function carriedFromLabel(t){
+  if(!t.carriedFrom) return '';
+  const h = humanDate(t.carriedFrom.date);
+  return `<span class="tl-from" title="Copy of a repeating task missed on ${escapeHtml(h)}">from ${h==='Yesterday'?'yesterday':escapeHtml(h)}</span>`;
+}
 function renderTicket(row, opts){
   opts = opts || {};
   const t = row.task;
@@ -8024,97 +8109,148 @@ function renderTicket(row, opts){
   const dateForCompletion = row.dueOn;
   const completed = isRecurring ? isCompletedOn(t.id, dateForCompletion) : t.done;
   const missed = isRecurring && isMissedOn(t.id, dateForCompletion);
-  const overdue = row.overdue;
-  const streak = isRecurring ? computeStreak(t, addDays(dateForCompletion,-1)) : 0;
-  const onTimeStats = isRecurring ? computeOnTimeStats(t) : null;
-
-  const typeTag = isRecurring
-    ? `<span class="tag recur" style="background:${tagDisplayColor(recurTypeColor(t.type))}22; color:${tagDisplayColor(recurTypeColor(t.type))};">${t.type} ↻</span>`
-    : `<span class="tag tag-onetime">One-Time</span>`;
-
-  const priTag = `<span class="tag pri-${t.priority}">${t.priority}</span>`;
-  const siloTag = `<span class="tag" style="background:${tagDisplayColor(siloColor(t.silo))}22; color:${tagDisplayColor(siloColor(t.silo))};">${escapeHtml(t.silo)}</span>`;
-  const resolvedLoc = taskLocationFor(t, dateForCompletion);
-  const locRemapped = resolvedLoc !== t.location;
-  const locTag = opts.hideLocation ? '' : `<span class="tag${locRemapped?' tag-loc-moved':''}"${locRemapped?` title="Normally ${escapeHtml(t.location)} — moved here by a weekend location rule"`:''}>${escapeHtml(resolvedLoc)}${locRemapped?' ↷':''}</span>`;
-  const statsTag = onTimeStats ? `<span class="tag stat-pill" title="${onTimeStats.total} logged occurrence${onTimeStats.total===1?'':'s'}">${onTimeStats.onTimePercent}% on-time${onTimeStats.avgDelayDays>0?` · +${onTimeStats.avgDelayDays}d avg`:''}</span>` : '';
-
-  const dueLabel = isRecurring
-    ? (t.detail ? `${t.type}${t.type==='Days of Week'||t.type==='Weekly'||t.type==='Bi-Weekly' ? ' · '+t.detail : ''}` : t.type)
-    : humanDate(t.due);
-  const nextDate = (opts.showNextDate && isRecurring) ? nextOccurrenceDate(t) : null;
-  const nextShiftedFrom = nextDate ? rescheduleExceptionFor(t, nextDate) : null;
-  const nextDateTag = nextDate
-    ? `<span class="tag next-date-tag"${nextShiftedFrom ? ` title="Moved from ${humanDate(nextShiftedFrom.from)}"` : ''}>Next: ${humanDate(nextDate)}${nextShiftedFrom ? ' ↷' : ''}</span>`
-    : '';
-
-  /* Shift the next occurrence by N days, without touching the pattern.
-     Rendered outside the ticket-body click target, since that opens the edit
-     modal — a stray tap here should not swallow the row's own action. */
-  const shiftInputId = `shiftDays_${t.id}`;
-  const nextShiftRow = (opts.showNextDate && isRecurring && nextDate)
-    ? `<div class="next-shift-row" onclick="event.stopPropagation();">
-         <span class="next-shift-label">Shift next by</span>
-         <input class="train-input next-shift-input" type="number" id="${shiftInputId}" value="1" step="1" inputmode="numeric" aria-label="Days to shift the next occurrence of ${escapeHtml(t.name)}">
-         <span class="next-shift-label">day(s)</span>
-         <button type="button" class="btn secondary sm" onclick="shiftNextOccurrenceFromInput('${t.id}','${shiftInputId}')">Shift</button>
-         ${nextShiftedFrom ? `<button type="button" class="btn ghost sm" onclick="undoNextOccurrenceShift('${t.id}','${nextDate}')" title="Put it back on ${humanDate(nextShiftedFrom.from)}">Undo</button>` : ''}
-       </div>`
-    : '';
-
-  // one stamp at a time, priority: overdue > rescheduled > streak
-  let stamp = '';
-  if(overdue){
-    stamp = `<div class="stamp overdue">Overdue</div>`;
-  } else if(!isRecurring && t.dueHistory && t.dueHistory.length){
-    stamp = `<div class="stamp reschedule" onclick="event.stopPropagation(); showRescheduleHistory('${t.id}')" title="Click to see previous dates">Rescheduled ${t.dueHistory.length}×</div>`;
-  } else if(row.rescheduled){
-    const exc = rescheduleExceptionFor(t, dateForCompletion);
-    stamp = `<div class="stamp reschedule" title="Moved from ${exc?humanDate(exc.from):'another day'}">Rescheduled</div>`;
-  } else if(isRecurring && streak >= 2){
-    stamp = `<div class="stamp streak">${streak} day streak</div>`;
-  }
-
   const tickClass = (completed ? 'checked' : (missed ? 'missed-tick' : '')) + (t.id===_justCompletedId ? ' pop' : '');
-  const tickGlyph = missed ? '✕' : '✓';
-  const missedBtn = isRecurring
-    ? `<button class="icon-btn ${missed?'missed-active':''}" title="${missed?'Unmark missed':'Mark missed for this day'}" onclick="toggleMissedTask('${t.id}','${dateForCompletion}')">⚑</button>`
-    : '';
   const selectBox = state.batchSelectMode
     ? `<button class="li-check select-check ${state.selectedTaskIds.has(t.id)?'checked':''}" onclick="toggleTaskSelected('${t.id}')">${state.selectedTaskIds.has(t.id)?'✓':''}</button>`
     : '';
-  const colorfulStyle = ` style="--task-color:${locationColor(resolvedLoc)};"`;
   const tickBtn = opts.hideCheckbox
     ? ''
-    : `<button class="tick-btn ${tickClass} tick-colorful"${colorfulStyle} onclick="toggleComplete('${row.kind}','${t.id}','${dateForCompletion}')">${tickGlyph}</button>`;
-
+    : `<button class="tick-btn ${tickClass}" aria-label="${completed?'Undo done':'Mark done'}" onclick="toggleComplete('${row.kind}','${t.id}','${dateForCompletion}')">${missed ? '✕' : '✓'}</button>`;
+  // a date only where it isn't obvious: one-time tasks not due today, and recurring search hits
+  const when = !isRecurring ? (t.due && t.due !== todayStr() ? humanDate(t.due) : '')
+    : ((state.searchQuery && row.dueOn) ? humanDate(row.dueOn) : (opts.showNextDate ? (()=>{ const n = nextOccurrenceDate(t); return n ? 'Next: '+humanDate(n) : ''; })() : ''));
+  const flags = (row.overdue?'o':'') + (opts.hideCheckbox?'n':'') + (row.rescheduled?'r':'');
   return `
-    <div class="ticket ${completed?'done':''} ${overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''}">
-      ${stamp}
+    <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''}">
       ${selectBox}
       ${tickBtn}
-      <div class="ticket-body" onclick="openTaskModal('${row.kind}','${t.id}'${isRecurring?`,'${dateForCompletion}'`:''})" title="Click to edit">
-        <div class="ticket-title-row">
-          <span class="ticket-title">${escapeHtml(t.name)}</span>
-          ${t.notes && t.notes.trim() ? `<span class="note-flag" title="Has a note">📝</span>` : ''}
-        </div>
-        <div class="ticket-meta">
-          ${locTag}
-          ${siloTag}
-          ${typeTag}
-          ${priTag}
-          ${statsTag}
-          ${nextDateTag}${(state.searchQuery && isRecurring && !opts.showNextDate && row.dueOn) ? `<span class="tag next-date-tag">${humanDate(row.dueOn)}</span>` : ''}
-          <span>${dueLabel}</span>
-        </div>
-        ${nextShiftRow}
+      <div class="ticket-body" onclick="openTaskPanel('${row.kind}','${t.id}','${dateForCompletion||''}','${flags}')" title="Details">
+        <span class="ticket-title">${escapeHtml(t.name)}</span>${t.notes && t.notes.trim() ? `<span class="note-flag" title="Has a note">📝</span>` : ''}${carriedFromLabel(t)}
       </div>
-      <div class="ticket-actions">
-        ${missedBtn}
-        <button class="icon-btn" title="Delete" onclick="deleteTask('${row.kind}','${t.id}')">✕</button>
-      </div>
+      ${when ? `<span class="tl-when">${when}</span>` : ''}
+      ${ticketStatusPill(row)}
+      <span class="tl-chev" aria-hidden="true">›</span>
     </div>
   `;
+}
+
+/* Two-week history strip for a repeating task: the 14 days ending today. */
+function taskHistoryStrip(t){
+  const today = todayStr();
+  const cells = [];
+  for(let i=13;i>=0;i--){
+    const d = addDays(today, -i);
+    let cls = 'nd', label = 'Not due';
+    if(isCompletedOn(t.id, d)){ cls = 'd'; label = 'Done'; }
+    else if(isMissedOn(t.id, d)){ cls = 'm'; label = 'Missed'; }
+    else if(rescheduleMovedFrom(t, d)){ cls = 'v'; label = 'Moved'; }
+    else if(isEffectivelyDueOn(t, d)){ cls = 'o'; label = d === today ? 'Due today' : 'Due, not marked'; }
+    cells.push(`<span class="${cls}" title="${humanDate(d)}: ${label}"></span>`);
+  }
+  return `<div class="tp-eb">Last 2 weeks</div><div class="tp-hist">${cells.join('')}</div>
+    <div class="tp-legend"><span><i class="d"></i>Done</span><span><i class="m"></i>Missed</span><span><i class="v"></i>Moved</span><span><i class="o"></i>Due</span><span><i class="nd"></i>Not due</span></div>`;
+}
+
+let _taskPanel = null; // {kind, id, dueOn, flags} while the details panel is open
+function openTaskPanel(kind, id, dueOn, flags){
+  closeTaskPanel();
+  _taskPanel = { kind, id, dueOn: dueOn || todayStr(), flags: flags || '' };
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay v5-sheet';
+  overlay.id = 'taskPanelOverlay';
+  overlay.onclick = (e)=>{ if(e.target === overlay) closeTaskPanel(); };
+  document.body.appendChild(overlay);
+  refreshTaskPanel();
+}
+function closeTaskPanel(){
+  const o = document.getElementById('taskPanelOverlay');
+  if(o) o.remove();
+  _taskPanel = null;
+}
+function refreshTaskPanel(){
+  const o = document.getElementById('taskPanelOverlay');
+  if(!o || !_taskPanel) return;
+  const { kind, id, dueOn, flags } = _taskPanel;
+  const isRecurring = kind === 'recurring';
+  const t = (isRecurring ? state.tasks.recurring : state.tasks.oneTime).find(x=>x.id===id);
+  if(!t){ closeTaskPanel(); return; }
+  o.innerHTML = `<div class="modal task-panel">${taskPanelHtml(t, { kind, task:t, dueOn, overdue: flags.includes('o'), rescheduled: flags.includes('r') }, flags.includes('n'))}</div>`;
+}
+function taskPanelHtml(t, row, noTick){
+  const isRecurring = row.kind === 'recurring';
+  const d = row.dueOn;
+  const completed = isRecurring ? isCompletedOn(t.id, d) : t.done;
+  const missed = isRecurring && isMissedOn(t.id, d);
+  const loc = taskLocationFor(t, d);
+  const locMoved = loc !== t.location;
+  const stats = isRecurring ? computeOnTimeStats(t) : null;
+  const next = isRecurring ? nextOccurrenceDate(t) : null;
+  const nextFrom = next ? rescheduleExceptionFor(t, next) : null;
+  const repeat = isRecurring ? (t.detail && ['Days of Week','Weekly','Bi-Weekly'].includes(t.type) ? `${t.type} · ${escapeHtml(t.detail)}` : t.type) : 'One-time';
+  const kv = (k, v)=> `<span>${k}</span><span>${v}</span>`;
+  const shiftId = `shiftDays_${t.id}`;
+  return `
+    <button class="btn ghost sm tp-x" onclick="closeTaskPanel()" aria-label="Close">×</button>
+    <div class="tp-eb">${isRecurring ? 'Repeating' : 'One-time'}${isRecurring && d ? ' · '+humanDate(d) : ''}</div>
+    <h3 class="tp-title">${escapeHtml(t.name)}</h3>
+    <div class="tp-pills">${ticketStatusPill(row)}${carriedFromLabel(t)}</div>
+    <div class="tp-kv">
+      ${kv('Repeats', escapeHtml(repeat))}
+      ${kv('Area', `<i class="tp-dot" style="background:${tagDisplayColor(siloColor(t.silo))}"></i>${escapeHtml(t.silo||'—')}`)}
+      ${kv('Location', `${escapeHtml(loc||'—')}${locMoved ? ` <span class="tp-faint" title="Moved by a weekend location rule">↷ normally ${escapeHtml(t.location)}</span>` : ''}`)}
+      ${kv('Priority', escapeHtml(t.priority||'Medium'))}
+      ${!isRecurring ? kv('Due', humanDate(t.due)) : ''}
+      ${stats ? kv('On time', `${stats.onTimePercent}% on-time${stats.avgDelayDays>0?` · +${stats.avgDelayDays}d avg`:''} <span class="tp-faint">(${stats.total} logged)</span>`) : ''}
+      ${next ? kv('Next', `${humanDate(next)}${nextFrom ? ` <span class="tp-faint">↷ moved from ${humanDate(nextFrom.from)}</span>` : ''}`) : ''}
+      ${!isRecurring && t.dueHistory && t.dueHistory.length ? kv('Moved', `${t.dueHistory.length}× <button class="btn ghost sm" onclick="showRescheduleHistory('${t.id}')">See dates</button>`) : ''}
+      ${t.notes && t.notes.trim() ? kv('Note', `<span class="tp-note">${escapeHtml(t.notes)}</span>`) : ''}
+    </div>
+    ${isRecurring ? taskHistoryStrip(t) : ''}
+    <div class="tp-acts">
+      ${noTick ? '' : `<button class="btn brass" onclick="taskPanelDo('done')">${completed ? 'Undo done' : 'Mark done'}</button>`}
+      ${isRecurring && !noTick ? `<button class="btn secondary" onclick="taskPanelDo('missed')">${missed ? 'Unmark missed' : 'Missed'}</button>` : ''}
+      ${isRecurring && next ? `<div class="next-shift-row tp-shift">
+          <span class="next-shift-label">Shift next date by</span>
+          <input class="train-input next-shift-input" type="number" id="${shiftId}" value="1" step="1" inputmode="numeric" aria-label="Days to shift the next occurrence of ${escapeHtml(t.name)}">
+          <span class="next-shift-label">day(s)</span>
+          <button type="button" class="btn secondary sm" onclick="taskPanelDo('shift')">Shift</button>
+          ${nextFrom ? `<button type="button" class="btn ghost sm" onclick="taskPanelDo('unshift','${next}')" title="Put it back on ${humanDate(nextFrom.from)}">Undo</button>` : ''}
+        </div>` : ''}
+      ${!isRecurring ? `<div class="next-shift-row tp-shift">
+          <span class="next-shift-label">Move to</span>
+          <input class="train-input" type="date" id="tpMoveDate" value="${t.due||todayStr()}">
+          <button type="button" class="btn secondary sm" onclick="taskPanelDo('move')">Move</button>
+        </div>` : ''}
+      <div class="tp-row">
+        <button class="btn secondary" onclick="taskPanelDo('edit')">Edit</button>
+        <button class="btn ghost tp-del" onclick="taskPanelDo('delete')">Delete</button>
+      </div>
+    </div>`;
+}
+async function taskPanelDo(action, arg){
+  if(!_taskPanel) return;
+  const { kind, id, dueOn } = _taskPanel;
+  if(action === 'done') await toggleComplete(kind, id, dueOn);
+  else if(action === 'missed') await toggleMissedTask(id, dueOn);
+  else if(action === 'shift'){ await shiftNextOccurrenceFromInput(id, `shiftDays_${id}`); }
+  else if(action === 'unshift'){ await undoNextOccurrenceShift(id, arg); }
+  else if(action === 'move'){ const el = document.getElementById('tpMoveDate'); await moveOneTimeTo(id, el && el.value); }
+  else if(action === 'edit'){ closeTaskPanel(); openTaskModal(kind, id, kind==='recurring' ? dueOn : undefined); return; }
+  else if(action === 'delete'){ await deleteTask(kind, id); }
+  refreshTaskPanel();
+}
+async function moveOneTimeTo(id, due){
+  const t = state.tasks.oneTime.find(x=>x.id===id);
+  if(!t || !due){ showToast('Pick a date'); return; }
+  if(t.due === due) return;
+  pushUndo({ action:'edit_oneTime', snapshot: JSON.parse(JSON.stringify(t)) });
+  if(!t.dueHistory) t.dueHistory = [];
+  if(t.due) t.dueHistory.push(t.due);
+  t.due = due;
+  diagLogEvent('activity', `Moved one-time task "${t.name}" to ${due}`, { id });
+  await saveTasks();
+  renderMain();
+  showToast(`Moved to ${humanDate(due)}`);
 }
 
 function onSearch(v){
@@ -8271,6 +8407,9 @@ document.addEventListener('keydown', (e)=>{
   if(e.key === 'Escape' && document.getElementById('modalOverlay')){
     e.preventDefault();
     closeModal();
+  } else if(e.key === 'Escape' && document.getElementById('taskPanelOverlay')){
+    e.preventDefault();
+    closeTaskPanel();
   }
   if(e.key === 'Escape' && document.getElementById('quickAddExOverlay')){
     e.preventDefault();
@@ -20890,11 +21029,47 @@ async function applyDivergenceChoices(){
 }
 
 
+/* v5.1.0 New Day = option D. Choices are drafts until Start Today applies them.
+   Per row: Done / Missed (repeating) or Done / Not yet (one-time), plus a
+   separate "+ Today" switch. Nothing is deleted. */
+let newDayRows = [];   // fixed when the window opens, so rows don't vanish as you choose
+let newDayDraft = {};  // key -> { choice:'d'|'m'|'o', plus:bool }
+const newDayKey = r => r.kind + ':' + r.task.id;
+function initNewDayDraft(last){
+  newDayRows = getNewDayReviewRows(last);
+  newDayDraft = {};
+  newDayRows.forEach(r=>{ newDayDraft[newDayKey(r)] = r.kind === 'oneTime' ? { choice:'o', plus:true } : { choice:'m', plus:false }; });
+}
+// A repeating task due today anyway gets no copy (Q92 A).
+function newDayAlreadyToday(r){ return r.kind === 'recurring' && isEffectivelyDueOn(r.task, todayStr()); }
+function newDayTodayGets(){
+  return newDayRows.filter(r=>{ const d = newDayDraft[newDayKey(r)]; return d && d.plus && d.choice !== 'd' && !newDayAlreadyToday(r); });
+}
+// Yesterday's numbers as they will be once the drafted choices are applied.
+function newDayPreviewSummary(last){
+  const s = Object.assign({}, computeNewDaySummary(last));
+  newDayRows.forEach(r=>{
+    const d = newDayDraft[newDayKey(r)]; if(!d) return;
+    if(r.kind === 'recurring'){
+      if(d.choice === 'd'){ s.doneRecurring++; s.done++; }
+      else if(d.choice === 'm'){ s.total--; }
+    } else if(d.choice === 'd' && !r.task.done){
+      if(r.task.due === last){ s.doneOneTime++; s.done++; }
+      else if(r.task.due < last) s.overdueCleared++;
+    }
+  });
+  s.rating = s.total > 0 ? Math.round((s.done/s.total)*100) : null;
+  return s;
+}
+function setNewDayChoice(key, choice){ if(newDayDraft[key]){ newDayDraft[key].choice = choice; refreshNewDayModal(); } }
+function toggleNewDayPlus(key){ if(newDayDraft[key]){ newDayDraft[key].plus = !newDayDraft[key].plus; refreshNewDayModal(); } }
+
 function maybeShowNewDayModal(){
   const last = state.settings.lastActiveDate;
   const today = todayStr();
   if(!last || last === today) return;
   newDayReviewDate = last;
+  initNewDayDraft(last);
 
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
@@ -20903,23 +21078,53 @@ function maybeShowNewDayModal(){
   document.body.appendChild(overlay);
 }
 
+const newDayDayName = d => { const h = humanDate(d); return ['Today','Yesterday','Tomorrow'].includes(h) ? h.toLowerCase() : h; };
+function newDayRing(rating){
+  const c = 2 * Math.PI * 40, pct = rating === null ? 0 : rating;
+  return `<div class="nd-ring"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="48" cy="48" r="40" fill="none" stroke="var(--brass)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-pct/100)).toFixed(1)}"/></svg><div class="nd-ring-lb"><b>${rating===null?'—':rating+'%'}</b><small>day rating</small></div></div>`;
+}
+function newDayRowsHtml(){
+  return newDayRows.map(r=>{
+    const k = newDayKey(r), d = newDayDraft[k], t = r.task, rep = r.kind === 'recurring';
+    const already = newDayAlreadyToday(r);
+    const plusOn = d.plus && d.choice !== 'd' && !already;
+    return `<div class="nd-row" data-key="${k}">
+      <div class="nd-row-main"><div class="nd-row-title">${escapeHtml(t.name)}</div>
+        <span class="nd-row-meta"><i class="tp-dot" style="background:${tagDisplayColor(siloColor(t.silo))}"></i>${escapeHtml(t.silo||'')} · ${rep ? 'Repeating' : 'One-time'}${!rep && t.due ? ' · due '+humanDate(t.due) : ''}</span></div>
+      <div class="nd-seg" role="group" aria-label="${escapeHtml(t.name)}">
+        <button class="d ${d.choice==='d'?'on':''}" onclick="setNewDayChoice('${k}','d')">Done</button>
+        ${rep ? `<button class="m ${d.choice==='m'?'on':''}" onclick="setNewDayChoice('${k}','m')">Missed</button>`
+              : `<button class="o ${d.choice==='o'?'on':''}" onclick="setNewDayChoice('${k}','o')">Not yet</button>`}
+      </div>
+      ${already ? `<span class="nd-already">already on today</span>`
+        : `<button class="nd-plus ${plusOn?'on':''}" aria-pressed="${plusOn}" ${d.choice==='d'?'disabled':''} onclick="toggleNewDayPlus('${k}')">+ Today</button>`}
+    </div>`;
+  }).join('');
+}
+function newDayTodayBoxHtml(){
+  const adds = newDayTodayGets();
+  return `<div class="tp-eb">Today gets (${adds.length})</div>` + (adds.length
+    ? adds.map(r=>`<div class="nd-get"><span class="nd-new">${r.kind==='recurring'?'copy':'moved'}</span>${escapeHtml(r.task.name)}</div>`).join('')
+    : `<div class="nd-get tp-faint">Nothing extra. Today starts with its usual tasks.</div>`);
+}
 function newDayModalHtml(last, today){
-  const s = computeNewDaySummary(last);
-  const rows = getNewDayReviewRows(last);
+  const s = newDayPreviewSummary(last);
   return `
-    <div class="modal wide">
-      <h3>Good morning 👋</h3>
-      <div class="modal-sub">Here's how ${humanDate(last)} wrapped up. Check off anything you actually finished but forgot to mark, then confirm to move ${APP_NAME} forward to ${humanDate(today)}.</div>
+    <div class="modal wide newday-d">
+      <div class="nd-sum">
+        <div id="newDayRing">${newDayRing(s.rating)}</div>
+        <div><h3>Good morning</h3>
+          <div class="modal-sub">Here's how ${newDayDayName(last)} went. Mark what happened, and pick what still needs doing ${newDayDayName(today)==='today'?'today':'on '+newDayDayName(today)}.</div></div>
+      </div>
       <div class="newday-summary" id="newDaySummaryBlock">
         ${newDaySummaryRowsHtml(s)}
       </div>
-      ${rows.length ? `
-        <div class="page-sub" style="margin:14px 0 8px;">${rows.length} item${rows.length===1?'':'s'} to review — from ${humanDate(last)} and earlier</div>
-        <div class="newday-review-list" id="newDayReviewList">
-          ${renderTicketList(rows)}
-        </div>
+      ${newDayRows.length ? `
+        <div class="page-sub" style="margin:14px 0 8px;">${newDayRows.length} item${newDayRows.length===1?'':'s'} to review — from ${newDayDayName(last)} and earlier</div>
+        <div class="newday-review-list" id="newDayReviewList">${newDayRowsHtml()}</div>
+        <div class="nd-todaybox" id="newDayTodayBox">${newDayTodayBoxHtml()}</div>
       ` : `<div class="page-sub" style="margin-top:14px;">Nothing outstanding to review — nice.</div>`}
-      <div class="modal-sub" style="margin-top:12px;">Nothing is deleted — past days stay in your history and streaks. This just moves "Today" forward.</div>
+      <div class="modal-sub" style="margin-top:12px;">Misses stay in your history and streaks. Nothing is deleted.</div>
       <div class="modal-actions">
         <button class="btn brass" onclick="confirmNewDay('${last}')">Start ${humanDate(today)} →</button>
       </div>
@@ -20934,20 +21139,43 @@ function newDaySummaryRowsHtml(s){
     <div class="row newday-rating-row"><span>Day rating</span><b>${s.rating===null?'—':s.rating+'%'}</b></div>
   `;
 }
-// Called after any checkbox/missed toggle while this modal is open, so the
-// counts and the remaining list both stay live instead of going stale.
+// Called after any choice, so the numbers, rows and "Today gets" box stay live.
 function refreshNewDayModal(){
   const overlay = document.getElementById('newDayOverlay');
   if(!overlay || !newDayReviewDate) return;
-  const last = newDayReviewDate;
-  const summaryEl = document.getElementById('newDaySummaryBlock');
-  if(summaryEl) summaryEl.innerHTML = newDaySummaryRowsHtml(computeNewDaySummary(last));
-  const listEl = document.getElementById('newDayReviewList');
-  const rows = getNewDayReviewRows(last);
-  if(listEl) listEl.innerHTML = renderTicketList(rows);
+  const s = newDayPreviewSummary(newDayReviewDate);
+  const set = (id, html)=>{ const el = document.getElementById(id); if(el) el.innerHTML = html; };
+  set('newDaySummaryBlock', newDaySummaryRowsHtml(s));
+  set('newDayRing', newDayRing(s.rating));
+  set('newDayReviewList', newDayRowsHtml());
+  set('newDayTodayBox', newDayTodayBoxHtml());
+}
+// Applies the drafted choices for `last`. Only adds or updates; never deletes.
+function applyNewDayChoices(last){
+  const today = todayStr();
+  newDayRows.forEach(r=>{
+    const d = newDayDraft[newDayKey(r)]; if(!d) return;
+    const t = (r.kind === 'oneTime' ? state.tasks.oneTime : state.tasks.recurring).find(x=>x.id===r.task.id);
+    if(!t) return;
+    if(r.kind === 'oneTime'){
+      if(d.choice === 'd'){ if(!t.done){ t.done = true; t.doneDate = last; } }
+      else if(d.plus && t.due !== today){ if(!t.dueHistory) t.dueHistory = []; if(t.due) t.dueHistory.push(t.due); t.due = today; }
+      return;
+    }
+    if(getOccurrence(t.id, last)) return; // already resolved elsewhere meanwhile
+    setOccurrenceStatus(t.id, last, d.choice === 'd' ? 'done' : 'missed');
+    if(d.choice === 'm' && d.plus && !isEffectivelyDueOn(t, today)){
+      state.tasks.oneTime.push({ id:newId('ot'), name:t.name, location:t.location, silo:t.silo, priority:t.priority||'Medium',
+        due:today, done:false, doneDate:null, notes:'', dueHistory:[], carriedFrom:{ taskId:t.id, date:last } });
+      diagLogEvent('activity', `Missed + today: added a one-time copy of "${t.name}"`, { id:t.id, date:last });
+    }
+  });
+  newDayRows = []; newDayDraft = {};
+  saveTasks();
 }
 
 async function confirmNewDay(forDate){
+  applyNewDayChoices(forDate); // v5.1.0: the window's Done / Missed / + Today choices
   // Daily tasks left unresolved for the day that's ending get silently
   // recorded as missed (Daily deliberately never pins as a persistent
   // "Overdue" row — see getOverdueRecurring). Done before the rating is

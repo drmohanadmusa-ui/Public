@@ -69,6 +69,7 @@ function loadApp(opts = {}) {
   get SYNCED_TABLES(){ return SYNCED_TABLES; },
   get BACKED_UP_TABLES(){ return BACKED_UP_TABLES; },
   get CHANGELOG(){ return CHANGELOG; },
+  get newDayDraft(){ return newDayDraft; },
   get diagLog(){ return diagLog; },
   get restTimerEnd(){ return _restTimerEnd; },
   get restTimerHandle(){ return _restTimerHandle; },

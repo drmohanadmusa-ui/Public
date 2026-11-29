@@ -159,6 +159,14 @@ async function existingHistoryUnchanged() {
         JSON.stringify(win.computeOnTimeStats(t)));
 }
 
+/* v5.1.0: the shift controls moved from the task card into the details panel
+   (task card C2). This opens the panel the way a tap on the line does. */
+function panelHtml(win) {
+  win.openTaskPanel('recurring', 'R1', win.todayStr(), 'n');
+  const o = win.document.getElementById('taskPanelOverlay');
+  return o ? o.innerHTML : '';
+}
+
 /* ---------- 7. The Next tag honours reschedules ---------- */
 async function nextTagHonoursReschedules() {
   section('7. The "Next" tag reflects a moved occurrence');
@@ -175,7 +183,7 @@ async function nextTagHonoursReschedules() {
         win.humanDate(win.addDays(original, 2)));
   check('the row no longer advertises the original date',
         !html.includes(`Next: ${win.humanDate(original)}`));
-  check('an Undo control is offered while shifted', html.includes('undoNextOccurrenceShift'));
+  check('an Undo control is offered while shifted', panelHtml(win).includes("taskPanelDo('unshift'"));
 }
 
 /* ---------- 8. UI wiring ---------- */
@@ -186,13 +194,13 @@ async function uiWiring() {
   t.state.view = 'tasks';
   t.state.tasksTab = 'recurring';
   win.render();
-  const html = win.document.getElementById('app').innerHTML;
+  const html = panelHtml(win);
   check('the shift row is present', html.includes('next-shift-row'));
   check('the input exists with the expected id', !!win.document.getElementById('shiftDays_R1'));
-  check('the Shift button calls the handler', html.includes("shiftNextOccurrenceFromInput('R1'"));
-  check('no Undo is offered when nothing is shifted', !html.includes('undoNextOccurrenceShift'));
-  check('the shift row stops the click from opening the edit modal',
-        html.includes('next-shift-row" onclick="event.stopPropagation();'));
+  check('the Shift button calls the handler', html.includes("taskPanelDo('shift')") && /shiftNextOccurrenceFromInput\(id, `shiftDays_\$\{id\}`\)/.test(win.taskPanelDo.toString()));
+  check('no Undo is offered when nothing is shifted', !html.includes("taskPanelDo('unshift'"));
+  check('the shift row is not inside a click-to-edit target',
+        !/onclick="openTaskModal/.test(html));
 
   // Drive it through the input, the way the button does.
   const original = win.nextOccurrenceDate(task(win));
@@ -206,8 +214,10 @@ async function uiWiring() {
   t.state.tasksTab = 'oneTime';
   t.state.tasks.oneTime = [{ id: 'T1', name: 'Pay invoice', location: 'Site A', silo: 'Alpha', priority: 'High', due: win.todayStr(), done: false, doneDate: null, notes: '', dueHistory: [] }];
   win.render();
+  win.openTaskPanel('oneTime', 'T1', win.todayStr(), '');
+  const ot = win.document.getElementById('taskPanelOverlay');
   check('one-time tasks have no shift row',
-        !win.document.getElementById('app').innerHTML.includes('next-shift-row'));
+        !!ot && !ot.innerHTML.includes('shiftDays_') && !win.document.getElementById('app').innerHTML.includes('next-shift-row'));
 }
 
 /* ---------- 9. Sync shape is unchanged ---------- */
