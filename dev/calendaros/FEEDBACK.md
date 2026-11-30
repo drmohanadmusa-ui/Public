@@ -496,8 +496,9 @@ Questions: Q113 ingredient ticks: for this cooking session only, cleared when yo
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 104 | Loading screen: show the version number under "CalendarOS". | change | question asked (Q118) |
+| 104 | Loading screen: show the version number under "CalendarOS". | change | agreed: in 5.4.0 (Q118 B) |
 
 Facts: the loading screen already shows the version, but small and grey in the top-right corner (`#splashVersion`, `.v5s-ver`). Fix: show it centred under the name instead. Also: the 5.3.0 merge (b1eba3b, PR #112) had no Pages deploy run 25 minutes later, so the live site still shows 5.2.0; the earlier merge done the same way deployed within a minute.
 Question: Q118 ship this one change now as 5.3.1, which also starts a fresh deploy and puts 5.3.0 live (A, rec.), or keep it for 5.4.0 (B).
 
+Answer 2026-11-30: Q118 B, keep 104 for 5.4.0; 5.3.0 stays as merged until a deploy runs.
