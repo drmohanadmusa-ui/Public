@@ -447,7 +447,8 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 |---|---|---|---|
 | 92 | Lists page: put each folder in a separate box (screenshot of the left panel sent; real list names, not stored here). Mock it up before building. | change | agreed: A (Q102); Q103 rec. A assumed (Settings order, "No folder" last) |
 | 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
-| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | question asked (Q105, Q106) |
+| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Q106 still open |
+| 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | question asked (Q107) |
 | 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
 
@@ -461,3 +462,6 @@ Questions: Q104 A (rec.) / B / C. 94 and 95 are bug fixes and go in the same rel
 Answers 2026-11-30 (3): Q104 C (a row of buttons slides up under the name), plus a Missed button. New item 96.
 Mockup v3 (same link https://claude.ai/artifact/LtWAZV3hscR1AGK3KTPgjG): the chosen row = Move, Missed, Edit on repeating tasks; Move, Edit on one-time tasks (a one-time task can't be missed: it stays open until done). Item 96 options: A a small repeat sign after the name (rec.), B a coloured left edge (teal repeating, violet one-time), C the tick's shape (round repeating, rounded square one-time), D a small word (Daily / Weekly / One-time). Two can be combined.
 Questions: Q105 A (rec.) / B / C / D or a pair; Q106 Missed marks the shown day's occurrence missed straight away, Undo in the details (A, rec.) or asks first (B).
+Answers 2026-11-30 (4): Q105 A. New item 97. Fact: the page title "Today" is fixed text in `renderDashboard`; the range buttons only change the list.
+Mockup v4 (same link): the big "Today" title replaced by the date (small, on top) and a quote in the serif face with its author; one quote per calendar day from a list built into the app (same on every device, works offline, no SQL).
+Questions: Q107 quotes A, about 100 short sayings on work, discipline and growth from well-known people (rec.); B, include Quran verses and hadith as well; C, only Quran verses and hadith. Q106 (Missed: straight away with Undo in the details, A rec.; or ask first, B) still open.
