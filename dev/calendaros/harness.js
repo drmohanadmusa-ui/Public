@@ -70,6 +70,7 @@ function loadApp(opts = {}) {
   get BACKED_UP_TABLES(){ return BACKED_UP_TABLES; },
   get CHANGELOG(){ return CHANGELOG; },
   get newDayDraft(){ return newDayDraft; },
+  get DAILY_QUOTES(){ return DAILY_QUOTES; },
   get diagLog(){ return diagLog; },
   get restTimerEnd(){ return _restTimerEnd; },
   get restTimerHandle(){ return _restTimerHandle; },

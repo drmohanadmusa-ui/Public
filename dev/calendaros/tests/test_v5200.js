@@ -98,7 +98,7 @@ const html = (win) => win.document.getElementById('app').innerHTML;
     const rec = win.renderTicket({ kind: 'recurring', task: t.state.tasks.recurring[0], dueOn: today });
     check('hover: one-time line has Move and Edit, no Delete', one.includes("openTaskMove('oneTime','o1')") && one.includes(">Edit<") && !/tl-acts[\s\S]*Delete/.test(one));
     check('hover: repeating line moves this occurrence', rec.includes(`openTaskMove('recurring','r1','${today}')`) && rec.includes(`openTaskModal('recurring','r1','${today}')`));
-    check('hover: buttons hidden without hover (phone)', css.includes('.tl-acts{ display:none; }') && css.includes('@media (hover:hover){\n  body.v5:not(.mw-focus) .ticket.tline{ position:relative; overflow:hidden; }'));
+    check('hover: buttons hidden without hover (phone)', css.includes('.tl-acts{ display:none; }') && css.includes('@media (hover:hover){\n  body.v5:not(.mw-focus) .ticket.tline{ flex-wrap:wrap; row-gap:0; }') /* v5.3.0: the row under the name replaced the overlay */);
     win.openTaskMove('oneTime', 'o1');
     check('move (one-time): edit window with the date focused', !!win.document.getElementById('modalOverlay') && win.document.activeElement && win.document.activeElement.id === 'f_due');
     win.closeModal();
