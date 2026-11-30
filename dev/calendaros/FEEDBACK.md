@@ -449,8 +449,9 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 | 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
 | 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Missed straight away with Undo in the details (Q106 A) |
 | 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | agreed: A, general sayings (Q107) |
-| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | question asked (Q108, Q109) |
+| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | concept 4 liked; variations shown (Q108, Q109) |
 | 99 | The logo and the light/dark button are not centred correctly in the side rail. | bug | fix found |
+| 100 | A large white box at the top of an open list (screenshot, desktop). | bug | fix found |
 | 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
 
@@ -471,3 +472,5 @@ Answers 2026-11-30 (5): Q107 A, Q106 A, "please ship those", then before the bui
 Facts: 99 (measured in a browser): the logo box keeps the flex gap (8px) for its hidden "CalendarOS" text, so the logo sits 4px left of the rail's centre; the light/dark button is centred but its ☾ / ☀ text characters don't sit in the middle of the box. Fix: no gap in the rail's logo box, and the button draws a moon / sun icon centred in a fixed square.
 Logo mockup (private): https://claude.ai/artifact/2Nk8vU1vbKsZ7cmgYPMMDu: 1 current calendar page, 2 Day ring (rec.: the Today ring with a tick), 3 Seven days (rising bars, last ticked), 4 Ticked page, 5 Orbit C, 6 New day (rising sun). Each shown large, in the rail at 40px with the button, as the home-screen and tab icon, in four palettes, light and dark.
 Questions: Q108 which logo (2 rec.); Q109 where: everywhere incl. tab and home-screen icon (A, rec.) or the app only (B).
+Answers 2026-11-30 (6): likes concept 4, asked for variations. New bug 100. Fact: the phone-only list close button (`.mobile-list-modal-close`) is drawn on every screen once a list is opened (`state.mobileListModalOpen`); its styling lives only in the 760px rule, so on wider screens it is an unstyled button, and since 5.2.0 the open list is a grid, which stretches it across the top. Fix: hide that button and its backdrop above 760px.
+Variations (same logo link): 4 as before, 4a solid white page with the tick cut out in the palette colour (rec., clearest at tab size), 4b header band, 4c no rings, 4d folded corner, 4e tick breaks out of the page, 4f two pages.
