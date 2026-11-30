@@ -446,7 +446,8 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
 | 92 | Lists page: put each folder in a separate box (screenshot of the left panel sent; real list names, not stored here). Mock it up before building. | change | agreed: A (Q102); Q103 rec. A assumed (Settings order, "No folder" last) |
-| 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | question asked (Q104) |
+| 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
+| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | question asked (Q105, Q106) |
 | 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
 
@@ -457,3 +458,6 @@ Answers 2026-11-30 (2): Q102 A. New comments 93-95 with screenshots (a task line
 Facts: 93: the chips sit absolutely over the right end of the line on a fade made from the page colour (`--paper`), which reads as a dark smudge in dark mode and hides the status tag. 94 (checked in a real browser): the pop and the line glow do run, but `sortWithCompletedLast` moves the ticked task to the bottom of its group in the same draw, and "Hide completed" removes it, so the animation plays somewhere you are not looking (or never). Fix: the ticked task stays where it was for that draw, pops and glows, and about 0.7 s later the list settles (moves it down or fades it out). 95: the old night-mode rule `body.dark-mode input{background:var(--paper)}` paints the search field inside its rounded box. Fix: the search field stays transparent.
 Mockup (private, invented data): https://claude.ai/artifact/LtWAZV3hscR1AGK3KTPgjG. A = chips just left of the tag (title makes room, tag never moves); B = chips right after the title; C = a row under the title; plus the tick demo with a Hide completed switch.
 Questions: Q104 A (rec.) / B / C. 94 and 95 are bug fixes and go in the same release as 92-93 (5.3.0, no SQL).
+Answers 2026-11-30 (3): Q104 C (a row of buttons slides up under the name), plus a Missed button. New item 96.
+Mockup v3 (same link https://claude.ai/artifact/LtWAZV3hscR1AGK3KTPgjG): the chosen row = Move, Missed, Edit on repeating tasks; Move, Edit on one-time tasks (a one-time task can't be missed: it stays open until done). Item 96 options: A a small repeat sign after the name (rec.), B a coloured left edge (teal repeating, violet one-time), C the tick's shape (round repeating, rounded square one-time), D a small word (Daily / Weekly / One-time). Two can be combined.
+Questions: Q105 A (rec.) / B / C / D or a pair; Q106 Missed marks the shown day's occurrence missed straight away, Undo in the details (A, rec.) or asks first (B).
