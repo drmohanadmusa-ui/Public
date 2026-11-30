@@ -2261,6 +2261,26 @@ body.v5:not(.mw-focus) .v5-pinned .nb-add input{ padding:7px 9px; font-size:13px
   body.v5:not(.mw-focus) .notebook-page.mobile-modal-open .notebook-header h3{ font-size:28px; padding-right:34px; }
   body.v5:not(.mw-focus) .notebook-page.mobile-modal-open .notebook-header > span{ flex:1 0 100%; }
 }
+/* v5.2.0: dark mode background tinted by the palette with a stronger aurora (like LedgerOS) */
+body.v5.dark-mode:not(.mw-focus), body.v5.dark-mode[data-dark-style]:not(.mw-focus){ --paper:color-mix(in srgb, var(--pa) 12%, #0b0d18); }
+body.v5.dark-mode:not(.mw-focus)::before{ opacity:1;
+  background:radial-gradient(50% 45% at 10% 5%, color-mix(in srgb, var(--pa) 48%, transparent), transparent 70%),
+             radial-gradient(45% 45% at 95% 0%, color-mix(in srgb, var(--pb) 40%, transparent), transparent 70%),
+             radial-gradient(55% 50% at 55% 105%, color-mix(in srgb, var(--pc) 30%, transparent), transparent 70%); }
+/* v5.2.0: re-drawing the same page (a tick) never replays the entrance animations */
+.v5-still .v5-hero, .v5-still .v5-tasks, .v5-still .v5-side-card, .v5-still .v5-bar i, .v5-still .notebook-page, .v5-still .settings-panel{ animation:none; }
+body.v5:not(.mw-focus) .ticket.tline.just-done{ animation:v5LineDone .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes v5LineDone{ 0%{ transform:scale(.985); background:color-mix(in srgb, var(--pb) 18%, var(--paper-raised)); } 100%{ transform:none; } }
+/* v5.2.0: Move / Edit slide up inside the line on hover (computer only; the phone taps for details) */
+.tl-acts{ display:none; }
+@media (hover:hover){
+  body.v5:not(.mw-focus) .ticket.tline{ position:relative; overflow:hidden; }
+  body.v5:not(.mw-focus) .tl-acts{ display:flex; gap:6px; position:absolute; right:34px; top:50%; padding-left:18px;
+    background:linear-gradient(90deg, transparent, var(--paper) 18px); transform:translateY(60%); opacity:0; pointer-events:none;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s; }
+  body.v5:not(.mw-focus) .ticket.tline:hover .tl-acts, body.v5:not(.mw-focus) .ticket.tline:focus-within .tl-acts{ transform:translateY(-50%); opacity:1; pointer-events:auto; }
+  body.v5:not(.mw-focus) .tl-acts .btn{ background:var(--paper-raised); }
+}
 /* edit windows as side sheets (bottom sheets on the phone) */
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet{ justify-content:flex-end; align-items:stretch; padding:12px; }
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet > .modal{ width:min(540px, 100%); max-width:none; max-height:none; height:auto; margin:0; overflow-y:auto; border-radius:24px; animation:v5SheetIn .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -2767,9 +2787,13 @@ const APP_NAME = 'CalendarOS';
    Settings → Change Log. */
 const CHANGELOG = [
   { v:'5.2.0', changes: [
-    'No SQL migration needed — front-end only. Your lists are unchanged.',
-    'CHANGED — Lists page in the new design: your folders and lists sit in one panel on the left with how many items are ticked, and “+ New list” at the bottom. The open list on the right has its title, a progress bar, an “Add an item” box at the top and one row per item with a round tick and a drag grip.',
-    'CHANGED — The list buttons are now words: Uncheck all, Clear completed, Copy and Pin to Today. Rename, Folder, Remove all items and Delete list are under ⋯. Everything works as before: tap an item to edit it, drag to reorder, ✕ removes one item.',
+    'No SQL migration needed \u2014 front-end only. Your lists are unchanged.',
+    'CHANGED \u2014 Lists page in the new design: your folders and lists sit in one panel on the left with how many items are ticked, and \u201c+ New list\u201d at the bottom. The open list on the right has its title, a progress bar, an \u201cAdd an item\u201d box at the top and one row per item with a round tick and a drag grip.',
+    'CHANGED \u2014 The list buttons are now words: Uncheck all, Clear completed, Copy and Pin to Today. Rename, Folder, Remove all items and Delete list are under \u22ef. Everything works as before: tap an item to edit it, drag to reorder, \u2715 removes one item.',
+    'FIX \u2014 List folders went missing: a device with no folders could save an empty folder list over everyone\u2019s. Any folder a list still uses is now added back automatically, so your folders return on their own and can\u2019t be wiped while a list uses them.',
+    'CHANGED \u2014 Dark mode: the background is tinted with your palette colour and the coloured glow is stronger, like LedgerOS.',
+    'FIX \u2014 Ticking a task no longer replays the whole page\u2019s opening animation. Only the tick and its own line animate. The same goes for the Lists page.',
+    'NEW \u2014 On the computer, hovering a task slides up Move and Edit inside its line. Move opens the edit window with the date ready to change. For a repeating task it opens \u201cMove this occurrence\u201d with two choices: Move, mark done or Move, mark missed. On the phone, tap a task for its details as before.',
   ]},
   { v:'5.1.0', changes: [
     'No SQL migration needed — front-end only. The “from yesterday” mark travels in a field your one-time tasks already sync (meta).',
@@ -7778,6 +7802,7 @@ function renderMain(){
   const _sig = [state.view, state.trainingSection, state.coffeeSection, state.trainingSelectedDate, state.settingsSection, state.selectedListId, (state.mwExIdx||{})[state.trainingSelectedDate], state.mwShowSummary].join('|');
   const _keepScroll = (_sig === _lastRenderSig);
   _lastRenderSig = _sig;
+  el.classList.toggle('v5-still', _keepScroll); // v5.2.0: same page re-drawn (a tick etc.) -> no entrance animations
   const _sy = _keepScroll ? (window.scrollY || window.pageYOffset || 0) : 0;
   const _st = _keepScroll ? el.scrollTop : 0;
   const backupBanner = renderBackupCoverageBanner();
@@ -8175,8 +8200,14 @@ function renderTicket(row, opts){
   const when = !isRecurring ? (t.due && t.due !== todayStr() ? humanDate(t.due) : '')
     : ((state.searchQuery && row.dueOn) ? humanDate(row.dueOn) : (opts.showNextDate ? (()=>{ const n = nextOccurrenceDate(t); return n ? 'Next: '+humanDate(n) : ''; })() : ''));
   const flags = (row.overdue?'o':'') + (opts.hideCheckbox?'n':'') + (row.rescheduled?'r':'');
+  const occ = isRecurring ? `,'${dateForCompletion}'` : '';
+  // v5.2.0: on hover (computer only) Move and Edit slide up inside the line
+  const acts = `<span class="tl-acts">
+      <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskMove('${row.kind}','${t.id}'${occ})">Move</button>
+      <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskModal('${row.kind}','${t.id}'${occ})">Edit</button>
+    </span>`;
   return `
-    <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''}">
+    <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''} ${t.id===_justCompletedId?'just-done':''}">
       ${selectBox}
       ${tickBtn}
       <div class="ticket-body" onclick="openTaskPanel('${row.kind}','${t.id}','${dateForCompletion||''}','${flags}')" title="Details">
@@ -8184,9 +8215,18 @@ function renderTicket(row, opts){
       </div>
       ${when ? `<span class="tl-when">${when}</span>` : ''}
       ${ticketStatusPill(row)}
+      ${acts}
       <span class="tl-chev" aria-hidden="true">›</span>
     </div>
   `;
+}
+
+/* Move from the task line: the edit window with the date to move to focused.
+   Repeating tasks land on "Move this occurrence" (Move, mark done / missed). */
+function openTaskMove(kind, id, occurrenceDate){
+  openTaskModal(kind, id, occurrenceDate);
+  const el = document.getElementById(kind === 'recurring' ? 'f_reschedule_to' : 'f_due');
+  if(el){ if(el.scrollIntoView) el.scrollIntoView({ block:'center' }); el.focus(); }
 }
 
 /* Two-week history strip for a repeating task: the 14 days ending today. */
@@ -9259,7 +9299,20 @@ function jumpToDate(dateStr){
    ========================================================= */
 if(!state.selectedListId && state.lists.length) state.selectedListId = state.lists[0].id;
 
+/* v5.2.0: the folder-name list is one settings field, last device wins, so a
+   device with none could empty it everywhere. Any folder a list still uses is
+   added back (and saved, which heals the cloud copy too). */
+function healListFolders(){
+  const have = state.settings.listFolders = state.settings.listFolders || [];
+  const missing = [...new Set(state.lists.map(l=>l.folder).filter(f=>f && !have.includes(f)))];
+  if(!missing.length) return false;
+  have.push(...missing);
+  diagLogEvent('activity', `List folders restored from lists: ${missing.length}`);
+  saveSettings();
+  return true;
+}
 function renderListsView(){
+  healListFolders();
   if(!state.selectedListId || !state.lists.find(l=>l.id===state.selectedListId)){
     state.selectedListId = state.lists.length ? state.lists[0].id : null;
   }
@@ -19241,7 +19294,7 @@ function renderSettingsGeneral(){
     </div>
 
     <div class="section">
-      <div class="section-head"><h2>List Folders</h2></div>
+      <div class="section-head"><h2>List Folders</h2></div>${healListFolders() ? '' : ''}
       <div class="card" style="padding:16px;">
         <div class="page-sub" style="margin-bottom:10px;">Group your Lists (Travel, Shopping, Gifts, etc.) — assign a folder to each list from the Lists page.</div>
         <div class="tag-editor">
@@ -20586,10 +20639,10 @@ function buildTaskModalHtml(kind, t, isDup){
           ${quickDateButtonsHtml('f_reschedule_to')}
           <input type="date" id="f_reschedule_to" value="${addDays(modalOccurrenceDate,1)}">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence()">Move It</button>
-            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence(true)">Done, Move It</button>
+            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence(true)">Move, mark done</button>
+            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence()">Move, mark missed</button>
           </div>
-          <div class="page-sub" style="margin-top:6px;">${humanDate(modalOccurrenceDate)} will be marked missed. \u201cDone, Move It\u201d also marks it done on the new date (you did it then). The recurring pattern is unaffected.</div>
+          <div class="page-sub" style="margin-top:6px;">${humanDate(modalOccurrenceDate)} is marked missed either way. \u201cMove, mark done\u201d also marks it done on the new date (you did it then). The recurring pattern is unaffected.</div>
         </div>
       ` : ''}
 

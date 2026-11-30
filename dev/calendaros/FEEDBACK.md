@@ -415,7 +415,7 @@ Answers 2026-11-29 (2): "go ahead with your recommendation, log everything, but 
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 87 | "The list is not as we agreed, it looks like the old version?" He means the **Lists page**, not the task cards. | change | built in v5.2.0, waiting for "ship" |
+| 87 | "The list is not as we agreed, it looks like the old version?" He means the **Lists page**, not the task cards. | change | shipped in v5.2.0 |
 
 Facts: the live file is 5.1.0 (checked), there is no offline cache in the app, and every task list draws through the new line (`renderTicket`). Differences from mockup C2 that can read as "old": each task is still its own bordered glass card with a gap between, the old location group headers ("Office 0/3 (0%)") stay with no progress bar, and a grey date ("Yesterday") shows on one-time lines not due today. In the mockup the lines are flat rows inside one panel under a "Today 1/5" header with a progress bar.
 Questions: Q93 what version the side bar shows at the bottom (v5.0.0 = an old copy cached on that device; reopen or refresh). Q94 if it says v5.1.0: match the mockup exactly, with flat lines in one panel, group header with a progress bar and no date on the line (A, rec.), or something else (screenshot).
@@ -427,10 +427,10 @@ Answer 2026-11-29: Q95 A. **Built as v5.2.0 (not shipped, waiting for "ship"):**
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 88 | Why are the list folders not synced? | bug | question asked (Q96) |
-| 89 | The background needs a more visible colour in dark mode; refer to how LedgerOS looks. | change | question asked (Q97) |
-| 90 | When I mark a task done, only the task box should animate, not the whole page. | bug | question asked (Q98) |
-| 91 | Hovering a task should show its buttons (move, dismiss and so on) inside the box, with a small animation, sliding up from below. | change | question asked (Q99, Q100) |
+| 88 | Why are the list folders not synced? | bug | shipped in v5.2.0 |
+| 89 | The background needs a more visible colour in dark mode; refer to how LedgerOS looks. | change | shipped in v5.2.0 |
+| 90 | When I mark a task done, only the task box should animate, not the whole page. | bug | shipped in v5.2.0 |
+| 91 | Hovering a task should show its buttons (move, dismiss and so on) inside the box, with a small animation, sliding up from below. | change | shipped in v5.2.0 |
 
 Facts:
 - 88 (read-only cloud check, counts only): 17 lists, 11 of them assigned to 5 different folders, but the folder list in the cloud settings row is empty (0 folders). The lists' own folder field syncs fine; the folder names list (`app_settings.list_folders`) is whole-row "last device wins". A device with no folders saved settings (any settings change, e.g. Start Today) and its empty list replaced the folders everywhere; the pull takes an empty list as real (`if(settingsRows[0].list_folders)` is true for []). Lists keep their folder, but the page only groups by names in that list, so everything shows as "No folder". A second, older settings row on a different PIN exists (no lists on it); harmless. Fix: the folder list is always topped up with every folder a list uses (on pull and when drawing the page), so it heals itself and can't be emptied while a list uses a folder. No SQL.
@@ -438,3 +438,5 @@ Facts:
 - 90: every tick re-draws the page and the Today cards replay their entrance animation (`v5Rise` on the hero, tasks and side cards). Fix: entrance animation only when a page is opened; a tick animates only the tick and its line.
 - 91: the C2 line has only the tick; actions are in the details panel. Hover can't happen on a phone.
 Questions: Q96 fix as above (A, rec.); Q97 LedgerOS-style (tinted base + stronger aurora) (A, rec.) or stronger still (B); Q98 fix as above (A, rec.); Q99 hover buttons: one-time = Tomorrow, Edit, Delete; repeating = Missed, Tomorrow (moves this occurrence), Edit, Delete (A, rec.), or a different set (B); Q100 phone: keep tap = details panel (A, rec.) or show the buttons on every line (B); Q101 release: everything in one version with the Lists redesign as 5.2.0 (A, rec.) or ship Lists now and this batch as 5.3.0 (B).
+Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens the edit window on the date) and Edit, no Delete; repeating = Move (two choices: move and mark done, move and mark missed) and Edit. "Go ahead and ship." Q101 A (one version).
+**Shipped 2026-11-30 as v5.2.0 with the Lists redesign (item 87).** 88: `healListFolders()` adds back every folder a list uses (Lists and Settings pages), which also re-saves the folder list to the cloud. 89: dark base tinted 12% with the palette accent, aurora 48/40/30%, full opacity. 90: `#mainContent.v5-still` when the same page is re-drawn turns off the entrance animations; the ticked line gets a short pop. 91: Move / Edit slide up in the line on hover (hover devices only); Move = `openTaskMove` (edit window, date focused; repeating lands on "Move this occurrence", buttons relabelled "Move, mark done" / "Move, mark missed", test_v4770's label check updated to the new words). No SQL. Tests: test_v5200.js 37/37; full suite 1527 passed, 28 failed, 0 new; break-then-restore 4/4 red, restored green; desktop hover, Move window and dark screenshots checked; not tried on a real phone.

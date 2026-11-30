@@ -89,7 +89,7 @@ Muhannad uses it every day on three devices (phone, work PC, home), so **treat i
 - **Run:** `bash dev/calendaros/run_tests.sh [path/to/CalendarOS.html]`. It works from any clone location and takes about 40 seconds.
   - It splits the app into `dev/calendaros/.build/` (gitignored), installs pinned `jsdom` on first run, and runs every `dev/calendaros/tests/test_*.js`.
   - It prints each FAIL line marked `[known]` or `[NEW]`, then `N passed, M failed`. Exit codes: 0 = no new failures, 1 = new failure, 2 = crash or build error.
-- **Latest run (v5.2.0, 2026-11-29): 1511 passed, 30 failed, 0 new** (the 2 extra are the date-sensitive test_v441 lines; v5.0.0 on 2026-11-28 was 1428 / 28). (One known stale line, test_v4421 "target rep range shown", passes by coincidence since 5.0.0; left in the baseline.) The passed count only grows.
+- **Latest run (v5.2.0, 2026-11-30): 1527 passed, 28 failed, 0 new** (the 2 extra are the date-sensitive test_v441 lines; v5.0.0 on 2026-11-28 was 1428 / 28). (One known stale line, test_v4421 "target rep range shown", passes by coincidence since 5.0.0; left in the baseline.) The passed count only grows.
 - **Baseline at the move to Claude Code (v4.71.1, 2026-11-07): 864 passed, 29 failed, 0 new.** That is 25 suites: 24 carried over (841 passed) plus `test_core_conventions.js` (23).
   - The 29 are **known stale assertions** in 8 older suites (`baseline_failures.txt`): behaviour that later versions deliberately changed. They predate the move.
   - **"Clean" means no `[NEW]` lines, not zero failures.** Never add a line to the baseline to hide a new failure. Retiring a stale assertion is agreed work, and its baseline line is deleted in the same commit.
@@ -166,7 +166,7 @@ Since 2026-11-28 a read-only connector exists: **"Supabase - CalendarOS"** (tool
 | 4.79.0 | Gym setup import (every exercise field, location + period, settings, summary, idempotent, Undo import button), Adductors/Abductors, Lift Type picker, grid suggestions refreshed in the pack, done-only e1RM, pre-fill never below last completed, entered-later sets, skip reasons, like-for-like drops, 5% macro check + pack flag, stale-note flag |
 | 5.0.0 | New look (Aurora & glass, 6 palettes, classic copy CalendarOS-classic.html = 4.79.0), Today page, 3 loading screens, Overdue/Calendar/Week/Progress removed, Recipes/Coffee hidden, Training 4 tabs, edit side sheets, Health day strip, MuscleMap body map |
 | 5.1.0 | Task card = checklist line + details panel (side panel / bottom sheet, two-week history strip), New Day review-and-plan (Done / Missed or Not yet, + Today, Today gets), Missed + today copy marked "from yesterday" (`carriedFrom` in `one_time_tasks.meta`, no SQL) |
-| 5.2.0 | Lists page as in the mockup: one left panel with "+ New list", text actions + ⋯ menu, progress bar, add box on top, item rows with round tick and grip (`renderNotebookPage`, also the pinned card on Today) |
+| 5.2.0 | Lists page as in the mockup: one left panel with "+ New list", text actions + ⋯ menu, progress bar, add box on top, item rows with round tick and grip (`renderNotebookPage`, also the pinned card on Today); list folders heal from the lists (`healListFolders`), tinted dark background, no replayed entrance on a tick (`v5-still`), hover Move / Edit on task lines (`openTaskMove`) |
 
 ## 8. Open items and backlog (ask before starting any of them)
 
