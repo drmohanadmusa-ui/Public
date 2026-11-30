@@ -449,9 +449,12 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 | 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
 | 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Missed straight away with Undo in the details (Q106 A) |
 | 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | agreed: A, general sayings (Q107) |
-| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | concept 4 liked; variations shown (Q108, Q109) |
+| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | agreed: concept 4 as first shown, not a variation (Q108); Q109 asked again |
 | 99 | The logo and the light/dark button are not centred correctly in the side rail. | bug | fix found |
 | 100 | A large white box at the top of an open list (screenshot, desktop). | bug | fix found |
+| 101 | All Tasks page: remove the quick add box, it isn't needed (screenshot). | change | agreed |
+| 102 | Side bar icons: more in line with the new design and clearer about what each page is. Suggest three samples. | change | question asked (Q110) |
+| 103 | Recipes and Coffee: the first concept had updated ideas but the shipped pages are still the old ones. Show the concepts again to confirm before shipping. | change | question asked (Q111, Q112) |
 | 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
 
@@ -474,3 +477,10 @@ Logo mockup (private): https://claude.ai/artifact/2Nk8vU1vbKsZ7cmgYPMMDu: 1 curr
 Questions: Q108 which logo (2 rec.); Q109 where: everywhere incl. tab and home-screen icon (A, rec.) or the app only (B).
 Answers 2026-11-30 (6): likes concept 4, asked for variations. New bug 100. Fact: the phone-only list close button (`.mobile-list-modal-close`) is drawn on every screen once a list is opened (`state.mobileListModalOpen`); its styling lives only in the 760px rule, so on wider screens it is an unstyled button, and since 5.2.0 the open list is a grid, which stretches it across the top. Fix: hide that button and its backdrop above 760px.
 Variations (same logo link): 4 as before, 4a solid white page with the tick cut out in the palette colour (rec., clearest at tab size), 4b header band, 4c no rings, 4d folded corner, 4e tick breaks out of the page, 4f two pages.
+Answers 2026-11-30 (7): logo = concept 4 itself (outline page, two rings, tick). New 101 (remove the All Tasks quick add) and 102.
+Facts: 102: the rail uses text symbols and emoji (`navItems` icons), mixed sizes and styles. Mockup (private): https://claude.ai/artifact/E36Ya8gVorGp73sAYR2N35: A line icons, the selected one in the palette colour (rec.); B duotone, a soft fill in each page's own colour; C each icon in a small tile in its page colour. Drawings: Today = ticked calendar day, Lists = checklist, Health Log = heart with pulse, Training = dumbbell, Recipes = cooking pot, Coffee = cup, Settings = sliders.
+Questions: Q110 A (rec.) / B / C; Q109 logo everywhere incl. tab and home-screen icon (A, rec.) or app only (B).
+103 facts: the Recipes and Coffee page mockups are in the 5.0.0 redesign mockup (https://claude.ai/artifact/XTtrhHvD6dcQBxsVNTU6iY, Recipes and Coffee tabs). He OK'd them with "keep the original functionality as much as possible (Coffee with all its researched fields); refine later", and 5.0.0 shipped them with the new look only; the tracker lists "Recipes/Coffee redesigns from the mockups beyond the shared look" under "Not done in this version". So he is right: the concepts were never built.
+- Recipes concept: meal chips (All, Breakfast, Lunch, Dinner, Snack, Dessert), Import from AI, + Add recipe; recipe cards with a coloured top; the open recipe with a servings stepper that scales amounts, an ingredient tick list, numbered steps, Copy instructions, Add ingredients to Groceries.
+- Coffee concept: four tabs. Brew = calculator (coffee g, ratio, water, bloom, temperature, grind and bean) + brew timer ring with the current pour and Finish and rate; Beans = bag cards with roast, process, days since roast, a Best now / Use soon / Resting badge and amount left; Journal = cups with taste bars (sweet, body, acidity, bitter); Insights = best-rated summary + Copy coffee pack.
+Questions: Q111 confirm both concepts as shown, keeping every current field and function (A, rec.) or change something (B); Q112 ship 5.3.0 now with what is agreed and build Recipes + Coffee as 5.4.0 next (A, rec.: both pages are hidden by default and big), or hold everything for one release (B).
