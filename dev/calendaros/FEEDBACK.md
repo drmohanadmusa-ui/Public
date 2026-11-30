@@ -445,18 +445,18 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 92 | Lists page: put each folder in a separate box (screenshot of the left panel sent; real list names, not stored here). Mock it up before building. | change | agreed: A (Q102); Q103 rec. A assumed (Settings order, "No folder" last) |
-| 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
-| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Missed straight away with Undo in the details (Q106 A) |
-| 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | agreed: A, general sayings (Q107) |
-| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | agreed: concept 4 as first shown, not a variation (Q108); Q109 asked again |
-| 99 | The logo and the light/dark button are not centred correctly in the side rail. | bug | fix found |
-| 100 | A large white box at the top of an open list (screenshot, desktop). | bug | fix found |
-| 101 | All Tasks page: remove the quick add box, it isn't needed (screenshot). | change | agreed |
-| 102 | Side bar icons: more in line with the new design and clearer about what each page is. Suggest three samples. | change | question asked (Q110) |
-| 103 | Recipes and Coffee: the first concept had updated ideas but the shipped pages are still the old ones. Show the concepts again to confirm before shipping. | change | question asked (Q111, Q112) |
-| 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
-| 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
+| 92 | Lists page: put each folder in a separate box (screenshot of the left panel sent; real list names, not stored here). Mock it up before building. | change | shipped in v5.3.0 |
+| 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | shipped in v5.3.0 |
+| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | shipped in v5.3.0 |
+| 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | shipped in v5.3.0 |
+| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | shipped in v5.3.0 |
+| 99 | The logo and the light/dark button are not centred correctly in the side rail. | bug | shipped in v5.3.0 |
+| 100 | A large white box at the top of an open list (screenshot, desktop). | bug | shipped in v5.3.0 |
+| 101 | All Tasks page: remove the quick add box, it isn't needed (screenshot). | change | shipped in v5.3.0 |
+| 102 | Side bar icons: more in line with the new design and clearer about what each page is. Suggest three samples. | change | shipped in v5.3.0 (A) |
+| 103 | Recipes and Coffee: the first concept had updated ideas but the shipped pages are still the old ones. Show the concepts again to confirm before shipping. | change | agreed: A, build as v5.4.0 next |
+| 94 | There is no tick animation when I mark a task done. | bug | shipped in v5.3.0 |
+| 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | shipped in v5.3.0 |
 
 Facts: v5.2.0 shows every folder inside one glass panel. The screenshot also shows long list names cutting off the count ("0/" instead of "0/6"): the title doesn't shrink with an ellipsis inside the v5 row. The mockup fixes that too.
 Mockup (private, invented data): https://claude.ai/artifact/TFS5qJ3Mnz8kNDsB9rcNzW. Option A = a box per folder (name + number of lists at the top), "No folder" last, "+ New list" under the boxes. Option B = the same plus a thin ticked-progress bar per folder, and tapping a folder name folds it (remembered per device, no SQL).
@@ -484,3 +484,5 @@ Questions: Q110 A (rec.) / B / C; Q109 logo everywhere incl. tab and home-screen
 - Recipes concept: meal chips (All, Breakfast, Lunch, Dinner, Snack, Dessert), Import from AI, + Add recipe; recipe cards with a coloured top; the open recipe with a servings stepper that scales amounts, an ingredient tick list, numbered steps, Copy instructions, Add ingredients to Groceries.
 - Coffee concept: four tabs. Brew = calculator (coffee g, ratio, water, bloom, temperature, grind and bean) + brew timer ring with the current pour and Finish and rate; Beans = bag cards with roast, process, days since roast, a Best now / Use soon / Resting badge and amount left; Journal = cups with taste bars (sweet, body, acidity, bitter); Insights = best-rated summary + Copy coffee pack.
 Questions: Q111 confirm both concepts as shown, keeping every current field and function (A, rec.) or change something (B); Q112 ship 5.3.0 now with what is agreed and build Recipes + Coffee as 5.4.0 next (A, rec.: both pages are hidden by default and big), or hold everything for one release (B).
+Answers 2026-11-30 (8): Q110 A (line icons), Q109 A (logo everywhere), Q111 A (Recipes + Coffee as shown, every current field and function kept), Q112 A (ship 5.3.0 now, Recipes + Coffee as 5.4.0). "Please ship".
+**Shipped 2026-11-30 as v5.3.0** (items 92-102). No SQL. Logo 4 = `LOGO_SVG` (rail, splash, lock screen x3, phone bar; tab 192px and home-screen 180px PNGs regenerated); rail icons = `NAV_ICONS` (line set A, also in the phone menu); rail centred (`.brand{gap:0}`, drawn moon/sun in a 30px square, rail and phone bar); quote of the day = `DAILY_QUOTES` (81 sayings by well-attributed authors; popular misattributions left out) + `quoteOfTheDay` (days since 2026-01-01, same on every device); hover row under the name (Move, Missed for repeating, Edit; hover devices only); ↻ after repeating task names; tick: the just-ticked row keeps its place for one draw (both sorts + Hide completed), `settleAfterTick` moves or fades it 0.7 s later; search field transparent; one box per folder, ellipsis keeps the count; phone-only list close button hidden above 760px; All Tasks quick add removed (the function stays, test_v4680 uses it). Tests: test_v5300.js 35/35; test_v5200 hover check updated to the new row; full suite 1562 passed, 28 failed, 0 new; break-then-restore 7/7 red, restored green; desktop and phone screenshots checked (found and fixed: a second sort moved the ticked task, a long list name escaped its box, the phone bar's own toggle still used text); not tried on a real phone.
