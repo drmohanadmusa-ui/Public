@@ -2211,6 +2211,76 @@ body.dark-mode .tl-pill.streak{ color:#f5b544; }
   .nd-row{ grid-template-columns:minmax(0,1fr) auto; } .nd-row-main{ grid-column:1 / -1; } .nd-seg{ justify-self:start; }
   body.v5:not(.mw-focus) .ticket.tline.overdue .tl-when{ display:none; }
 }
+/* v5.2.0 Lists page = mockup: one glass list panel on the left, the open list on the right */
+body.v5:not(.mw-focus) .lists-layout{ gap:14px; }
+body.v5:not(.mw-focus) .lists-toc{ width:260px; gap:2px; padding:8px; border-radius:18px; background:var(--paper-raised); border:1px solid var(--glass-edge); box-shadow:var(--glass-shadow); }
+body.v5:not(.mw-focus) .lists-toc-folder-card{ background:transparent; border:0; box-shadow:none; border-radius:0; display:grid; gap:2px; }
+body.v5:not(.mw-focus) .lists-toc-folder-header{ background:transparent; color:var(--ink-faint); font-family:var(--font-body); font-size:11px; font-weight:600; letter-spacing:.1em; padding:8px 10px 4px; }
+body.v5:not(.mw-focus) .lists-toc-folder-header .folder-glyph{ display:none; }
+body.v5:not(.mw-focus) .lists-toc-folder-header .folder-count{ background:transparent; color:var(--ink-faint); padding:0; }
+body.v5:not(.mw-focus) .lists-toc-item{ border:0; border-radius:11px; padding:8px 10px; font-size:13.5px; font-weight:500; color:var(--ink-soft); }
+body.v5:not(.mw-focus) .lists-toc-item:hover{ background:var(--accent-soft); color:var(--ink); }
+body.v5:not(.mw-focus) .lists-toc-item.active{ background:var(--paper); color:var(--ink); font-weight:600; box-shadow:0 4px 14px -8px rgba(30,30,80,.4); }
+body.v5:not(.mw-focus) .lists-toc-count{ font-size:11.5px; color:var(--ink-faint); opacity:1; }
+.lists-new-btn{ border:0; background:transparent; color:var(--brass); text-align:left; padding:8px 10px; border-radius:11px; font:600 13.5px var(--font-body); cursor:pointer; }
+.lists-new-btn:hover{ background:var(--accent-soft); }
+body.v5:not(.mw-focus) .notebook-page{ background-image:none; padding:18px; border-radius:20px; display:grid; gap:10px; align-content:start; }
+body.v5:not(.mw-focus) .notebook-page::before{ display:none; }
+body.v5:not(.mw-focus) .notebook-header{ padding-left:0; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+body.v5:not(.mw-focus) .notebook-page .notebook-header h3{ font-family:var(--font-serif); font-weight:400; font-size:34px; line-height:1; margin-right:auto; min-width:0; overflow-wrap:anywhere; }
+.nb-acts{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+body.v5:not(.mw-focus) .nb-acts .pin-list-btn{ width:auto; height:auto; font-size:12px; }
+body.v5:not(.mw-focus) .nb-acts .pin-list-btn.active{ background:var(--accent-soft); color:var(--brass); border-color:transparent; }
+.nb-more{ position:relative; } .nb-more > summary{ list-style:none; cursor:pointer; } .nb-more > summary::-webkit-details-marker{ display:none; }
+.nb-more-menu{ position:absolute; right:0; top:calc(100% + 6px); z-index:5; min-width:180px; display:grid; gap:4px; padding:8px; border-radius:14px; background:var(--paper); border:1px solid var(--line); box-shadow:var(--shadow-pop); }
+.nb-more-menu .btn{ justify-content:flex-start; width:100%; }
+.nb-folder{ display:grid; gap:4px; font-size:11.5px; color:var(--ink-faint); padding:2px 4px; }
+.nb-folder select{ font-size:12.5px; padding:5px 6px; border:1px solid var(--line); border-radius:8px; background:var(--paper-raised); color:var(--ink); }
+.nb-danger{ color:var(--flag) !important; }
+.nb-prog{ display:flex; align-items:center; gap:10px; } .nb-prog .page-sub{ margin:0; white-space:nowrap; font-size:12px; }
+.nb-bar{ flex:1; height:6px; border-radius:999px; background:color-mix(in srgb, var(--ink) 8%, transparent); overflow:hidden; }
+.nb-bar i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, var(--pa), var(--pb)); transition:width .3s; }
+.nb-add{ display:flex; gap:8px; }
+.nb-add input{ flex:1; min-width:0; border:1px solid var(--line); background:var(--paper-raised); color:var(--ink); border-radius:11px; padding:9px 11px; font:500 14px var(--font-body); }
+body.v5:not(.mw-focus) .notebook-lines{ padding-left:0; display:grid; gap:6px; }
+body.v5:not(.mw-focus) .notebook-line{ align-items:center; gap:10px; min-height:0; padding:8px 10px; border-radius:12px; background:var(--paper-raised); border:1px solid var(--glass-edge); font-size:14px; }
+body.v5:not(.mw-focus) .notebook-line .li-check{ width:20px; height:20px; border-radius:50%; margin:0 !important; border:2px solid color-mix(in srgb, var(--ink) 25%, transparent); font-size:11px; }
+body.v5:not(.mw-focus) .notebook-line .li-check.checked{ background:var(--pb); border-color:var(--pb); }
+body.v5:not(.mw-focus) .notebook-line .li-text, body.v5:not(.mw-focus) .notebook-line .li-edit-input{ line-height:1.4; }
+body.v5:not(.mw-focus) .notebook-line.done .li-text{ color:var(--ink-faint); }
+body.v5:not(.mw-focus) .notebook-line .li-cat{ margin:0; }
+body.v5:not(.mw-focus) .notebook-line .li-del{ width:22px; height:22px; font-size:11px; opacity:0; transition:opacity .15s; }
+body.v5:not(.mw-focus) .notebook-line:hover .li-del, body.v5:not(.mw-focus) .notebook-line:focus-within .li-del{ opacity:1; }
+@media (hover:none){ body.v5:not(.mw-focus) .notebook-line .li-del{ opacity:.6; } }
+body.v5:not(.mw-focus) .notebook-line .drag-handle-sm{ position:static; transform:none; opacity:.5; letter-spacing:-2px; }
+body.v5:not(.mw-focus) .v5-pinned .nb-add input{ padding:7px 9px; font-size:13px; }
+@media (max-width: 760px){
+  body.v5:not(.mw-focus) .lists-toc{ width:100%; }
+  body.v5:not(.mw-focus) .lists-layout > .notebook-page:not(.mobile-modal-open){ display:none; } /* phone: the list opens as a sheet when tapped, as before */
+  body.v5:not(.mw-focus) .notebook-page.mobile-modal-open{ background:var(--paper); padding:18px; }
+  body.v5:not(.mw-focus) .notebook-page.mobile-modal-open .notebook-header h3{ font-size:28px; padding-right:34px; }
+  body.v5:not(.mw-focus) .notebook-page.mobile-modal-open .notebook-header > span{ flex:1 0 100%; }
+}
+/* v5.2.0: dark mode background tinted by the palette with a stronger aurora (like LedgerOS) */
+body.v5.dark-mode:not(.mw-focus), body.v5.dark-mode[data-dark-style]:not(.mw-focus){ --paper:color-mix(in srgb, var(--pa) 12%, #0b0d18); }
+body.v5.dark-mode:not(.mw-focus)::before{ opacity:1;
+  background:radial-gradient(50% 45% at 10% 5%, color-mix(in srgb, var(--pa) 48%, transparent), transparent 70%),
+             radial-gradient(45% 45% at 95% 0%, color-mix(in srgb, var(--pb) 40%, transparent), transparent 70%),
+             radial-gradient(55% 50% at 55% 105%, color-mix(in srgb, var(--pc) 30%, transparent), transparent 70%); }
+/* v5.2.0: re-drawing the same page (a tick) never replays the entrance animations */
+.v5-still .v5-hero, .v5-still .v5-tasks, .v5-still .v5-side-card, .v5-still .v5-bar i, .v5-still .notebook-page, .v5-still .settings-panel{ animation:none; }
+body.v5:not(.mw-focus) .ticket.tline.just-done{ animation:v5LineDone .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes v5LineDone{ 0%{ transform:scale(.985); background:color-mix(in srgb, var(--pb) 18%, var(--paper-raised)); } 100%{ transform:none; } }
+/* v5.2.0: Move / Edit slide up inside the line on hover (computer only; the phone taps for details) */
+.tl-acts{ display:none; }
+@media (hover:hover){
+  body.v5:not(.mw-focus) .ticket.tline{ position:relative; overflow:hidden; }
+  body.v5:not(.mw-focus) .tl-acts{ display:flex; gap:6px; position:absolute; right:34px; top:50%; padding-left:18px;
+    background:linear-gradient(90deg, transparent, var(--paper) 18px); transform:translateY(60%); opacity:0; pointer-events:none;
+    transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s; }
+  body.v5:not(.mw-focus) .ticket.tline:hover .tl-acts, body.v5:not(.mw-focus) .ticket.tline:focus-within .tl-acts{ transform:translateY(-50%); opacity:1; pointer-events:auto; }
+  body.v5:not(.mw-focus) .tl-acts .btn{ background:var(--paper-raised); }
+}
 /* edit windows as side sheets (bottom sheets on the phone) */
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet{ justify-content:flex-end; align-items:stretch; padding:12px; }
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet > .modal{ width:min(540px, 100%); max-width:none; max-height:none; height:auto; margin:0; overflow-y:auto; border-radius:24px; animation:v5SheetIn .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -2708,7 +2778,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '5.2.0';
 const APP_NAME = 'CalendarOS';
 
 /* ---------- Change Log ----------
@@ -2716,6 +2786,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.2.0', changes: [
+    'No SQL migration needed \u2014 front-end only. Your lists are unchanged.',
+    'CHANGED \u2014 Lists page in the new design: your folders and lists sit in one panel on the left with how many items are ticked, and \u201c+ New list\u201d at the bottom. The open list on the right has its title, a progress bar, an \u201cAdd an item\u201d box at the top and one row per item with a round tick and a drag grip.',
+    'CHANGED \u2014 The list buttons are now words: Uncheck all, Clear completed, Copy and Pin to Today. Rename, Folder, Remove all items and Delete list are under \u22ef. Everything works as before: tap an item to edit it, drag to reorder, \u2715 removes one item.',
+    'FIX \u2014 List folders went missing: a device with no folders could save an empty folder list over everyone\u2019s. Any folder a list still uses is now added back automatically, so your folders return on their own and can\u2019t be wiped while a list uses them.',
+    'CHANGED \u2014 Dark mode: the background is tinted with your palette colour and the coloured glow is stronger, like LedgerOS.',
+    'FIX \u2014 Ticking a task no longer replays the whole page\u2019s opening animation. Only the tick and its own line animate. The same goes for the Lists page.',
+    'NEW \u2014 On the computer, hovering a task slides up Move and Edit inside its line. Move opens the edit window with the date ready to change. For a repeating task it opens \u201cMove this occurrence\u201d with two choices: Move, mark done or Move, mark missed. On the phone, tap a task for its details as before.',
+  ]},
   { v:'5.1.0', changes: [
     'No SQL migration needed — front-end only. The “from yesterday” mark travels in a field your one-time tasks already sync (meta).',
     'CHANGED — Task cards are now a plain checklist line: tick, title, one status (Overdue, Missed, Moved, or a streak) and an arrow. Everywhere: Today, Tasks and search.',
@@ -7723,6 +7802,7 @@ function renderMain(){
   const _sig = [state.view, state.trainingSection, state.coffeeSection, state.trainingSelectedDate, state.settingsSection, state.selectedListId, (state.mwExIdx||{})[state.trainingSelectedDate], state.mwShowSummary].join('|');
   const _keepScroll = (_sig === _lastRenderSig);
   _lastRenderSig = _sig;
+  el.classList.toggle('v5-still', _keepScroll); // v5.2.0: same page re-drawn (a tick etc.) -> no entrance animations
   const _sy = _keepScroll ? (window.scrollY || window.pageYOffset || 0) : 0;
   const _st = _keepScroll ? el.scrollTop : 0;
   const backupBanner = renderBackupCoverageBanner();
@@ -8120,8 +8200,14 @@ function renderTicket(row, opts){
   const when = !isRecurring ? (t.due && t.due !== todayStr() ? humanDate(t.due) : '')
     : ((state.searchQuery && row.dueOn) ? humanDate(row.dueOn) : (opts.showNextDate ? (()=>{ const n = nextOccurrenceDate(t); return n ? 'Next: '+humanDate(n) : ''; })() : ''));
   const flags = (row.overdue?'o':'') + (opts.hideCheckbox?'n':'') + (row.rescheduled?'r':'');
+  const occ = isRecurring ? `,'${dateForCompletion}'` : '';
+  // v5.2.0: on hover (computer only) Move and Edit slide up inside the line
+  const acts = `<span class="tl-acts">
+      <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskMove('${row.kind}','${t.id}'${occ})">Move</button>
+      <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskModal('${row.kind}','${t.id}'${occ})">Edit</button>
+    </span>`;
   return `
-    <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''}">
+    <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''} ${t.id===_justCompletedId?'just-done':''}">
       ${selectBox}
       ${tickBtn}
       <div class="ticket-body" onclick="openTaskPanel('${row.kind}','${t.id}','${dateForCompletion||''}','${flags}')" title="Details">
@@ -8129,9 +8215,18 @@ function renderTicket(row, opts){
       </div>
       ${when ? `<span class="tl-when">${when}</span>` : ''}
       ${ticketStatusPill(row)}
+      ${acts}
       <span class="tl-chev" aria-hidden="true">›</span>
     </div>
   `;
+}
+
+/* Move from the task line: the edit window with the date to move to focused.
+   Repeating tasks land on "Move this occurrence" (Move, mark done / missed). */
+function openTaskMove(kind, id, occurrenceDate){
+  openTaskModal(kind, id, occurrenceDate);
+  const el = document.getElementById(kind === 'recurring' ? 'f_reschedule_to' : 'f_due');
+  if(el){ if(el.scrollIntoView) el.scrollIntoView({ block:'center' }); el.focus(); }
 }
 
 /* Two-week history strip for a repeating task: the 14 days ending today. */
@@ -9204,7 +9299,20 @@ function jumpToDate(dateStr){
    ========================================================= */
 if(!state.selectedListId && state.lists.length) state.selectedListId = state.lists[0].id;
 
+/* v5.2.0: the folder-name list is one settings field, last device wins, so a
+   device with none could empty it everywhere. Any folder a list still uses is
+   added back (and saved, which heals the cloud copy too). */
+function healListFolders(){
+  const have = state.settings.listFolders = state.settings.listFolders || [];
+  const missing = [...new Set(state.lists.map(l=>l.folder).filter(f=>f && !have.includes(f)))];
+  if(!missing.length) return false;
+  have.push(...missing);
+  diagLogEvent('activity', `List folders restored from lists: ${missing.length}`);
+  saveSettings();
+  return true;
+}
 function renderListsView(){
+  healListFolders();
   if(!state.selectedListId || !state.lists.find(l=>l.id===state.selectedListId)){
     state.selectedListId = state.lists.length ? state.lists[0].id : null;
   }
@@ -9237,10 +9345,11 @@ function renderListsView(){
       ${lists.map(renderListButton).join('')}
     </div>
   `;
-  const sidebarContent = state.lists.length ? `
+  const sidebarContent = (state.lists.length ? `
     ${folders.map(f=> grouped[f].length ? renderFolderCard(f, grouped[f]) : '').join('')}
     ${unfoldered.length ? renderFolderCard(folders.length ? 'No Folder' : null, unfoldered) : ''}
-  ` : `<div class="page-sub" style="padding:14px;">No lists yet — create one to get started.</div>`;
+  ` : `<div class="page-sub" style="padding:14px;">No lists yet — create one to get started.</div>`)
+    + `<button class="lists-new-btn" onclick="addNewList()">+ New list</button>`;
 
   return `
     <div class="topbar">
@@ -9248,7 +9357,6 @@ function renderListsView(){
         <h1 class="page-title">Lists</h1>
         <div class="page-sub">${state.lists.length} checklists — packing, shopping, gifts &amp; more</div>
       </div>
-      <button class="btn brass" onclick="addNewList()">+ New List</button>
     </div>
     ${!folders.length ? `
       <div class="card" style="padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
@@ -9286,48 +9394,55 @@ function closeListModal(){
   renderMain();
 }
 
+/* v5.2.0 Lists page (mockup): title with text actions, a progress bar, quick
+   add at the top, item rows with a round tick and a grip. Also drawn by the
+   pinned-list card on Today, which hides the header. */
 function renderNotebookPage(list){
   const doneCount = list.items.filter(i=>i.done).length;
   const folders = state.settings.listFolders||[];
   const isPinned = state.settings.pinnedListId === list.id;
+  const pct = list.items.length ? Math.round(doneCount/list.items.length*100) : 0;
   return `
     <div class="notebook-header">
       <h3>${escapeHtml(list.title)}</h3>
-      <span style="display:flex; gap:6px; align-items:center;">
-        <button class="icon-btn" title="Rename list" onclick="renameList('${list.id}')">✎</button>
-        ${folders.length ? `
-          <select onchange="setListFolder('${list.id}', this.value)" style="font-size:11.5px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--paper); color:var(--ink);">
-            <option value="" ${!list.folder?'selected':''}>No folder</option>
-            ${folders.map(f=>`<option value="${escapeHtml(f)}" ${list.folder===f?'selected':''}>${escapeHtml(f)}</option>`).join('')}
-          </select>
-        ` : ''}
-        <button class="pin-list-btn ${isPinned?'active':''}" title="${isPinned?'Unpin from the side panel':'Pin to the side panel'}" onclick="togglePinList('${list.id}')">📌</button>
-        ${doneCount>0 ? `<button class="icon-btn" title="Uncheck all items" onclick="uncheckAllListItems('${list.id}')">↺</button>` : ''}
-        ${doneCount>0 ? `<button class="icon-btn" title="Remove checked items" onclick="clearCompletedListItems('${list.id}')">🧹</button>` : ''}
-        ${list.items.length>0 ? `<button class="icon-btn" title="Remove all items" onclick="clearAllListItems('${list.id}')">🗑</button>` : ''}
-        <button class="icon-btn" title="Copy list as text" onclick="exportListAsText('${list.id}')">⧉</button>
-        <button class="icon-btn" title="Delete list" onclick="deleteList('${list.id}')">✕</button>
+      <span class="nb-acts">
+        ${doneCount>0 ? `<button class="btn ghost sm" title="Uncheck all items" onclick="uncheckAllListItems('${list.id}')">Uncheck all</button>` : ''}
+        ${doneCount>0 ? `<button class="btn ghost sm" title="Remove checked items" onclick="clearCompletedListItems('${list.id}')">Clear completed</button>` : ''}
+        <button class="btn ghost sm" title="Copy list as text" onclick="exportListAsText('${list.id}')">Copy</button>
+        <button class="btn ghost sm pin-list-btn ${isPinned?'active':''}" title="${isPinned?'Unpin from Today':'Show this list on Today'}" onclick="togglePinList('${list.id}')">${isPinned?'Pinned to Today':'Pin to Today'}</button>
+        <details class="nb-more"><summary class="btn ghost sm" title="More">⋯</summary>
+          <div class="nb-more-menu">
+            <button class="btn ghost sm" onclick="renameList('${list.id}')">Rename list</button>
+            ${folders.length ? `<label class="nb-folder">Folder
+              <select onchange="setListFolder('${list.id}', this.value)">
+                <option value="" ${!list.folder?'selected':''}>No folder</option>
+                ${folders.map(f=>`<option value="${escapeHtml(f)}" ${list.folder===f?'selected':''}>${escapeHtml(f)}</option>`).join('')}
+              </select></label>` : ''}
+            ${list.items.length>0 ? `<button class="btn ghost sm" onclick="clearAllListItems('${list.id}')">Remove all items</button>` : ''}
+            <button class="btn ghost sm nb-danger" onclick="deleteList('${list.id}')">Delete list</button>
+          </div>
+        </details>
       </span>
     </div>
-    <div class="page-sub" style="margin-bottom:14px;">${doneCount}/${list.items.length} done</div>
+    <div class="nb-prog"><div class="nb-bar"><i style="width:${pct}%"></i></div><span class="page-sub">${doneCount}/${list.items.length} done</span></div>
+    <div class="nb-add">
+      <input type="text" id="addItemInput_${list.id}" placeholder="Add an item and press Enter" aria-label="Add an item to ${escapeHtml(list.title)}" onkeydown="if(event.key==='Enter'){addListItem('${list.id}', this.value); this.value='';}">
+      <button class="btn brass sm" onclick="const i=document.getElementById('addItemInput_${list.id}'); addListItem('${list.id}', i.value); i.value='';">Add</button>
+    </div>
     <div class="notebook-lines">
       ${list.items.map((item,idx)=>`
         <div class="notebook-line ${item.done?'done':''} ${_justReorderedListId===list.id?'settle':''}" draggable="true" data-index="${idx}" data-item-id="${item.id}"
              ondragstart="onListItemDragStart(event,'${list.id}')" ondragover="onListItemDragOver(event)" ondrop="onListItemDragDrop(event,'${list.id}')" ondragend="onListItemDragEnd(event)">
-          <span class="drag-handle-sm" title="Drag to reorder">⠿</span>
-          <button class="li-check ${item.done?'checked':''} ${item.id===_justCompletedListItemId?'pop':''}" onclick="toggleListItem('${list.id}','${item.id}')">${item.done?'✓':''}</button>${item.id===state.editingListItemId
+          <button class="li-check ${item.done?'checked':''} ${item.id===_justCompletedListItemId?'pop':''}" aria-label="${item.done?'Untick':'Tick'}" onclick="toggleListItem('${list.id}','${item.id}')">${item.done?'✓':''}</button>${item.id===state.editingListItemId
             ? `<input type="text" class="li-edit-input" id="editItemInput_${item.id}" value="${escapeHtml(item.text)}"
                  onkeydown="if(event.key==='Enter'){this.blur();} else if(event.key==='Escape'){this.dataset.cancelled='1'; this.blur();}"
                  onblur="if(this.dataset.cancelled==='1'){cancelEditListItem();}else{commitEditListItem('${list.id}','${item.id}', this.value);}">`
             : `<span class="li-text" onclick="startEditListItem('${list.id}','${item.id}')" title="Click to edit" style="cursor:pointer;">${escapeHtml(item.text)}</span>`}
           ${item.category ? `<span class="li-cat">${escapeHtml(item.category)}</span>` : ''}
-          <button class="icon-btn" style="width:18px;height:18px;font-size:11px;margin-top:8px;" onclick="deleteListItem('${list.id}','${item.id}')">✕</button>
+          <button class="icon-btn li-del" title="Remove item" onclick="deleteListItem('${list.id}','${item.id}')">✕</button>
+          <span class="drag-handle-sm" title="Drag to reorder">⋮⋮</span>
         </div>
-      `).join('') || `<div class="page-sub" style="padding:8px 0 8px 32px;">No items yet — start writing below.</div>`}
-      <div class="notebook-line add-line">
-        <span class="li-check" style="opacity:.3;">+</span>
-        <input type="text" id="addItemInput_${list.id}" placeholder="Add item…" onkeydown="if(event.key==='Enter'){addListItem('${list.id}', this.value); this.value='';}">
-      </div>
+      `).join('') || `<div class="page-sub" style="padding:8px 4px;">No items yet — add one above.</div>`}
     </div>
   `;
 }
@@ -19179,7 +19294,7 @@ function renderSettingsGeneral(){
     </div>
 
     <div class="section">
-      <div class="section-head"><h2>List Folders</h2></div>
+      <div class="section-head"><h2>List Folders</h2></div>${healListFolders() ? '' : ''}
       <div class="card" style="padding:16px;">
         <div class="page-sub" style="margin-bottom:10px;">Group your Lists (Travel, Shopping, Gifts, etc.) — assign a folder to each list from the Lists page.</div>
         <div class="tag-editor">
@@ -20524,10 +20639,10 @@ function buildTaskModalHtml(kind, t, isDup){
           ${quickDateButtonsHtml('f_reschedule_to')}
           <input type="date" id="f_reschedule_to" value="${addDays(modalOccurrenceDate,1)}">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence()">Move It</button>
-            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence(true)">Done, Move It</button>
+            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence(true)">Move, mark done</button>
+            <button type="button" class="btn secondary sm" onclick="submitRescheduleOccurrence()">Move, mark missed</button>
           </div>
-          <div class="page-sub" style="margin-top:6px;">${humanDate(modalOccurrenceDate)} will be marked missed. \u201cDone, Move It\u201d also marks it done on the new date (you did it then). The recurring pattern is unaffected.</div>
+          <div class="page-sub" style="margin-top:6px;">${humanDate(modalOccurrenceDate)} is marked missed either way. \u201cMove, mark done\u201d also marks it done on the new date (you did it then). The recurring pattern is unaffected.</div>
         </div>
       ` : ''}
 

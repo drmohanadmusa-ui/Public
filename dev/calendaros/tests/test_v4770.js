@@ -242,7 +242,7 @@ const iso = (minsAgo) => new Date(Date.now() - minsAgo * 60000).toISOString();
     const from = win.addDays(today, -1), to = today;
     win.openTaskModal('recurring', 'R1', from);
     const el = win.document.getElementById('f_reschedule_to');
-    check('move: both buttons shown', !!el && win.document.body.innerHTML.includes('Done, Move It'));
+    check('move: both buttons shown', !!el && win.document.body.innerHTML.includes('Move, mark done') && win.document.body.innerHTML.includes('Move, mark missed')); // v5.2.0 relabel of "Done, Move It" / "Move It"
     if (el) { el.value = to; await win.submitRescheduleOccurrence(true); }
     check('move: done on the new date', win.isCompletedOn('R1', to));
     check('move: original date marked missed', win.isMissedOn('R1', from));
