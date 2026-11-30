@@ -447,8 +447,10 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 |---|---|---|---|
 | 92 | Lists page: put each folder in a separate box (screenshot of the left panel sent; real list names, not stored here). Mock it up before building. | change | agreed: A (Q102); Q103 rec. A assumed (Settings order, "No folder" last) |
 | 93 | The new hover buttons cover the tag: move them to the left, and drop the dark effect behind them. Mock up first. | change | agreed: C + a Missed button (Q104) |
-| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Q106 still open |
-| 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | question asked (Q107) |
+| 96 | A visual way to tell one-time from repeating tasks. Mock it up first. | change | agreed: A, a small repeat sign (Q105); Missed straight away with Undo in the details (Q106 A) |
+| 97 | Today page: with Next 7 / 30 days chosen the top still says "Today". Remove the "Today" text and show a rotating inspirational quote that changes every day (screenshot). | change | agreed: A, general sayings (Q107) |
+| 98 | Before shipping: change the logo; suggest concepts that fit the app. | change | question asked (Q108, Q109) |
+| 99 | The logo and the light/dark button are not centred correctly in the side rail. | bug | fix found |
 | 94 | There is no tick animation when I mark a task done. | bug | fix proposed (in the Q104 mockup) |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | fix proposed |
 
@@ -465,3 +467,7 @@ Questions: Q105 A (rec.) / B / C / D or a pair; Q106 Missed marks the shown day'
 Answers 2026-11-30 (4): Q105 A. New item 97. Fact: the page title "Today" is fixed text in `renderDashboard`; the range buttons only change the list.
 Mockup v4 (same link): the big "Today" title replaced by the date (small, on top) and a quote in the serif face with its author; one quote per calendar day from a list built into the app (same on every device, works offline, no SQL).
 Questions: Q107 quotes A, about 100 short sayings on work, discipline and growth from well-known people (rec.); B, include Quran verses and hadith as well; C, only Quran verses and hadith. Q106 (Missed: straight away with Undo in the details, A rec.; or ask first, B) still open.
+Answers 2026-11-30 (5): Q107 A, Q106 A, "please ship those", then before the build started: "before shipping, change the logo" (98) and fix the rail centring (99). Release held; nothing of 5.3.0 written into the app yet.
+Facts: 99 (measured in a browser): the logo box keeps the flex gap (8px) for its hidden "CalendarOS" text, so the logo sits 4px left of the rail's centre; the light/dark button is centred but its ☾ / ☀ text characters don't sit in the middle of the box. Fix: no gap in the rail's logo box, and the button draws a moon / sun icon centred in a fixed square.
+Logo mockup (private): https://claude.ai/artifact/2Nk8vU1vbKsZ7cmgYPMMDu: 1 current calendar page, 2 Day ring (rec.: the Today ring with a tick), 3 Seven days (rising bars, last ticked), 4 Ticked page, 5 Orbit C, 6 New day (rising sun). Each shown large, in the rail at 40px with the button, as the home-screen and tab icon, in four palettes, light and dark.
+Questions: Q108 which logo (2 rec.); Q109 where: everywhere incl. tab and home-screen icon (A, rec.) or the app only (B).
