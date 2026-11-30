@@ -2054,7 +2054,7 @@ body.v5 .loading-screen{ background:#0a0c16; color:#eef0fb; }
 .v5s-glow i:nth-child(1){ background:var(--pa); left:-14vmax; top:-16vmax; } .v5s-glow i:nth-child(2){ background:var(--pb); right:-16vmax; top:-6vmax; animation-delay:-1s; } .v5s-glow i:nth-child(3){ background:var(--pc); left:20%; bottom:-28vmax; animation-delay:-2s; }
 .v5s[data-style="week"] .v5s-glow i{ opacity:.18; } .v5s[data-style="rings"] .v5s-glow i{ opacity:.12; }
 @keyframes v5sBreathe{ 50%{ transform:scale(1.15) translate(2vmax,-1vmax); opacity:.65; } }
-.v5s-ver{ position:absolute; top:max(16px, env(safe-area-inset-top, 0px)); right:18px; font-family:var(--font-mono); font-size:11px; color:#7d839f; letter-spacing:.04em; }
+.v5s-ver{ position:relative; margin-top:4px; text-align:center; font-family:var(--font-mono); font-size:12px; color:#9aa0b8; letter-spacing:.06em; } /* v5.4.0: under the name */
 .v5s-art{ display:none; position:relative; place-items:center; min-height:180px; }
 .v5s[data-style="week"] .v5s-week, .v5s[data-style="bloom"] .v5s-bloom, .v5s[data-style="rings"] .v5s-rings{ display:grid; }
 .v5s-name{ font-family:var(--font-serif, Georgia, serif); font-size:30px; margin-top:14px; position:relative; }
@@ -2310,6 +2310,51 @@ body.v5:not(.mw-focus) .lists-new-btn{ border:1px dashed color-mix(in srgb, var(
 .gate-brand .brand-mark.gate-logo svg, .brand-mark.mobile-logo svg{ width:62%; height:62%; display:block; }
 .mobile-nav-icon svg{ width:20px; height:20px; display:block; }
 .mobile-dark-btn{ display:inline-grid; place-items:center; } .mobile-dark-btn svg{ width:16px; height:16px; display:block; }
+/* v5.4.0 Coffee tabs, brew timer, freshness badges, journal bars */
+.coffee-tabs{ margin-bottom:14px; }
+.cf-fresh{ display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:999px; }
+.cf-fresh.rest{ background:var(--accent-soft); color:var(--brass); } .cf-fresh.best{ background:var(--teal-soft); color:var(--teal); } .cf-fresh.soon{ background:color-mix(in srgb, #f59e0b 18%, transparent); color:#b87300; }
+body.dark-mode .cf-fresh.soon{ color:#f5b544; }
+.cf-taste{ margin-top:6px; max-width:360px; }
+.cf-past{ max-width:60%; font-size:12.5px; padding:5px 8px; }
+.cf-timer-grid{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:16px; align-items:start; }
+@media (max-width: 860px){ .cf-timer-grid{ grid-template-columns:1fr; } .cf-past{ max-width:100%; } }
+.cf-plan{ display:grid; gap:8px; }
+.cf-step{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; padding:8px 10px; border-radius:12px; border:1px solid var(--line); background:var(--paper-raised); }
+.cf-k{ width:28px; height:28px; border-radius:9px; display:grid; place-items:center; color:#fff; font-size:12px; font-weight:700; }
+.cf-step.pour .cf-k{ background:#0ea5e9; } .cf-step.wait .cf-k{ background:#f59e0b; }
+.cf-flds{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--ink-soft); }
+.cf-flds select, .cf-flds input{ font-size:13px; padding:4px 6px; }
+.cf-flds input{ width:64px; text-align:right; }
+.cf-clock{ font-family:var(--font-mono); font-size:11.5px; color:var(--ink-faint); text-align:right; white-space:nowrap; }
+.cf-run{ display:grid; gap:10px; justify-items:stretch; }
+.cf-ring{ position:relative; width:200px; height:200px; justify-self:center; }
+.cf-ring svg{ width:100%; height:100%; } .cf-ring circle{ fill:none; stroke-width:12; } .cf-ring .bg{ stroke:var(--line); }
+.cf-ring .arc{ stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; stroke:#0ea5e9; transition:stroke-dashoffset .2s linear; }
+.cf-ring .arc.wait{ stroke:#f59e0b; } .cf-ring .arc.done{ stroke:var(--pb); }
+.cf-ring-lb{ position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:2px; font-size:12.5px; color:var(--ink-soft); }
+.cf-ring-lb > b{ font-family:var(--font-mono); font-size:38px; font-weight:500; color:var(--ink); line-height:1; }
+.cf-now{ border-radius:14px; padding:10px 12px; border:1px solid var(--line); display:grid; gap:4px; }
+.cf-now.pour{ background:color-mix(in srgb, #0ea5e9 14%, transparent); } .cf-now.wait{ background:color-mix(in srgb, #f59e0b 16%, transparent); } .cf-now.done{ background:var(--teal-soft); }
+.cf-now-big{ font-size:18px; font-weight:600; } .cf-now-sm{ font-size:12.5px; color:var(--ink-soft); }
+.cf-bar{ height:6px; border-radius:999px; background:var(--line); overflow:hidden; } .cf-bar i{ display:block; height:100%; background:#0ea5e9; } .cf-bar.wait i{ background:#f59e0b; }
+.cf-next{ display:grid; gap:3px; font-size:12.5px; } .cf-next div{ display:flex; justify-content:space-between; color:var(--ink-soft); } .cf-next b{ font-family:var(--font-mono); font-weight:500; color:var(--ink-faint); } .cf-next .past{ opacity:.45; text-decoration:line-through; }
+/* v5.4.0 Recipes: two panes on the computer, the list alone (or the recipe alone) on the phone */
+.rc-split{ display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; align-items:start; }
+.rc-split .rc-list{ grid-template-columns:1fr !important; }
+.rc-split .topbar .btn.ghost.sm[onclick^="closeRecipeDetail"]{ display:none; }
+@media (max-width: 860px){ .rc-split{ grid-template-columns:1fr; } .rc-split .rc-list{ display:none !important; } .rc-split .topbar .btn.ghost.sm[onclick^="closeRecipeDetail"]{ display:inline-flex; } }
+.recipe-card.active{ outline:2px solid var(--brass); outline-offset:-2px; }
+.recipe-card-img[class*="rc-meal-"]:not([style]){ display:grid; place-items:center; color:#fff; font-family:var(--font-serif); font-size:30px; background:linear-gradient(135deg, var(--pa), var(--pb)); }
+.recipe-card-img.rc-meal-breakfast:not([style]){ background:linear-gradient(135deg,#f59e0b,#f472b6); } .recipe-card-img.rc-meal-lunch:not([style]){ background:linear-gradient(135deg,#14b8a6,#6a5cff); }
+.recipe-card-img.rc-meal-dinner:not([style]){ background:linear-gradient(135deg,#ef4462,#f59e0b); } .recipe-card-img.rc-meal-snack:not([style]){ background:linear-gradient(135deg,#6a5cff,#22d3ee); } .recipe-card-img.rc-meal-dessert:not([style]){ background:linear-gradient(135deg,#ec4899,#a78bfa); }
+.rc-filter .chip-select{ flex-wrap:wrap; max-width:100%; } /* meal buttons wrap on the phone instead of running off the edge */
+.rc-stepper{ display:flex; gap:6px; align-items:center; } .rc-stepper input{ width:80px; text-align:center; }
+.rc-ing{ cursor:pointer; gap:10px; } .rc-ing input{ width:18px; height:18px; accent-color:var(--pb); flex-shrink:0; }
+.rc-ing:has(input:checked) .metric-manage-name{ text-decoration:line-through; color:var(--ink-faint); }
+.rc-steps{ margin:0; padding-left:0; list-style:none; counter-reset:s; display:grid; gap:8px; }
+.rc-steps li{ display:grid; grid-template-columns:28px minmax(0,1fr); gap:8px; font-size:14px; line-height:1.5; }
+.rc-steps li::before{ counter-increment:s; content:counter(s); width:24px; height:24px; border-radius:8px; display:grid; place-items:center; background:var(--accent-soft); color:var(--brass); font-weight:700; font-size:12px; }
 /* edit windows as side sheets (bottom sheets on the phone) */
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet{ justify-content:flex-end; align-items:stretch; padding:12px; }
 body.v5:not(.mw-focus) .modal-overlay.v5-sheet > .modal{ width:min(540px, 100%); max-width:none; max-height:none; height:auto; margin:0; overflow-y:auto; border-radius:24px; animation:v5SheetIn .38s cubic-bezier(.2,.8,.2,1) both; }
@@ -2365,7 +2410,6 @@ body.dark-mode .week-task-chip.done{color:var(--ink-soft);opacity:1;}
        until loading is done, then plays its current loop to the end and makes its finishing move. -->
   <div class="splash v5s" id="v5Splash" data-style="week">
     <div class="v5s-glow"><i></i><i></i><i></i></div>
-    <div class="splash-version v5s-ver" id="splashVersion"></div>
     <div class="v5s-art v5s-week"><div class="v5s-pills"><span style="--i:0"><em>S</em></span><span style="--i:1"><em>M</em></span><span style="--i:2"><em>T</em></span><span style="--i:3"><em>W</em></span><span style="--i:4"><em>T</em></span><span style="--i:5"><em>F</em></span><span style="--i:6"><em>S</em></span></div>
       <div class="v5s-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg></div></div>
     <div class="v5s-art v5s-bloom"><div class="v5s-cal"><div class="v5s-cal-h"><span id="v5sMonth"></span><span id="v5sYear"></span></div><div class="v5s-grid" id="v5sGrid"></div></div></div>
@@ -2373,6 +2417,7 @@ body.dark-mode .week-task-chip.done{color:var(--ink-soft);opacity:1;}
       <circle class="arc r1" cx="85" cy="85" r="74" style="--len:465; --left:.22"/><circle class="arc r2" cx="85" cy="85" r="58" style="--len:364; --left:.35"/><circle class="arc r3" cx="85" cy="85" r="42" style="--len:264; --left:.12"/></svg>
       <span class="v5s-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg></span></div>
     <div class="v5s-name">CalendarOS</div>
+    <div class="splash-version v5s-ver" id="splashVersion"></div>
     <div class="v5s-load"><div class="v5s-row"><span class="splash-status" id="splashStatus"></span><b id="splashPct">0%</b></div><div class="v5s-track"><i id="splashBar"></i></div></div>
     <button class="splash-bypass hidden" id="splashBypassBtn">Use local copy for now</button>
   </div>
@@ -2807,7 +2852,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.3.0';
+const APP_VERSION = '5.4.0';
 // v5.3.0: logo 4 (ticked page) and the drawn side-rail icons (one line style)
 const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg>';
 const NAV_ICONS = {"dashboard": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.5M16 3v3.5\"/><path d=\"M8.5 14l2.3 2.3 4.7-4.8\"/></svg>", "overdue": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/></svg>", "tasks": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M8 3v3.5M16 3v3.5\"/></svg>", "week": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M9.2 10v10.5M14.8 10v10.5\"/></svg>", "lists": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M4.8 7l.9.9 1.7-1.8\"/><rect x=\"3.5\" y=\"14.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M12 7h8.5M12 17h8.5\"/></svg>", "health": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z\"/><path d=\"M7 12.5h2.5l1.3-2.5 2.2 4.5 1.3-2h2.7\"/></svg>", "training": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 12h9\"/><rect x=\"4.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><rect x=\"16.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><path d=\"M2.5 10v4M21.5 10v4\"/></svg>", "recipes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 11.5h15v3.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z\"/><path d=\"M2.5 11.5h19\"/><path d=\"M9 8.5c0-1.2 1-1.6 1-2.8M13.5 8.5c0-1.2 1-1.6 1-2.8\"/></svg>", "coffee": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z\"/><path d=\"M16 11.5h1.3a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M8.5 7c0-1 .8-1.3.8-2.3M12 7c0-1 .8-1.3.8-2.3\"/><path d=\"M4 21h13\"/></svg>", "progress": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2.2\"/><circle cx=\"9\" cy=\"17\" r=\"2.2\"/></svg>"};
@@ -2907,6 +2952,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.4.0', changes: [
+    'No SQL migration needed \u2014 front-end only. Brew plans travel inside each brew\u2019s existing details.',
+    'NEW \u2014 Coffee brew timer with your own pour plan: steps of Pour (ml over seconds) or Wait (seconds), with each step\u2019s clock time and running total. The timer shows the time, water so far, the current step and what comes next, and beeps at each step. Finish fills in the brew time and water, then you rate the cup.',
+    'NEW \u2014 Each brew saves the exact plan it used, and a new brew starts from your last plan. \u201cStart from a past brew\u201d brings back any recent plan.',
+    'CHANGED \u2014 Coffee is now in tabs: Brew, Beans, Journal (your brews, with taste bars), Insights (with the AI pack) and Guide.',
+    'NEW \u2014 Beans: each bag shows a freshness badge by days since roast (Resting under 7, Best now 7 to 21, Use soon after 21). A switch on the Beans tab turns the badges off.',
+    'CHANGED \u2014 Recipes: the list and the open recipe sit side by side on the computer. A \u2212 / + stepper for servings, a tick list of ingredients while you cook (not saved), numbered steps, Copy instructions, and Add ingredients to Groceries (creates the Groceries list if needed).',
+    'CHANGED \u2014 The loading screen shows the version number under CalendarOS.',
+  ]},
   { v:'5.3.0', changes: [
     'No SQL migration needed \u2014 front-end only.',
     'NEW \u2014 A new logo: a calendar page with a tick. It is in the side bar, the loading screens, the lock screen, the browser tab and the home-screen icon.',
@@ -7956,6 +8010,7 @@ function renderMain(){
     else if(state.view === 'training') el.innerHTML = renderTrainingView();
     else if(state.view === 'settings') el.innerHTML = renderSettingsView();
     if(backupBanner) el.innerHTML = backupBanner + el.innerHTML;
+    if(state.view === 'coffee' && document.getElementById('cfTimer')) coffeeTimerPaint(); // v5.4.0 brew timer fills itself in
   } catch(err){
     console.error('Render error on view:', state.view, err);
     el.innerHTML = `
@@ -15538,6 +15593,134 @@ function coffeeDraftReadout(){
   if(roast && d.date) parts.push(`${daysBetween(roast, d.date)} days off roast`);
   return parts.join(' · ');
 }
+/* v5.4.0 freshness badge by days since roast (device switch, on by default) */
+function coffeeFreshness(bag){
+  if(state.settings.coffeeFreshBadges === false || !bag || !bag.roastDate) return null;
+  const d = daysBetween(bag.roastDate, todayStr());
+  if(d < 0) return null;
+  if(d < 7) return { cls:'rest', label:'Resting', days:d };
+  if(d <= 21) return { cls:'best', label:'Best now', days:d };
+  return { cls:'soon', label:'Use soon', days:d };
+}
+async function coffeeToggleFreshBadges(){
+  state.settings.coffeeFreshBadges = state.settings.coffeeFreshBadges === false;
+  renderMain();
+  await saveSettings();
+}
+
+/* v5.4.0 brew timer. A plan is steps: { k:'pour', ml, s } (pour ml over s seconds) or { k:'wait', s }.
+   The plan is saved with each brew (detail.pours); a new brew starts from the last brew's plan. */
+const COFFEE_DEFAULT_POURS = [ { k:'pour', ml:50, s:10 }, { k:'wait', s:40 }, { k:'pour', ml:50, s:10 }, { k:'wait', s:10 }, { k:'pour', ml:50, s:10 } ];
+function coffeeLastPours(){
+  const b = state.coffee.brews.filter(x=>(x.detail||{}).pours && x.detail.pours.length).sort((a,b)=>(a.brewedAt||'')<(b.brewedAt||'')?1:-1)[0];
+  return b ? b.detail.pours : null;
+}
+function coffeePours(){
+  const d = coffeeDraft();
+  if(!Array.isArray(d.pours)) d.pours = JSON.parse(JSON.stringify(coffeeLastPours() || COFFEE_DEFAULT_POURS));
+  return d.pours;
+}
+function coffeePlanTimeline(pours){
+  let t = 0, w = 0;
+  return (pours||[]).map(p=>{ const st = { k:p.k, ml:p.k==='pour' ? (Number(p.ml)||0) : 0, s:Number(p.s)||0, from:t, w0:w };
+    st.to = t + st.s; st.w1 = w + st.ml; t = st.to; w = st.w1; return st; });
+}
+function coffeeFmtClock(sec){ return `${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`; }
+function coffeePlanLabel(pours){
+  const tl = coffeePlanTimeline(pours), last = tl[tl.length-1];
+  return tl.filter(p=>p.k==='pour').map(p=>`${p.ml} ml at ${coffeeFmtClock(p.from)}`).join(', ') + (last ? ` (${last.w1} ml, ${coffeeFmtClock(last.to)})` : '');
+}
+// different plans used before, newest first
+function coffeePastPlans(){
+  const seen = new Set(), out = [];
+  state.coffee.brews.slice().sort((a,b)=>(a.brewedAt||'')<(b.brewedAt||'')?1:-1).forEach(b=>{
+    const p = (b.detail||{}).pours; if(!p || !p.length) return;
+    const key = JSON.stringify(p); if(seen.has(key)) return; seen.add(key);
+    out.push({ brew:b, pours:p });
+  });
+  return out.slice(0, 8);
+}
+function coffeeUsePastPlan(i){
+  const pick = coffeePastPlans()[Number(i)]; if(!pick) return;
+  coffeeDraft().pours = JSON.parse(JSON.stringify(pick.pours));
+  coffeeTimerReset(); renderMain();
+}
+function coffeeSetPour(i, field, value){
+  const p = coffeePours()[i]; if(!p) return;
+  if(field === 'k'){ p.k = value; if(value === 'pour' && !(p.ml > 0)) p.ml = 50; if(value === 'wait') delete p.ml; }
+  else p[field] = Math.max(0, Number(value) || 0);
+  coffeeTimerReset(); renderMain();
+}
+function coffeeAddPour(k){ coffeePours().push(k === 'pour' ? { k:'pour', ml:50, s:10 } : { k:'wait', s:10 }); coffeeTimerReset(); renderMain(); }
+function coffeeRemovePour(i){ coffeePours().splice(i, 1); coffeeTimerReset(); renderMain(); }
+let _cfTimer = { t:0, running:false, startedAt:0, base:0, int:null, step:-1 };
+function coffeeTimerElapsed(){ return _cfTimer.running ? _cfTimer.base + (Date.now() - _cfTimer.startedAt)/1000 : _cfTimer.base; }
+function coffeeTimerToggle(){
+  if(_cfTimer.running){ _cfTimer.base = coffeeTimerElapsed(); _cfTimer.running = false; clearInterval(_cfTimer.int); coffeeTimerPaint(); return; }
+  try{ _getRestAudioCtx(); }catch(e){} // unlock sound inside this tap (iPhone)
+  const tl = coffeePlanTimeline(coffeePours()), total = tl.length ? tl[tl.length-1].to : 0;
+  if(_cfTimer.base >= total){ _cfTimer.base = 0; _cfTimer.step = -1; }
+  _cfTimer.running = true; _cfTimer.startedAt = Date.now();
+  clearInterval(_cfTimer.int); _cfTimer.int = setInterval(coffeeTimerPaint, 200);
+  coffeeTimerPaint();
+}
+function coffeeTimerReset(){ clearInterval(_cfTimer.int); _cfTimer = { t:0, running:false, startedAt:0, base:0, int:null, step:-1 }; }
+function coffeeTimerPaint(){
+  const el = document.getElementById('cfTimer'); if(!el){ if(_cfTimer.running){ clearInterval(_cfTimer.int); _cfTimer.base = coffeeTimerElapsed(); _cfTimer.running = false; } return; }
+  const tl = coffeePlanTimeline(coffeePours()), total = tl.length ? tl[tl.length-1].to : 0, water = tl.length ? tl[tl.length-1].w1 : 0;
+  let t = coffeeTimerElapsed();
+  if(t >= total && _cfTimer.running){ t = total; _cfTimer.base = total; _cfTimer.running = false; clearInterval(_cfTimer.int); try{ playRestTimerDone(); }catch(e){} }
+  const idle = !_cfTimer.running && t === 0; // not started yet: show Ready, not the first step
+  const idx = idle ? -1 : tl.findIndex(p=> t < p.to), cur = idx >= 0 ? tl[idx] : null;
+  if(_cfTimer.running && idx !== _cfTimer.step){ _cfTimer.step = idx; try{ playRestTimerTick(); }catch(e){} try{ navigator.vibrate && navigator.vibrate(120); }catch(e){} }
+  let w = 0; tl.forEach(p=>{ if(p.k!=='pour') return; if(t >= p.to) w = p.w1; else if(t >= p.from) w = Math.round(p.w0 + p.ml * (p.s ? (t-p.from)/p.s : 1)); });
+  const set = (id, v)=>{ const e = document.getElementById(id); if(e) e.innerHTML = v; };
+  set('cfClock', coffeeFmtClock(t)); set('cfWater', `${w}`); set('cfTotal', `${water}`);
+  const arc = document.getElementById('cfArc'); if(arc){ const C = 2*Math.PI*96; arc.style.strokeDasharray = C; arc.style.strokeDashoffset = C*(1-(total ? Math.min(t/total,1) : 0)); arc.setAttribute('class', 'arc ' + (cur ? cur.k : 'done')); }
+  const label = (p, i)=> p.k === 'pour' ? `Pour to ${p.w1} ml` : (i === 1 && tl[0] && tl[0].k === 'pour' ? 'Bloom' : 'Rest');
+  set('cfNow', cur
+    ? `<div class="cf-now-big">${label(cur, idx)}</div><div class="cf-now-sm">${cur.k === 'pour' ? `${cur.ml} ml, ${coffeeFmtClock(cur.to - t)} left in this pour` : `next pour at ${coffeeFmtClock(cur.to)}, ${coffeeFmtClock(cur.to - t)} to go`}</div><div class="cf-bar ${cur.k}"><i style="width:${cur.s ? (t-cur.from)/cur.s*100 : 100}%"></i></div>`
+    : (t > 0 ? `<div class="cf-now-big">Done</div><div class="cf-now-sm">Brew time ${coffeeFmtClock(total)}, ${water} ml.</div><button class="btn brass sm" onclick="coffeeTimerFinish()">Finish and rate</button>` : `<div class="cf-now-big">Ready</div><div class="cf-now-sm">Press Start as you begin the first pour.</div>`));
+  const now = document.getElementById('cfNow'); if(now) now.className = 'cf-now ' + (cur ? cur.k : 'done');
+  set('cfNext', tl.map((p,i)=>`<div class="${t >= p.to ? 'past' : ''}"><span>${i+1}. ${label(p,i)}</span><b>${coffeeFmtClock(p.from)}</b></div>`).join(''));
+  set('cfGo', _cfTimer.running ? 'Pause' : (t > 0 && cur ? 'Resume' : 'Start'));
+}
+function coffeeTimerFinish(){
+  const d = coffeeDraft(), tl = coffeePlanTimeline(coffeePours()), last = tl[tl.length-1];
+  if(!last) return;
+  d.brewTime = coffeeFmtClock(last.to);
+  d.hotWaterG = String(last.w1); // 1 ml of water = 1 g
+  coffeeTimerReset(); renderMain();
+  const el = document.getElementById('cfTaste'); if(el && el.scrollIntoView) el.scrollIntoView({ block:'start' });
+  showToast('Brew time and water filled in. Now rate the cup.');
+}
+function renderCoffeeTimer(){
+  const pours = coffeePours(), tl = coffeePlanTimeline(pours), last = tl[tl.length-1] || { to:0, w1:0 };
+  const past = coffeePastPlans();
+  return `<div class="card cf-timer-card" style="padding:16px; margin-bottom:16px;">
+    <div class="section-head"><h2 style="font-size:16px;">Brew timer</h2>
+      ${past.length ? `<select class="cf-past" onchange="if(this.value!=='')coffeeUsePastPlan(this.value)" aria-label="Start from a past brew"><option value="">Start from a past brew\u2026</option>${past.map((x,i)=>{ const b = coffeeBean(x.brew.beanId); return `<option value="${i}">${humanDateNoRelative(x.brew.date)}${b ? ' \u00b7 ' + escapeHtml(b.name) : ''} \u00b7 ${escapeHtml(coffeePlanLabel(x.pours))}</option>`; }).join('')}</select>` : ''}
+    </div>
+    <div class="cf-timer-grid">
+      <div class="cf-plan">
+        ${tl.map((p,i)=>`<div class="cf-step ${p.k}"><span class="cf-k">${i+1}</span>
+          <div class="cf-flds"><select onchange="coffeeSetPour(${i},'k',this.value)" aria-label="Step ${i+1}"><option value="pour" ${p.k==='pour'?'selected':''}>Pour</option><option value="wait" ${p.k==='wait'?'selected':''}>Wait</option></select>
+            ${p.k==='pour' ? `<input type="number" min="1" value="${p.ml}" onchange="coffeeSetPour(${i},'ml',this.value)" aria-label="Step ${i+1} ml"> ml over` : 'for'}
+            <input type="number" min="0" value="${p.s}" onchange="coffeeSetPour(${i},'s',this.value)" aria-label="Step ${i+1} seconds"> s</div>
+          <span class="cf-clock">${coffeeFmtClock(p.from)}\u2013${coffeeFmtClock(p.to)}${p.k==='pour' ? `<br>to ${p.w1} ml` : ''} <button class="icon-btn" onclick="coffeeRemovePour(${i})" aria-label="Remove step ${i+1}">\u2715</button></span></div>`).join('')}
+        <div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn ghost sm" onclick="coffeeAddPour('pour')">+ Pour</button><button class="btn ghost sm" onclick="coffeeAddPour('wait')">+ Wait</button></div>
+        <div class="page-sub" style="font-size:12px;">Total ${last.w1} ml in ${coffeeFmtClock(last.to)}. The plan is saved with this brew, and the next brew starts from it.</div>
+      </div>
+      <div class="cf-run" id="cfTimer">
+        <div class="cf-ring"><svg viewBox="0 0 220 220"><circle class="bg" cx="110" cy="110" r="96"/><circle class="arc" id="cfArc" cx="110" cy="110" r="96"/></svg>
+          <div class="cf-ring-lb"><b id="cfClock">0:00</b><span>water <b id="cfWater">0</b> / <b id="cfTotal">${last.w1}</b> ml</span></div></div>
+        <div class="cf-now" id="cfNow"></div>
+        <div class="cf-next" id="cfNext"></div>
+        <div style="display:flex; gap:6px;"><button class="btn brass" id="cfGo" onclick="coffeeTimerToggle()">Start</button><button class="btn ghost" onclick="coffeeTimerReset(); coffeeTimerPaint();">Reset</button></div>
+      </div>
+    </div>
+  </div>`;
+}
 function coffeeRefreshReadout(){
   const el = document.getElementById('coffeeReadout');
   if(el) el.textContent = coffeeDraftReadout();
@@ -15551,7 +15734,7 @@ function coffeeEditBrew(id){
     brewTime:coffeeFmtTime(b.brewTimeSec), sweetness:b.sweetness, acidity:b.acidity, bitterness:b.bitterness, body:b.body,
     strength:b.strength, aftertaste:(b.detail||{}).aftertaste ?? null, balance:(b.detail||{}).balance ?? null,
     direction:b.direction || '', flavors:(b.flavors||[]).slice(), overall:b.overall, brewAgain:b.brewAgain,
-    notes:(b.detail||{}).notes || '' });
+    notes:(b.detail||{}).notes || '', pours:(b.detail||{}).pours ? JSON.parse(JSON.stringify(b.detail.pours)) : null });
   state.coffeeSection = 'brew';
   renderMain();
   window.scrollTo && window.scrollTo(0, 0);
@@ -15587,6 +15770,7 @@ async function coffeeSaveBrew(){
   if(d.aftertaste != null) detail.aftertaste = d.aftertaste;
   if(d.balance != null) detail.balance = d.balance;
   if(d.notes && d.notes.trim()) detail.notes = d.notes.trim();
+  if(Array.isArray(d.pours) && d.pours.length) detail.pours = JSON.parse(JSON.stringify(d.pours)); // v5.4.0 brew timer plan
   const fields = { beanId:d.beanId, date:d.date, method:'V60', iced:!!d.iced, doseG:dose, hotWaterG:hot,
     iceG:d.iced ? (Number(d.iceG) || 0) : 0, tempC:Number(d.tempC) || null, grind:d.grind === '' ? null : Number(d.grind),
     brewTimeSec, sweetness:d.sweetness, acidity:d.acidity, bitterness:d.bitterness, body:d.body, strength:d.strength,
@@ -15607,7 +15791,7 @@ async function coffeeSaveBrew(){
   state.coffeeLast = brew.id;
   // keep the coffee, bag and recipe for the next cup; clear only the tasting
   const keep = { beanId:d.beanId, bagMode:'current', bagId:bag.id, iced:d.iced, doseG:d.doseG, hotWaterG:d.hotWaterG,
-    iceG:d.iceG, tempC:d.tempC, grind:d.grind, brewTime:d.brewTime };
+    iceG:d.iceG, tempC:d.tempC, grind:d.grind, brewTime:d.brewTime, pours:d.pours };
   state.coffeeDraft = Object.assign(coffeeBlankDraft(), keep);
   showToast(d.editingBrewId ? 'Brew updated' : 'Brew logged');
   renderMain();
@@ -15777,17 +15961,18 @@ function copyCoffeePack(){
 /* ---------------------------------------------------------------------
    Rendering
    --------------------------------------------------------------------- */
+// v5.4.0: tabs Brew / Beans / Journal (the brew history) / Insights (with the AI pack) / Guide
 const COFFEE_NAV = [
   ['brew','☕','Brew'],
-  ['history','≡','History'],
-  ['beans','◉','Coffees & Bags'],
+  ['beans','◉','Beans'],
+  ['history','≡','Journal'],
   ['insights','◈','Insights'],
   ['guide','?','Guide'],
-  ['pack','⇪','AI Pack'],
 ];
 function renderCoffeeView(){
-  const sec = COFFEE_NAV.some(n=>n[0] === state.coffeeSection) ? state.coffeeSection : 'brew';
-  const renderers = { brew:renderCoffeeBrew, history:renderCoffeeHistory, beans:renderCoffeeBeans, insights:renderCoffeeInsights, guide:renderCoffeeGuide, pack:renderCoffeePack };
+  const secIn = state.coffeeSection === 'pack' ? 'insights' : state.coffeeSection;
+  const sec = COFFEE_NAV.some(n=>n[0] === secIn) ? secIn : 'brew';
+  const renderers = { brew:renderCoffeeBrew, history:renderCoffeeHistory, beans:renderCoffeeBeans, insights:()=> renderCoffeeInsights() + renderCoffeePack(), guide:renderCoffeeGuide };
   return `
     <div class="topbar">
       <div>
@@ -15795,15 +15980,10 @@ function renderCoffeeView(){
         <div class="page-sub">${state.coffee.beans.length} coffee${state.coffee.beans.length===1?'':'s'} · ${state.coffee.brews.length} brew${state.coffee.brews.length===1?'':'s'} logged</div>
       </div>
     </div>
-    <div class="settings-layout">
-      <div class="settings-nav">
-        ${COFFEE_NAV.map(([key,icon,label])=>`
-          <button class="settings-nav-item ${sec===key?'active':''}" onclick="coffeeSetSection('${key}')">
-            <span class="settings-nav-icon">${icon}</span>${label}
-          </button>`).join('')}
-      </div>
-      <div class="settings-panel">${renderers[sec]()}</div>
-    </div>`;
+    <div class="v5-train-tabs chip-select coffee-tabs" role="tablist">
+      ${COFFEE_NAV.map(([key,,label])=>`<button class="${sec===key?'active':''}" role="tab" aria-selected="${sec===key}" onclick="coffeeSetSection('${key}')">${label}</button>`).join('')}
+    </div>
+    <div class="coffee-panel">${renderers[sec]()}</div>`;
 }
 function cfPills(items, current, onclickFn){
   return `<div style="display:flex; flex-wrap:wrap; gap:6px;">${items.map(([val,label])=>
@@ -15911,6 +16091,7 @@ function renderCoffeeBrew(){
       </div>`);
   return `
     ${renderCoffeeCalculator()}
+    ${renderCoffeeTimer()}
     ${lastCard}
     <div class="card" style="padding:16px;">
       <div class="section-head"><h2 style="font-size:16px;">${editing ? 'Edit brew' : 'Log a cup'}</h2>
@@ -15935,7 +16116,7 @@ function renderCoffeeBrew(){
       </div>
       <div class="page-sub" id="coffeeReadout" style="font-size:12px; margin:-2px 0 14px;">${escapeHtml(coffeeDraftReadout())}</div>
 
-      <div class="section-head" style="margin-top:6px;"><h2 style="font-size:15px;">How did it taste?</h2></div>
+      <div class="section-head" style="margin-top:6px;" id="cfTaste"><h2 style="font-size:15px;">How did it taste?</h2></div>
       <div class="page-sub" style="font-size:12px; margin-bottom:10px;">Rate how much of each you noticed (1–10). Leave any you are unsure about untouched.</div>
       ${[...COFFEE_TASTE, ...COFFEE_TASTE_DETAIL].map(s=>cfSlider(s, d[s.key])).join('')}
 
@@ -15956,7 +16137,8 @@ function renderCoffeeBrew(){
 }
 function cfBrewCard(b){
   const bean = coffeeBean(b.beanId), m = coffeeBrewMetrics(b), bag = coffeeBag(b.bagId);
-  const taste = COFFEE_TASTE.filter(t=>b[t.key] != null).map(t=>`<span class="page-sub" style="font-size:11.5px; border:1px solid var(--line); border-radius:5px; padding:1px 6px;">${t.label.toLowerCase()} ${b[t.key]}</span>`).join(' ');
+  // v5.4.0 Journal: taste as small bars
+  const taste = COFFEE_TASTE.filter(t=>b[t.key] != null).length ? `<div class="cf-taste">${COFFEE_TASTE.filter(t=>b[t.key] != null).map(t=>cfBar(t.label, b[t.key], 10)).join('')}</div>` : '';
   const dirLabel = (COFFEE_DIRECTIONS.find(x=>x.key === b.direction) || {}).label;
   return `<div class="card" style="padding:12px 14px; margin-bottom:10px;">
     <div style="display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap;">
@@ -15965,7 +16147,8 @@ function cfBrewCard(b){
     </div>
     <div class="page-sub" style="font-size:12px; margin-top:3px;">${b.iced ? 'Iced' : 'Hot'} · ${b.doseG}g coffee · ${b.hotWaterG}g ${b.iced ? 'hot water' : 'water'}${b.iceG ? ` · ${b.iceG}g ice (${m.icePct}%)` : ''} · 1:${m.ratio} (${m.gPerL} g/L) · ${b.tempC != null ? b.tempC + '°C' : '—'} · grind ${b.grind != null ? b.grind : '—'} · ${coffeeFmtTime(b.brewTimeSec) || '—'}</div>
     ${bag ? `<div class="page-sub" style="font-size:12px;">${m.daysOffRoast != null ? `${m.daysOffRoast} days off roast` : 'roast date unknown'}${m.daysSinceOpen != null ? ` · ${m.daysSinceOpen} days since opened` : ''}</div>` : ''}
-    ${(taste || dirLabel) ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">${dirLabel ? `<span style="font-size:11.5px; font-weight:600;">${dirLabel}</span>` : ''}${taste}</div>` : ''}
+    ${dirLabel ? `<div style="font-size:11.5px; font-weight:600; margin-top:6px;">${dirLabel}</div>` : ''}${taste}
+    ${(b.detail||{}).pours && b.detail.pours.length ? `<div class="page-sub" style="font-size:12px; margin-top:4px;">Pours: ${escapeHtml(coffeePlanLabel(b.detail.pours))}</div>` : ''}
     ${b.flavors.length ? `<div style="font-size:12px; margin-top:4px;">Flavours: ${b.flavors.map(f=>escapeHtml(f.split(' > ').pop())).join(', ')}</div>` : ''}
     ${(b.detail || {}).notes ? `<div class="page-sub" style="font-size:12px; margin-top:4px;">${escapeHtml(b.detail.notes)}</div>` : ''}
     <div style="display:flex; gap:6px; margin-top:8px;">
@@ -15989,7 +16172,8 @@ function renderCoffeeHistory(){
 function renderCoffeeBeans(){
   const beans = state.coffee.beans.slice().sort((a,b)=>a.name.localeCompare(b.name));
   return `
-    <div class="filter-bar" style="margin-bottom:12px;"><button class="btn brass sm" onclick="coffeeOpenBeanModal('')">＋ New coffee</button></div>
+    <div class="filter-bar" style="margin-bottom:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;"><button class="btn brass sm" onclick="coffeeOpenBeanModal('')">＋ New coffee</button>
+      <div class="toggle-switch-row" style="margin-left:auto;"><span>Freshness badges</span><div class="toggle-switch ${state.settings.coffeeFreshBadges !== false ? 'on' : ''}" onclick="coffeeToggleFreshBadges()"><div class="knob"></div></div></div></div>
     ${beans.length ? beans.map(b=>{
       const bags = coffeeBagsFor(b.id), brews = coffeeBrewsFor(b.id);
       const avg = coffeeAvg(brews.filter(x=>x.overall != null).map(x=>x.overall));
@@ -16003,9 +16187,10 @@ function renderCoffeeBeans(){
         <div style="margin-top:10px; font-weight:600; font-size:12px;">Bags</div>
         ${bags.length ? bags.map((g,i)=>{
           const rest = g.roastDate && g.openDate ? daysBetween(g.roastDate, g.openDate) : null;
+          const fresh = coffeeFreshness(g);
           const n = state.coffee.brews.filter(x=>x.bagId === g.id).length;
           return `<div style="display:flex; justify-content:space-between; gap:8px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); flex-wrap:wrap;">
-            <span style="font-size:12.5px;">Bag ${i+1} · roasted ${g.roastDate ? humanDateNoRelative(g.roastDate) : '—'} · bought ${g.purchaseDate ? humanDateNoRelative(g.purchaseDate) : '—'} · opened ${g.openDate ? humanDateNoRelative(g.openDate) : 'not yet'}${rest != null ? ` (${rest} days after roast)` : ''} · ${n} brew${n===1?'':'s'}</span>
+            <span style="font-size:12.5px;">${fresh ? `<span class="cf-fresh ${fresh.cls}">${fresh.label}</span> ` : ''}Bag ${i+1} · roasted ${g.roastDate ? humanDateNoRelative(g.roastDate) : '—'} · bought ${g.purchaseDate ? humanDateNoRelative(g.purchaseDate) : '—'} · opened ${g.openDate ? humanDateNoRelative(g.openDate) : 'not yet'}${rest != null ? ` (${rest} days after roast)` : ''} · ${n} brew${n===1?'':'s'}</span>
             <button class="btn ghost sm" onclick="coffeeOpenBagModal('${b.id}','${g.id}')">Edit</button></div>`;
         }).join('') : `<div class="page-sub" style="font-size:12px; padding:4px 0;">No bags yet — one is created with your first brew.</div>`}
         <div style="display:flex; gap:6px; margin-top:10px;">
@@ -16117,13 +16302,10 @@ function renderCoffeePack(){
 }
 
 function renderRecipesView(){
-  if(state.recipesSelectedId){
-    const recipe = state.recipes.items.find(r=>r.id===state.recipesSelectedId);
-    if(recipe) return renderRecipeDetail(recipe);
-    state.recipesSelectedId = null; // dangling — fall through to the grid
-  }
+  if(state.recipesSelectedId && !state.recipes.items.some(r=>r.id===state.recipesSelectedId)) state.recipesSelectedId = null; // dangling
   const items = [...state.recipes.items].sort((a,b)=>a.name.localeCompare(b.name));
   const filter = state.recipesMealTypeFilter || 'all';
+  const open = state.recipesSelectedId ? state.recipes.items.find(r=>r.id===state.recipesSelectedId) : null;
   const filtered = filter==='all' ? items : items.filter(r=>r.mealType===filter);
   return `
     <div class="topbar">
@@ -16136,22 +16318,25 @@ function renderRecipesView(){
         <button class="btn brass sm" onclick="openRecipeEditModal()">+ Add Recipe</button>
       </span>
     </div>
-    <div class="filter-bar">
+    <div class="filter-bar rc-filter">
       <div class="chip-select">
         <button class="${filter==='all'?'active':''}" onclick="setRecipesMealTypeFilter('all')">All</button>
         ${RECIPE_MEAL_TYPES.map(mt=>`<button class="${filter===mt?'active':''}" onclick="setRecipesMealTypeFilter('${mt}')" style="text-transform:capitalize;">${mt}</button>`).join('')}
       </div>
     </div>
-    <div class="recipe-grid">
+    <div class="${open ? 'rc-split' : ''}">
+    <div class="recipe-grid ${open ? 'rc-list' : ''}">
       ${filtered.length ? filtered.map(r=>`
-        <div class="recipe-card" onclick="openRecipeDetail('${r.id}')">
-          <div class="recipe-card-img" ${r.imageUrl?`style="background-image:url('${escapeHtml(r.imageUrl)}');"`:''}>${!r.imageUrl?'❖':''}</div>
+        <div class="recipe-card ${open && open.id===r.id ? 'active' : ''}" onclick="openRecipeDetail('${r.id}')">
+          <div class="recipe-card-img rc-meal-${escapeHtml(r.mealType||'none')}" ${r.imageUrl?`style="background-image:url('${escapeHtml(r.imageUrl)}');"`:''}>${!r.imageUrl?escapeHtml((r.name||'?').split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()):''}</div>
           <div class="recipe-card-body">
             <b>${escapeHtml(r.name)}</b>
             ${r.mealType ? `<span class="page-sub" style="text-transform:capitalize;">${escapeHtml(r.mealType)}</span>` : ''}
           </div>
         </div>
       `).join('') : `<div class="page-sub" style="padding:20px 4px;">No recipes yet — add one with "+ Add Recipe".</div>`}
+    </div>
+    ${open ? `<div class="rc-detail">${renderRecipeDetail(open)}</div>` : ''}
     </div>
   `;
 }
@@ -16162,7 +16347,7 @@ function renderRecipeDetail(recipe){
   const hasMacros = m.calories!=null||m.protein!=null||m.carbs!=null||m.fat!=null||m.fiber!=null;
   return `
     <div class="topbar">
-      <div><button class="btn ghost sm" onclick="closeRecipeDetail()">← Back to Recipes</button></div>
+      <div><button class="btn ghost sm" onclick="closeRecipeDetail()">← Back to Recipes</button></div><!-- v5.4.0: phone only; the computer shows both panes -->
       <span style="display:flex; gap:8px;">
         <button class="icon-btn" title="Edit" onclick="openRecipeEditModal('${recipe.id}')">✎</button>
         <button class="icon-btn" title="Delete" onclick="deleteRecipe('${recipe.id}')">✕</button>
@@ -16184,25 +16369,72 @@ function renderRecipeDetail(recipe){
         <div class="page-sub" style="margin-bottom:14px;">Per serving</div>
       ` : ''}
 
-      <div class="field" style="max-width:220px;">
-        <label>Servings to make</label>
-        <input type="number" min="1" step="1" value="${desired}" oninput="setRecipeDesiredServings(this.value)" style="padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:var(--paper); color:var(--ink);">
+      <div class="field" style="max-width:260px;">
+        <label for="rcServings">Servings to make</label>
+        <div class="rc-stepper">
+          <button type="button" class="btn ghost sm" aria-label="One fewer" onclick="stepRecipeServings(-1)">\u2212</button>
+          <input id="rcServings" type="number" min="1" step="1" value="${desired}" oninput="setRecipeDesiredServings(this.value)">
+          <button type="button" class="btn ghost sm" aria-label="One more" onclick="stepRecipeServings(1)">+</button>
+        </div>
       </div>
       <div class="page-sub" style="margin:6px 0 14px;">Recipe makes ${recipe.baseServings} serving${recipe.baseServings===1?'':'s'} at base amounts — ingredient amounts below scale automatically.</div>
 
       <h3 style="margin-bottom:8px;">Ingredients</h3>
       <div class="card" style="padding:4px 16px; margin-bottom:16px;">
         ${recipe.ingredients.length ? recipe.ingredients.map(ing=>`
-          <div class="metric-manage-row">
+          <label class="metric-manage-row rc-ing">
+            <input type="checkbox" aria-label="Got ${escapeHtml(ing.name)}"><!-- v5.4.0: ticks last while you cook, not saved -->
             <span class="metric-manage-name">${escapeHtml(ing.name)}</span>
             <span id="ingAmt_${ing.id}">${Math.round(ing.grams*scale*10)/10}g</span>
-          </div>
+          </label>
         `).join('') : `<div class="page-sub" style="padding:10px 0;">No ingredients listed.</div>`}
       </div>
 
-      ${recipe.steps ? `<h3 style="margin-bottom:8px;">Steps</h3><div class="page-sub" style="white-space:pre-wrap; line-height:1.6;">${escapeHtml(recipe.steps)}</div>` : ''}
+      ${recipeStepList(recipe).length ? `<h3 style="margin-bottom:8px;">Steps</h3><ol class="rc-steps">${recipeStepList(recipe).map(t=>`<li>${escapeHtml(t)}</li>`).join('')}</ol>` : ''}
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <button class="btn secondary sm" onclick="copyRecipeInstructions('${recipe.id}')">Copy instructions</button>
+        <button class="btn secondary sm" onclick="addRecipeToGroceries('${recipe.id}')">Add ingredients to Groceries</button>
+      </div>
     </div>
   `;
+}
+/* v5.4.0: steps one per line, any typed "1." / "2)" numbering dropped (the list numbers them) */
+function recipeStepList(recipe){
+  return String(recipe.steps||'').split(/\n+/).map(x=>x.trim().replace(/^(step\s*)?\d+[.)\-:]\s*/i,'')).filter(Boolean);
+}
+function recipeScaledIngredients(recipe){
+  const desired = state.recipeDesiredServings || recipe.baseServings || 1;
+  const scale = recipe.baseServings>0 ? desired/recipe.baseServings : 1;
+  return { desired, items: recipe.ingredients.map(i=>({ name:i.name, grams: Math.round(i.grams*scale*10)/10 })) };
+}
+function stepRecipeServings(delta){
+  const recipe = state.recipes.items.find(r=>r.id===state.recipesSelectedId); if(!recipe) return;
+  const n = Math.max(1, (state.recipeDesiredServings || recipe.baseServings || 1) + delta);
+  setRecipeDesiredServings(n);
+  const el = document.getElementById('rcServings'); if(el) el.value = n;
+}
+async function copyRecipeInstructions(id){
+  const r = state.recipes.items.find(x=>x.id===id); if(!r) return;
+  const sc = recipeScaledIngredients(r);
+  const text = [r.name, `Serves ${sc.desired}`, '', 'Ingredients:', ...sc.items.map(i=>`- ${i.name}: ${i.grams} g`), '', 'Steps:', ...recipeStepList(r).map((t,i)=>`${i+1}. ${t}`)].join('\n');
+  try{ await navigator.clipboard.writeText(text); showToast('Instructions copied'); }
+  catch(e){ showToast('Copy failed on this device'); }
+}
+/* v5.4.0: always the "Groceries" list, created if missing; an item already open on it is not added twice */
+async function addRecipeToGroceries(id){
+  const r = state.recipes.items.find(x=>x.id===id); if(!r) return;
+  let list = state.lists.find(l=>(l.title||'').trim().toLowerCase()==='groceries');
+  if(!list){ list = { id:newId('list'), title:'Groceries', folder:null, items:[] }; state.lists.push(list); }
+  const open = new Set(list.items.filter(i=>!i.done).map(i=>i.text.trim().toLowerCase()));
+  let added = 0;
+  recipeScaledIngredients(r).items.forEach(i=>{
+    const text = `${i.name} \u2014 ${i.grams} g`;
+    if(open.has(text.toLowerCase())) return;
+    list.items.push({ id:newId('item'), text, done:false }); added++;
+  });
+  diagLogEvent('activity', `Added ${added} ingredient(s) of "${r.name}" to Groceries`);
+  await saveLists();
+  showToast(added ? `${added} added to Groceries` : 'Already on Groceries');
 }
 function setRecipeDesiredServings(v){
   const n = Number(v);
