@@ -492,3 +492,12 @@ Facts (code): Recipes already has the meal filter, Import, + Add recipe, a card 
 My reading of "as shown": Recipes = two panes on the computer (cards left, open recipe right; phone keeps one at a time), a − / + servings stepper (typing still works), a tick list of ingredients while cooking, steps numbered one per line, Copy instructions, Add ingredients to a list; macros kept. Coffee = tabs Brew / Beans (Coffees & Bags) / Journal (History, with taste bars) / Insights (AI Pack inside) + Guide kept as a fifth tab; bag cards with days since roast and a badge.
 Questions: Q113 ingredient ticks: for this cooking session only, cleared when you leave the recipe (A, rec.) or remembered on the device (B). Q114 "Add ingredients to Groceries": pick which list each time, a list named Groceries chosen first if you have one (A, rec.) or always a "Groceries" list, created if missing (B). Q115 bean badges by days since roast: Resting under 7, Best now 7 to 21, Use soon after 21 (A, rec.) or other numbers. Q116 amount left: leave it out, no SQL (A, rec.) or add a bag size in grams and count the coffee used by brews (B, SQL: one column `bag_size_g` on `coffee_bags`). Q117 brew timer: a timer that counts up with the bloom (2× coffee) and total water shown, Finish fills Brew time and opens the rating (A, rec.); or a full pour-by-pour schedule (B, needs your recipe).
 
+## Batch 2026-11-30 (13): after v5.3.0
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 104 | Loading screen: show the version number under "CalendarOS". | change | question asked (Q118) |
+
+Facts: the loading screen already shows the version, but small and grey in the top-right corner (`#splashVersion`, `.v5s-ver`). Fix: show it centred under the name instead. Also: the 5.3.0 merge (b1eba3b, PR #112) had no Pages deploy run 25 minutes later, so the live site still shows 5.2.0; the earlier merge done the same way deployed within a minute.
+Question: Q118 ship this one change now as 5.3.1, which also starts a fresh deploy and puts 5.3.0 live (A, rec.), or keep it for 5.4.0 (B).
+
