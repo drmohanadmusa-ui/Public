@@ -454,7 +454,7 @@ Answers 2026-11-30: recommendations agreed, except Q99: one-time = Move (opens t
 | 100 | A large white box at the top of an open list (screenshot, desktop). | bug | shipped in v5.3.0 |
 | 101 | All Tasks page: remove the quick add box, it isn't needed (screenshot). | change | shipped in v5.3.0 |
 | 102 | Side bar icons: more in line with the new design and clearer about what each page is. Suggest three samples. | change | shipped in v5.3.0 (A) |
-| 103 | Recipes and Coffee: the first concept had updated ideas but the shipped pages are still the old ones. Show the concepts again to confirm before shipping. | change | agreed: A, build as v5.4.0 next |
+| 103 | Recipes and Coffee: the first concept had updated ideas but the shipped pages are still the old ones. Show the concepts again to confirm before shipping. | change | shipped in v5.4.0 |
 | 94 | There is no tick animation when I mark a task done. | bug | shipped in v5.3.0 |
 | 95 | The search box shouldn't have a darker box inside it (screenshot). | bug | shipped in v5.3.0 |
 
@@ -496,7 +496,7 @@ Questions: Q113 ingredient ticks: for this cooking session only, cleared when yo
 
 | # | Comment (lightly tidied) | Type | Status |
 |---|---|---|---|
-| 104 | Loading screen: show the version number under "CalendarOS". | change | agreed: in 5.4.0 (Q118 B) |
+| 104 | Loading screen: show the version number under "CalendarOS". | change | shipped in v5.4.0 |
 
 Facts: the loading screen already shows the version, but small and grey in the top-right corner (`#splashVersion`, `.v5s-ver`). Fix: show it centred under the name instead. Also: the 5.3.0 merge (b1eba3b, PR #112) had no Pages deploy run 25 minutes later, so the live site still shows 5.2.0; the earlier merge done the same way deployed within a minute.
 Question: Q118 ship this one change now as 5.3.1, which also starts a fresh deploy and puts 5.3.0 live (A, rec.), or keep it for 5.4.0 (B).
@@ -507,3 +507,7 @@ Brew timer mockup (private): https://claude.ai/artifact/DQaSXhMBvr4iEXzfECxDSa. 
 Questions: Q119 is that his method; Q120 where the plan lives: saved with each brew (in the brew's existing `detail` field), so the next brew starts from the last plan on every device, no SQL (A, rec.) or one plan per brew method in Settings (B, SQL); Q121 water unit ml (A, rec.; 1 ml = 1 g, the log's water in g keeps working) or grams (B).
 
 Answer 2026-11-30 (10): Q119 yes, it is his method, "but it will not be fixed, I will have different brewing times and ml amounts". So: every step stays editable on every brew, and each brew saves the exact plan it used (in its `detail` field, no SQL). Question Q122: start each brew from the last brew's plan, with a "Start from a past brew" picker listing your recent different plans (A, rec., no SQL), or start from an empty plan each time (B). Q121 (ml or g) still open.
+Answers 2026-11-30 (11): Q122 A (start from the last brew's plan, plus a "Start from a past brew" picker), Q121 A (ml). 5.4.0 scope complete (item 103 + 104); waiting for "ship".
+Deploy note 2026-11-30: GitHub never started the Pages run for the v5.3.0 merge (b1eba3b; same committer as the previous merge, no GitHub incident listed). The tracker PR #113 (7148519) started a fresh run, which completed in about a minute; live = 5.3.0. If a merge ever shows no 'pages build and deployment' run within a few minutes, a real follow-up commit to main (for example the tracker) restarts it.
+"Please ship" 2026-11-30: **v5.4.0 built** (items 103, 104). No SQL. Coffee: tabs Brew / Beans / Journal / Insights (+ AI pack) / Guide (`COFFEE_NAV`; an old 'pack' section opens Insights); brew timer (`renderCoffeeTimer`, `coffeePours`, `coffeePlanTimeline`, `coffeeTimerToggle/Paint/Finish`): steps Pour (ml over s) / Wait (s), default = his dictated method, every step editable, plan saved in `brew.detail.pours` (existing synced jsonb), a new brew starts from the last plan, "Start from a past brew" lists up to 8 different recent plans, beeps via the rest-timer tones (unlocked in the Start tap), buzz where supported, Finish fills brew time and hot water (ml = g) and scrolls to the rating; Journal shows taste bars and the pours; Beans: per-bag freshness badge (`coffeeFreshness`: < 7 Resting, 7-21 Best now, > 21 Use soon) with a device switch (`settings.coffeeFreshBadges`, no column). Recipes: two panes on the computer (list + open recipe; phone keeps one at a time with Back), coloured cards with initials when there is no photo, − / + servings stepper, ingredient ticks (not saved), numbered steps (typed numbering dropped), Copy instructions, Add ingredients to Groceries (finds a list titled Groceries, any case, else creates it; skips an item already open there); meal buttons wrap on the phone (was running off the edge since 5.0.0). Loading screen: version under the name.
+Tests: test_v5400.js 34/34; full suite 1596 passed, 28 failed, 0 new; desktop + phone screenshots and the loading screen checked (found and fixed: the timer showed the first step before Start; the meal buttons overflow). Not tried on a real phone (beep on iPhone in particular).
