@@ -80,7 +80,7 @@ function setup(){
     win.duplicateTaskFromModal();
     let ov = win.document.getElementById('modalOverlay').innerHTML;
     check('dup: new-task form', ov.includes('New One-Time Task') && ov.includes('Create Task') && !ov.includes('duplicateTaskFromModal'));
-    check('dup: values copied', ov.includes('Pay bill (copy)') && ov.includes('value="2026-11-05"') && />n1</.test(ov) && /<option value="Home" selected(="")?>/.test(ov) && /<option value="High" selected(="")?>/.test(ov));
+    check('dup: values copied', ov.includes('Pay bill (copy)') && ov.includes('value="2026-11-05"') && />n1</.test(ov) && /<option value="Home" selected(="")?>/.test(ov)); // v5.5.0: no Priority field; the stored priority is checked on save below
     await win.saveTaskModal();
     check('dup saved as new task', t.state.tasks.oneTime.length===2 && t.state.tasks.oneTime.some(x=>x.name==='Pay bill (copy)' && x.id!=='o1' && x.due==='2026-11-05' && x.priority==='High'));
     check('original untouched', t.state.tasks.oneTime.find(x=>x.id==='o1').name==='Pay bill');
