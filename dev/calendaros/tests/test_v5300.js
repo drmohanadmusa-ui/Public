@@ -71,13 +71,13 @@ const js = fs.readFileSync(__dirname + '/app.js', 'utf8');
     const order = () => [...win.document.querySelectorAll('.ticket.tline .ticket-title')].map(e => e.textContent);
     check('tick: start order', order()[0] === 'Send the report', JSON.stringify(order()));
     await win.toggleComplete('oneTime', 'o1', today);
-    check('tick: the ticked task stays where it was, with the pop', order()[0] === 'Send the report' && !!win.document.querySelector('.ticket.tline.just-done .tick-btn.pop'));
-    await sleep(800);
+    check('tick: the ticked task stays where it was, with the pop', order()[0] === 'Send the report' && !!win.document.querySelector('.ticket.tline.done .tick-btn.pop')); // v5.5.0: only the check mark pops
+    await sleep(1600); // v5.5.0: moves down after 1.5 s
     check('tick: then it moves down', order()[order().length - 1] === 'Send the report', JSON.stringify(order()));
     t.state.settings.hideCompleted = true; win.render();
     await win.toggleComplete('oneTime', 'o2', today);
     check('tick + Hide completed: still visible for the pop', order().includes('Call the bank'));
-    await sleep(1100);
+    await sleep(1600); // v5.5.0: 1.5 s, no fade
     check('tick + Hide completed: then hidden', !order().includes('Call the bank'));
   }
   // ---- search field, lists, All Tasks

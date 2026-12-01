@@ -2123,6 +2123,16 @@ body.v5 .v5-today .topbar .search-box{ margin-left:auto; }
 .v5-dash{ display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:16px; align-items:start; }
 @media (max-width: 1100px){ .v5-dash{ grid-template-columns:1fr; } }
 .v5-dash-main, .v5-dash-side{ display:grid; gap:16px; min-width:0; align-content:start; }
+/* v5.5.0: Edit boxes */
+.v5-box{ min-width:0; display:grid; }
+.v5-editing .v5-dash-main, .v5-editing .v5-dash-side{ min-height:80px; border-radius:16px; outline:1px dashed color-mix(in srgb, var(--ink) 18%, transparent); outline-offset:6px; }
+.v5-box.editing{ cursor:grab; border-radius:16px; outline:2px dashed var(--pb); outline-offset:3px; }
+.v5-box.editing > .card{ pointer-events:none; opacity:.85; }
+.v5-box-bar{ display:flex; align-items:center; gap:8px; padding:0 4px 6px; font-size:12.5px; font-weight:600; }
+.v5-box-grip{ color:var(--ink-faint); font-size:15px; }
+.v5-box-name{ flex:1; }
+.v5-box-arrow{ display:none; min-width:36px; min-height:32px; }
+@media (max-width: 1100px){ .v5-box-arrow{ display:inline-flex; justify-content:center; } }
 .v5-hero{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px 18px; align-items:center; padding:18px 20px; animation:v5Rise .5s cubic-bezier(.2,.8,.2,1) both; }
 .v5-hero h2{ font-family:var(--font-serif); font-weight:400; font-size:34px; margin:2px 0 4px; line-height:1.05; }
 .v5-hero p{ margin:0; color:var(--ink-soft); }
@@ -2276,17 +2286,15 @@ body.v5:not(.mw-focus) .ticket.tline.just-done{ animation:v5LineDone .45s cubic-
 @keyframes v5LineDone{ 0%{ transform:scale(.985); background:color-mix(in srgb, var(--pb) 18%, var(--paper-raised)); } 100%{ transform:none; } }
 /* v5.2.0: Move / Edit slide up inside the line on hover (computer only; the phone taps for details) */
 }
-/* v5.3.0: hover row under the name (computer only; the phone taps for details), no fade behind it */
+/* v5.5.0: the row under the name opens on a click of the task (phone and computer), never on hover */
 .tl-acts{ display:none; }
-@media (hover:hover){
-  body.v5:not(.mw-focus) .ticket.tline{ flex-wrap:wrap; row-gap:0; }
-  body.v5:not(.mw-focus) .tl-acts{ order:9; flex-basis:100%; display:flex; gap:6px; padding-left:36px; max-height:0; opacity:0; transform:translateY(8px); overflow:hidden; pointer-events:none;
-    transition:max-height .25s, opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1), margin .25s; }
-  body.v5:not(.mw-focus) .ticket.tline:hover .tl-acts, body.v5:not(.mw-focus) .ticket.tline:focus-within .tl-acts{ max-height:40px; opacity:1; transform:none; margin-top:6px; pointer-events:auto; }
-  body.v5:not(.mw-focus) .tl-acts .btn{ background:color-mix(in srgb, var(--ink) 7%, transparent); border:0; color:var(--ink); }
-  body.v5:not(.mw-focus) .tl-acts .btn:hover{ background:var(--accent-soft); }
-  body.v5:not(.mw-focus) .tl-acts .tl-miss{ color:var(--flag); }
-}
+body.v5:not(.mw-focus) .ticket.tline{ flex-wrap:wrap; row-gap:0; }
+body.v5:not(.mw-focus) .tl-acts{ order:9; flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; padding-left:36px; max-height:0; opacity:0; transform:translateY(8px); overflow:hidden; pointer-events:none;
+  transition:max-height .25s, opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1), margin .25s; }
+body.v5:not(.mw-focus) .ticket.tline.tl-open .tl-acts, body.v5:not(.mw-focus) .tl-acts:focus-within{ max-height:80px; opacity:1; transform:none; margin-top:6px; pointer-events:auto; }
+body.v5:not(.mw-focus) .tl-acts .btn{ background:color-mix(in srgb, var(--ink) 7%, transparent); border:0; color:var(--ink); }
+body.v5:not(.mw-focus) .tl-acts .btn:hover{ background:var(--accent-soft); }
+body.v5:not(.mw-focus) .tl-acts .tl-miss{ color:var(--flag); }
 .tl-rep{ color:var(--pb); font-size:13px; flex-shrink:0; }
 body.v5:not(.mw-focus) .ticket.tline.tl-leaving{ opacity:0; transform:translateY(6px); transition:opacity .25s, transform .25s; }
 /* v5.3.0: the search field has no box of its own inside the rounded search box */
@@ -2852,7 +2860,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.4.0';
+const APP_VERSION = '5.5.0';
 // v5.3.0: logo 4 (ticked page) and the drawn side-rail icons (one line style)
 const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg>';
 const NAV_ICONS = {"dashboard": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.5M16 3v3.5\"/><path d=\"M8.5 14l2.3 2.3 4.7-4.8\"/></svg>", "overdue": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/></svg>", "tasks": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M8 3v3.5M16 3v3.5\"/></svg>", "week": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M9.2 10v10.5M14.8 10v10.5\"/></svg>", "lists": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M4.8 7l.9.9 1.7-1.8\"/><rect x=\"3.5\" y=\"14.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M12 7h8.5M12 17h8.5\"/></svg>", "health": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z\"/><path d=\"M7 12.5h2.5l1.3-2.5 2.2 4.5 1.3-2h2.7\"/></svg>", "training": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 12h9\"/><rect x=\"4.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><rect x=\"16.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><path d=\"M2.5 10v4M21.5 10v4\"/></svg>", "recipes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 11.5h15v3.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z\"/><path d=\"M2.5 11.5h19\"/><path d=\"M9 8.5c0-1.2 1-1.6 1-2.8M13.5 8.5c0-1.2 1-1.6 1-2.8\"/></svg>", "coffee": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z\"/><path d=\"M16 11.5h1.3a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M8.5 7c0-1 .8-1.3.8-2.3M12 7c0-1 .8-1.3.8-2.3\"/><path d=\"M4 21h13\"/></svg>", "progress": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2.2\"/><circle cx=\"9\" cy=\"17\" r=\"2.2\"/></svg>"};
@@ -2952,6 +2960,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.5.0', changes: [
+    'No SQL migration needed \u2014 front-end only. The Today box order is kept on each device; the compound failure-test switch travels inside the existing Training Goals data.',
+    'CHANGED \u2014 Priority is gone from the screen: no Priority field in the edit window or the details panel, no coloured dot or priority order in Up next, no priority choice in batch edit. Tasks keep their stored priority.',
+    'CHANGED \u2014 Ticking a task: only the check mark pops. Nothing else on the page is re-drawn, and 1.5 seconds after your last tick the list re-draws once, with no animation, so done tasks move down.',
+    'CHANGED \u2014 Task buttons show only when you click a task, never on hover: a row of Move, Missed (repeating tasks), Edit and Details opens under the name, and another click closes it. The tick stays one tap, so you can tick several tasks quickly. Details opens the side panel with the history strip.',
+    'NEW \u2014 Edit boxes on Today: tap the button, then drag the boxes on the computer (into either column) or use the up/down arrows on the phone. Tap Done and the boxes stay fixed. Each device keeps its own order.',
+    'NEW \u2014 The Review Pack now asks the AI to review your session length (typical, longest and shortest, the trend) and suggest ways to keep sessions to a sensible length.',
+    'NEW \u2014 Training: a "Failure tests on compound exercises too" switch (off by default), next to the rest-timer chime switch. With it on, compound exercises such as Leg Press can get the failure test as well; the same cooldown and one-per-day rules apply. The app has no machine / free-weight field, so this covers every compound exercise.',
+  ]},
   { v:'5.4.0', changes: [
     'No SQL migration needed \u2014 front-end only. Brew plans travel inside each brew\u2019s existing details.',
     'NEW \u2014 Coffee brew timer with your own pour plan: steps of Pour (ml over seconds) or Wait (seconds), with each step\u2019s clock time and running total. The timer shows the time, water so far, the current step and what comes next, and beeps at each step. Finish fills in the brew time and water, then you rate the cup.',
@@ -7619,14 +7636,13 @@ function getDashboardTasks(){
     if(matchesFilters(r.task, r.dueOn)) deduped.push(r);
   });
 
-  // sort: overdue first, then normal tasks by due date/priority, completed-today last
-  const prOrder = {High:0, Medium:1, Low:2};
+  // sort: overdue first, then normal tasks by due date, completed-today last (v5.5.0: priority no longer used)
   deduped.sort((a,b)=>{
     const aDone = !!a.completedToday && a.task.id !== _justCompletedId, bDone = !!b.completedToday && b.task.id !== _justCompletedId; // v5.3.0: just-ticked keeps its place for its pop
     if(aDone !== bDone) return aDone ? 1 : -1;
     if(a.overdue !== b.overdue) return a.overdue ? -1 : 1;
     if(a.dueOn !== b.dueOn) return a.dueOn < b.dueOn ? -1 : 1;
-    return (prOrder[a.task.priority]??1) - (prOrder[b.task.priority]??1);
+    return 0;
   });
   return deduped;
 }
@@ -8106,9 +8122,7 @@ function renderDashboard(){
   // v5.0.0: Today. One ring (done of due today), one overdue line, the three switches in a
   // View menu, tasks as before (same tickets and actions), and four cards on the right.
   const pct = totalToday ? Math.round(doneToday / totalToday * 100) : 0;
-  const PRI = { High:0, Medium:1, Low:2 };
-  const openToday = getDashboardTasksFor('Today', todayStr()).filter(r=> !isRowResolved(r) && !r.overdue && (dashSilo==='All' || r.task.silo===dashSilo))
-    .sort((a,b)=> (PRI[a.task.priority] ?? 3) - (PRI[b.task.priority] ?? 3));
+  const openToday = getDashboardTasksFor('Today', todayStr()).filter(r=> !isRowResolved(r) && !r.overdue && (dashSilo==='All' || r.task.silo===dashSilo)); // v5.5.0: no priority sort
   const nextUp = openToday[0];
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -8127,9 +8141,10 @@ function renderDashboard(){
         <input type="text" placeholder="Search tasks…" value="${escapeHtml(state.searchQuery)}" oninput="onSearch(this.value)">
       </div>
       <button class="btn ghost sm" onclick="setView('tasks')" title="Every one-time and repeating task">Manage tasks</button>
+      <button class="btn ${state.todayEditBoxes ? 'brass' : 'ghost'} sm" onclick="toggleTodayEditBoxes()" title="Move the boxes on this page">${state.todayEditBoxes ? 'Done' : 'Edit boxes'}</button>
     </div>
-    <div class="v5-dash">
-      <div class="v5-dash-main">
+    ${renderTodayBoxes({
+      hero: `
         <div class="card v5-hero">
           <div class="v5-hero-text">
             <div class="v5-eyebrow">Your day</div>
@@ -8142,8 +8157,8 @@ function renderDashboard(){
             <div class="v5-ring-lbl"><b>${doneToday}</b><span>of ${totalToday}</span></div>
           </div>
           ${overdueN ? `<div class="v5-overdue"><span><b>${overdueN} overdue</b> from earlier days</span><button class="btn ghost sm" onclick="toggleDashboardOverdue()">${onlyOverdue ? 'Show all tasks' : 'Review'}</button></div>` : ''}
-        </div>
-
+        </div>`,
+      tasks: `
         <div class="card v5-tasks">
           <div class="filter-bar">
             <div class="chip-select">
@@ -8172,18 +8187,66 @@ function renderDashboard(){
             </div>
             ${state.groupByLocation ? renderGroupedTickets(rows, allRows) : renderTicketList(rows)}
           </div>
-        </div>
-      </div>
-      <div class="v5-dash-side">
-        ${renderTodayUpNext(openToday)}
-        ${renderTodayPinned()}
-        ${renderTodayWeek()}
-        ${renderTodayComing()}
-      </div>
-    </div>
+        </div>`,
+      upnext: renderTodayUpNext(openToday),
+      pinned: renderTodayPinned(),
+      week: renderTodayWeek(),
+      coming: renderTodayComing(),
+    })}
     <div class="dash-fab" title="New task" onclick="openNewTaskChooser()">+</div>
     </div>
   `;
+}
+/* v5.5.0: the Today boxes. Order kept per device in state.settings.todayBoxes = {main:[ids], side:[ids]}
+   (not in any synced column). Fixed unless "Edit boxes" is on: then drag (computer) or the arrows (phone, one column). */
+const TODAY_BOXES = { hero:'Your day', tasks:'Tasks', upnext:'Up next today', pinned:'Pinned list', week:'This week on time', coming:'Coming up' };
+const TODAY_BOXES_DEFAULT = { main:['hero','tasks'], side:['upnext','pinned','week','coming'] };
+function todayBoxLayout(){
+  const saved = state.settings.todayBoxes || {};
+  const known = Object.keys(TODAY_BOXES), seen = new Set();
+  const clean = arr => (Array.isArray(arr) ? arr : []).filter(id=> known.includes(id) && !seen.has(id) && seen.add(id));
+  const main = clean(saved.main), side = clean(saved.side);
+  if(!main.length && !side.length) return { main:[...TODAY_BOXES_DEFAULT.main], side:[...TODAY_BOXES_DEFAULT.side] };
+  known.forEach(id=>{ if(!seen.has(id)) (TODAY_BOXES_DEFAULT.main.includes(id) ? main : side).push(id); }); // a box added later lands in its usual column
+  return { main, side };
+}
+function renderTodayBoxes(html){
+  const L = todayBoxLayout(), edit = !!state.todayEditBoxes;
+  const flat = L.main.concat(L.side);
+  const box = id => {
+    const i = flat.indexOf(id);
+    const bar = edit ? `<div class="v5-box-bar"><span class="v5-box-grip" aria-hidden="true">\u283f</span><span class="v5-box-name">${TODAY_BOXES[id]}</span>
+      <button class="btn ghost sm v5-box-arrow" ${i===0?'disabled':''} onclick="moveTodayBox('${id}',-1)" aria-label="Move ${TODAY_BOXES[id]} up">\u2191</button>
+      <button class="btn ghost sm v5-box-arrow" ${i===flat.length-1?'disabled':''} onclick="moveTodayBox('${id}',1)" aria-label="Move ${TODAY_BOXES[id]} down">\u2193</button></div>` : '';
+    return `<div class="v5-box${edit?' editing':''}" data-box="${id}"${edit ? ` draggable="true" ondragstart="todayBoxDragStart(event,'${id}')" ondragend="todayBoxDragEnd()" ondragover="event.preventDefault()" ondrop="todayBoxDrop(event,'${id}')"` : ''}>${bar}${html[id]||''}</div>`;
+  };
+  const col = (name, ids) => `<div class="v5-dash-${name}"${edit ? ` ondragover="event.preventDefault()" ondrop="todayBoxDrop(event,null,'${name}')"` : ''}>${ids.map(box).join('')}</div>`;
+  return `<div class="v5-dash${edit?' v5-editing':''}">${col('main', L.main)}${col('side', L.side)}</div>`;
+}
+async function saveTodayBoxes(L){ state.settings.todayBoxes = L; await saveSettings(); renderMain(); }
+function toggleTodayEditBoxes(){ state.todayEditBoxes = !state.todayEditBoxes; renderMain(); }
+/* Phone arrows: the columns stack, so move through main+side as one list; the main column keeps its size. */
+function moveTodayBox(id, dir){
+  const L = todayBoxLayout(), flat = L.main.concat(L.side), i = flat.indexOf(id), j = i + dir;
+  if(i < 0 || j < 0 || j >= flat.length) return;
+  [flat[i], flat[j]] = [flat[j], flat[i]];
+  return saveTodayBoxes({ main: flat.slice(0, L.main.length), side: flat.slice(L.main.length) });
+}
+let _todayDragId = null;
+function todayBoxDragStart(e, id){ _todayDragId = id; try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); }catch(_){} }
+function todayBoxDragEnd(){ _todayDragId = null; }
+/* Computer drag: dropped on a box = goes before it, in that box's column; dropped on a column's empty space = goes last there. */
+function todayBoxDrop(e, targetId, colName){
+  if(e){ e.preventDefault(); e.stopPropagation(); }
+  const id = _todayDragId; _todayDragId = null;
+  if(!id || id === targetId) return;
+  const L = todayBoxLayout();
+  L.main = L.main.filter(x=>x!==id); L.side = L.side.filter(x=>x!==id);
+  if(targetId){
+    const c = L.main.includes(targetId) ? L.main : L.side;
+    c.splice(c.indexOf(targetId), 0, id);
+  } else (colName === 'main' ? L.main : L.side).push(id);
+  return saveTodayBoxes(L);
 }
 function toggleDashboardOverdue(){ state.dashboardOnlyOverdue = !state.dashboardOnlyOverdue; renderMain(); }
 /* v5.0.0: the Today rows for any filter and date, without touching the page's own filter. */
@@ -8195,7 +8258,7 @@ function getDashboardTasksFor(filter, date){
 function renderTodayUpNext(open){
   const list = open.slice(0, 5);
   return `<div class="card v5-side-card"><div class="v5-eyebrow">Up next today</div>
-    ${list.length ? `<div class="v5-upnext">${list.map(r=>`<div class="v5-un"><span class="v5-un-dot pri-${escapeHtml(r.task.priority||'')}"></span><span class="v5-un-name">${escapeHtml(r.task.name)}</span><span class="v5-un-meta">${escapeHtml(taskLocationFor(r.task, r.dueOn) || '')}</span></div>`).join('')}</div>${open.length > 5 ? `<div class="page-sub">+${open.length - 5} more</div>` : ''}`
+    ${list.length ? `<div class="v5-upnext">${list.map(r=>`<div class="v5-un"><span class="v5-un-dot"></span><span class="v5-un-name">${escapeHtml(r.task.name)}</span><span class="v5-un-meta">${escapeHtml(taskLocationFor(r.task, r.dueOn) || '')}</span></div>`).join('')}</div>${open.length > 5 ? `<div class="page-sub">+${open.length - 5} more</div>` : ''}`
       : `<div class="page-sub">Nothing left for today.</div>`}</div>`;
 }
 function renderTodayPinned(){
@@ -8393,17 +8456,18 @@ function renderTicket(row, opts){
     : ((state.searchQuery && row.dueOn) ? humanDate(row.dueOn) : (opts.showNextDate ? (()=>{ const n = nextOccurrenceDate(t); return n ? 'Next: '+humanDate(n) : ''; })() : ''));
   const flags = (row.overdue?'o':'') + (opts.hideCheckbox?'n':'') + (row.rescheduled?'r':'');
   const occ = isRecurring ? `,'${dateForCompletion}'` : '';
-  // v5.2.0/5.3.0: on hover (computer only) a row of Move, Missed (repeating) and Edit slides up under the name
+  // v5.5.0: a click on the task opens a row of Move, Missed (repeating), Edit and Details under the name
   const acts = `<span class="tl-acts">
       <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskMove('${row.kind}','${t.id}'${occ})">Move</button>
       ${isRecurring && !opts.hideCheckbox ? `<button class="btn ghost sm tl-miss" onclick="event.stopPropagation(); toggleMissedTask('${t.id}','${dateForCompletion}')">${missed ? 'Unmark missed' : 'Missed'}</button>` : ''}
       <button class="btn ghost sm" onclick="event.stopPropagation(); openTaskModal('${row.kind}','${t.id}'${occ})">Edit</button>
+      <button class="btn ghost sm tl-det" onclick="event.stopPropagation(); openTaskPanel('${row.kind}','${t.id}','${dateForCompletion||''}','${flags}')">Details</button>
     </span>`;
   return `
     <div class="ticket tline ${completed?'done':''} ${row.overdue?'overdue':''} ${missed?'missed':''} ${opts.hideCheckbox?'no-tick':''} ${t.id===_justCompletedId?'just-done':''}">
       ${selectBox}
       ${tickBtn}
-      <div class="ticket-body" onclick="openTaskPanel('${row.kind}','${t.id}','${dateForCompletion||''}','${flags}')" title="Details">
+      <div class="ticket-body" onclick="toggleTaskActs(this)">
         <span class="ticket-title">${escapeHtml(t.name)}</span>${isRecurring ? `<span class="tl-rep" title="Repeats: ${escapeHtml(t.type)}" aria-label="Repeating">\u21bb</span>` : ''}${t.notes && t.notes.trim() ? `<span class="note-flag" title="Has a note">📝</span>` : ''}${carriedFromLabel(t)}
       </div>
       ${when ? `<span class="tl-when">${when}</span>` : ''}
@@ -8412,6 +8476,14 @@ function renderTicket(row, opts){
       <span class="tl-chev" aria-hidden="true">›</span>
     </div>
   `;
+}
+
+/* v5.5.0: one click on a task opens its button row, another closes it; one row open at a time. */
+function toggleTaskActs(el){
+  const line = el && el.closest('.ticket'); if(!line) return;
+  const open = !line.classList.contains('tl-open');
+  document.querySelectorAll('.ticket.tline.tl-open').forEach(x=> x.classList.remove('tl-open'));
+  if(open) line.classList.add('tl-open');
 }
 
 /* Move from the task line: the edit window with the date to move to focused.
@@ -8486,7 +8558,6 @@ function taskPanelHtml(t, row, noTick){
       ${kv('Repeats', escapeHtml(repeat))}
       ${kv('Area', `<i class="tp-dot" style="background:${tagDisplayColor(siloColor(t.silo))}"></i>${escapeHtml(t.silo||'—')}`)}
       ${kv('Location', `${escapeHtml(loc||'—')}${locMoved ? ` <span class="tp-faint" title="Moved by a weekend location rule">↷ normally ${escapeHtml(t.location)}</span>` : ''}`)}
-      ${kv('Priority', escapeHtml(t.priority||'Medium'))}
       ${!isRecurring ? kv('Due', humanDate(t.due)) : ''}
       ${stats ? kv('On time', `${stats.onTimePercent}% on-time${stats.avgDelayDays>0?` · +${stats.avgDelayDays}d avg`:''} <span class="tp-faint">(${stats.total} logged)</span>`) : ''}
       ${next ? kv('Next', `${humanDate(next)}${nextFrom ? ` <span class="tp-faint">↷ moved from ${humanDate(nextFrom.from)}</span>` : ''}`) : ''}
@@ -8587,19 +8658,34 @@ async function toggleComplete(kind, taskId, dateStr, isUndo){
     diagLogEvent('activity', `${!cur?'Completed':'Un-completed'} recurring task "${t.name}" for ${dateStr}`, { id:taskId, isUndo:!!isUndo });
     if(!isUndo) pushUndo({ kind, taskId, dateStr, prevValue: cur, name: t.name, action:'done' });
   }
+  // v5.5.0: a tick on a task line changes only that tick (the check mark pops); nothing else is re-drawn
+  if(_justCompletedId && !newDayReviewDate && tickInPlace(taskId, dateStr)){
+    _justCompletedId = null;
+    settleAfterTick();
+    return;
+  }
   const settle = !!_justCompletedId;
   renderMain();
   _justCompletedId = null;
   if(settle) settleAfterTick();
   if(newDayReviewDate) refreshNewDayModal();
 }
-/* v5.3.0: after the pop, the list settles: the done task moves down, or fades out with Hide completed. */
+/* v5.5.0: marks the task's line(s) done in place. Returns false if no line is on screen. */
+function tickInPlace(taskId, dateStr){
+  const btns = [...document.querySelectorAll('.ticket.tline .tick-btn')].filter(b=> (b.getAttribute('onclick')||'').includes(`'${taskId}','${dateStr}'`));
+  btns.forEach(b=>{
+    b.classList.remove('missed-tick'); b.classList.add('checked', 'pop');
+    b.textContent = '\u2713'; b.setAttribute('aria-label', 'Undo done');
+    const line = b.closest('.ticket'); if(line) line.classList.add('done');
+  });
+  return btns.length > 0;
+}
+/* v5.5.0: 1.5 s after the last tick the list re-draws once, with no animation (v5-still), so done tasks move down. */
+const TICK_SETTLE_MS = 1500;
+let _settleTimer = null;
 function settleAfterTick(){
-  setTimeout(()=>{
-    const leaving = state.settings.hideCompleted ? document.querySelectorAll('.ticket.tline.just-done') : [];
-    leaving.forEach(el=> el.classList.add('tl-leaving'));
-    setTimeout(()=> renderMain(), leaving.length ? 250 : 0);
-  }, 700);
+  clearTimeout(_settleTimer);
+  _settleTimer = setTimeout(()=>{ _settleTimer = null; renderMain(); }, TICK_SETTLE_MS);
 }
 
 async function toggleMissedTask(taskId, dateStr, isUndo){
@@ -9059,7 +9145,6 @@ function renderBatchBar(tab, selCount){
       <div class="batch-bar-count">${selCount} selected</div>
       <select id="batch_location"><option value="">Location: no change</option>${state.settings.locations.map(l=>`<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`).join('')}</select>
       <select id="batch_silo"><option value="">Silo: no change</option>${state.settings.silos.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')}</select>
-      <select id="batch_priority"><option value="">Priority: no change</option>${PRIORITIES.map(p=>`<option value="${p}">${p}</option>`).join('')}</select>
       ${tab==='oneTime' ? `
         <label class="batch-date-toggle"><input type="checkbox" id="batch_due_enable" onchange="document.getElementById('batch_due').disabled=!this.checked;"> Set due date:</label>
         <input type="date" id="batch_due" disabled>
@@ -9071,7 +9156,7 @@ function renderBatchBar(tab, selCount){
 async function applyBatchEdit(tab){
   const location = document.getElementById('batch_location').value;
   const silo = document.getElementById('batch_silo').value;
-  const priority = document.getElementById('batch_priority').value;
+  const priority = ''; // v5.5.0: priority removed from the screen; stored values are kept
   const dueEnabled = tab==='oneTime' && document.getElementById('batch_due_enable').checked;
   const due = dueEnabled ? document.getElementById('batch_due').value : null;
 
@@ -11543,10 +11628,19 @@ function daysSinceLastFailureSet(exId, beforeDate){
    whichever eligible candidate has gone longest without one — "most due"
    — rather than always picking the same exercise once it clears the
    cooldown. */
+/* v5.5.0: "Failure tests on compound exercises too" (off by default). Stored in the synced
+   training_goals jsonb as failureOnCompound, so it needs no SQL and reaches every device. */
+function failureOnCompound(){ return !!(state.settings.trainingGoals||{}).failureOnCompound; }
+function failureTestAllowed(ex){ return !!ex && (isIsolationExercise(ex) || failureOnCompound()); }
+async function toggleFailureOnCompound(){
+  state.settings.trainingGoals = Object.assign({ notes:'', priorityMuscles:[] }, state.settings.trainingGoals||{}, { failureOnCompound: !failureOnCompound(), updatedAt: new Date().toISOString() });
+  await saveSettings();
+  renderMain();
+}
 function pickFailureExerciseForDay(date, stagedExerciseIds){
   const candidates = (stagedExerciseIds||[])
     .map(id=>getTrainingExerciseById(id))
-    .filter(ex=> ex && isIsolationExercise(ex))
+    .filter(ex=> failureTestAllowed(ex))
     .filter(ex=> countLoggedSessionsForExercise(ex.id, date) >= FAILURE_DAY_MIN_HISTORY_SESSIONS)
     .map(ex=> ({ ex, daysSince: daysSinceLastFailureSet(ex.id, date) }))
     .filter(c=> c.daysSince >= FAILURE_DAY_COOLDOWN_DAYS);
@@ -11567,7 +11661,7 @@ function pickFailureExerciseForDay(date, stagedExerciseIds){
      all (only isolation exercises are ever considered).
 */
 function failureTestBadgeForExercise(ex){
-  if(!ex || ex.liftType!=='isolation') return '';
+  if(!ex || !(ex.liftType==='isolation' || (ex.liftType==='compound' && failureOnCompound()))) return '';
   const today = todayStr();
   const upcoming = Object.entries(state.settings.trainingFailurePlan||{})
     .filter(([date,exId])=> date>=today && exId===ex.id)
@@ -12804,7 +12898,7 @@ function renderTrainingExerciseLogRow(date, block, index, orderNum){
       </div>
 
       ${!isSessionLevel && !isWalking && (state.settings.trainingFailurePlan||{})[date]===block.exerciseId ? `<div class="suggestion-box" style="border-color:var(--flag,#D95B5B);">
-        🔥 <b>Failure day:</b> push your <b>last set</b> of this exercise to true failure — isolation movement, established history, ~${FAILURE_DAY_COOLDOWN_DAYS} days since your last one. Log it with the F pill so it's recorded.
+        🔥 <b>Failure day:</b> push your <b>last set</b> of this exercise to true failure — ${isIsolationExercise(getTrainingExerciseById(block.exerciseId)) ? 'isolation movement' : 'compound machine'}, established history, ~${FAILURE_DAY_COOLDOWN_DAYS} days since your last one. Log it with the F pill so it's recorded.
       </div>` : ''}
 
       ${hasTarget ? `<div class="target-badge ${targetMet?'target-badge-met':''}">
@@ -13683,6 +13777,10 @@ function renderWeeklyVolumePanel(){
         <label style="margin-top:4px;display:flex;align-items:center;gap:6px;cursor:pointer;">
           <input type="checkbox" ${state.settings.restTimerSoundMuted?'':'checked'} onchange="toggleRestTimerSound()">
           <span style="font-size:12px;color:var(--ink-soft);">Play a chime as the rest timer finishes</span>
+        </label>
+        <label style="margin-top:4px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${failureOnCompound()?'checked':''} onchange="toggleFailureOnCompound()">
+          <span style="font-size:12px;color:var(--ink-soft);">Failure tests on compound exercises too (meant for machines, whose fixed path is safer at failure)</span>
         </label>
       </div>
     </div>
@@ -17186,7 +17284,7 @@ async function saveTrainingGoalsAndCopyPack(){
   const notes = notesEl ? notesEl.value.trim() : '';
   // v4.75.0: goal weight / loss target live here (synced, private), not in the public code
   const num = id=>{ const el = document.getElementById(id); const v = el && el.value !== '' ? Number(el.value) : null; return Number.isFinite(v) ? v : null; };
-  state.settings.trainingGoals = { priorityMuscles, notes, targetWeightKg:num('trainingGoalsTargetKg'), weightLossTargetKg:num('trainingGoalsLossKg'), updatedAt:new Date().toISOString() };
+  state.settings.trainingGoals = { priorityMuscles, notes, targetWeightKg:num('trainingGoalsTargetKg'), weightLossTargetKg:num('trainingGoalsLossKg'), failureOnCompound: failureOnCompound(), updatedAt:new Date().toISOString() }; // v5.5.0: keeps the compound failure-test switch
   await saveSettings();
   const overlay = document.getElementById('trainingGoalsOverlay');
   if(overlay) overlay.remove();
@@ -17313,7 +17411,9 @@ WHAT I NEED FROM YOU:
 
 2b. **Lower than last time: find the reason.** \`lowerThanLastTime\` in the data pack lists every session in the review period where an exercise did at least 2% worse than its previous session (measured on the best working set's estimated 1RM, Epley; best reps for bodyweight moves; failure sets left out and reps capped at the top of the rep range on both sides, so a set taken past the range does not create a false drop). For each one: name it plainly (exercise, date, by how much, best set now vs before). Then look for the likely reason in everything I log: sleep minutes and sleep score the night before, resting heart rate, calories and protein that day and the days before, a partial health-log day, rest taken between sets (avgRestSec vs previousAvgRestSec), time of day, its position in the session, days since it was last trained, the location, missed-day reasons, set notes and day notes. Then look across ALL the drops (and the sessions that went well) for patterns, e.g. drops after short sleep, high resting heart rate, low calories, short rests or a late position in the session, and say how strong each link is (a one-off vs repeated) without inventing one: if the data shows no clear reason, say "no clear reason in the data". Finish each with one concrete thing to do about it, and reflect that in the plan where it applies (for example hold the weight instead of raising it, move the exercise earlier, or rest longer). If the list is empty, say so in one line.
 
-3. **Failure-test calibration.** My app automatically schedules one isolation exercise's last set as a true push-to-failure test roughly every 12 days — see \`failureTests\` in the data pack. This is the strongest signal available for whether an exercise's working weight is right: if a failure set logged well above its \`currentTargetRepRange\`, the working weight is too light and should increase; well below it, ease back. Call out any exercise where this happened, and reflect it directly in the weights/rep ranges you recommend for that exercise below. (The app keeps scheduling these failure tests on its own in future sessions regardless of what's in the imported plan — you don't need to add anything to make that happen, just use the results already collected.)
+2c. **Session length.** \`sessionLengthMin\` in the data pack gives each training day's length in minutes (from the first set's start, or the first set ticked, to the last set ticked) with its start and end time. Review it: my typical session length, the longest and shortest sessions and what explains them (how many exercises and sets that day, from \`plannedVsDone\`), and whether sessions are getting longer or shorter. Then give 2\u20133 concrete suggestions to keep sessions to a sensible length without going below any muscle's weekly MIN (for example exercise order, pairing exercises for different muscles, or moving an exercise to a shorter day), and say in one line how the ${REVIEW_PLAN_DAYS}-day plan below reflects them. Review session length only: not the rest between sets or how long each set takes.
+
+3. **Failure-test calibration.** My app automatically schedules one ${failureOnCompound() ? 'exercise\'s (isolation, or a compound machine \u2014 I have allowed compound failure tests)' : 'isolation exercise\'s'} last set as a true push-to-failure test roughly every 12 days — see \`failureTests\` in the data pack. This is the strongest signal available for whether an exercise's working weight is right: if a failure set logged well above its \`currentTargetRepRange\`, the working weight is too light and should increase; well below it, ease back. Call out any exercise where this happened, and reflect it directly in the weights/rep ranges you recommend for that exercise below. (The app keeps scheduling these failure tests on its own in future sessions regardless of what's in the imported plan — you don't need to add anything to make that happen, just use the results already collected.)
 
 4. **${REVIEW_PLAN_DAYS}-day plan as a CalendarOS import file (exactly the ${REVIEW_PLAN_DAYS} dates in MY FIXED WEEKLY SCHEDULE, nothing after them).** This is the most important output. Put the day-by-day rationale (item 6) and the rules check (item 7) BEFORE the JSON code block, so the JSON block is the last thing in your reply apart from item 5. Produce a complete JSON file I can import directly — the plan should appear on my training calendar so that when I open Training on any gym day, the exercises are already there and pre-populated with the suggested weight and rep range.
 
@@ -20901,6 +21001,7 @@ async function disconnectSync(){
    ========================================================= */
 let modalEditingId = null;
 let modalKind = 'oneTime';
+let modalPriority = 'Medium';
 let modalRecurType = 'Daily';
 
 let modalOccurrenceDate = null;
@@ -20913,6 +21014,7 @@ function openTaskModal(kind, taskId, occurrenceDate, dupSource){
     t = (kind==='oneTime' ? state.tasks.oneTime : state.tasks.recurring).find(x=>x.id===taskId);
   }
   if(dupSource){ t = dupSource; modalEditingId = null; modalOccurrenceDate = null; }   // v4.69.0 duplicate: new-task form pre-filled
+  modalPriority = (t && t.priority) || 'Medium'; // v5.5.0: no Priority field; an edit or a duplicate keeps the stored value
   modalRecurType = t?.type || 'Daily';
 
   const overlay = document.createElement('div');
@@ -20928,7 +21030,6 @@ function buildTaskModalHtml(kind, t, isDup){
   const name = t?.name || '';
   const location = t?.location || '';
   const silo = t?.silo || '';
-  const priority = t?.priority || 'Medium';
   const notes = t?.notes || '';
 
   // v4.68.0: new tasks start with Location/Silo empty (placeholder); a saved
@@ -20937,7 +21038,6 @@ function buildTaskModalHtml(kind, t, isDup){
   const siloList = (silo && !state.settings.silos.includes(silo)) ? [...state.settings.silos, silo] : state.settings.silos;
   const locOptions = `<option value="" disabled ${location?'':'selected'}>Select location\u2026</option>` + locList.map(l=>`<option value="${escapeHtml(l)}" ${l===location?'selected':''}>${escapeHtml(l)}</option>`).join('');
   const siloOptions = `<option value="" disabled ${silo?'':'selected'}>Select silo\u2026</option>` + siloList.map(s=>`<option value="${escapeHtml(s)}" ${s===silo?'selected':''}>${escapeHtml(s)}</option>`).join('');
-  const priOptions = PRIORITIES.map(p=>`<option value="${p}" ${p===priority?'selected':''}>${p}</option>`).join('');
 
   let typeSpecificFields = '';
   if(kind === 'oneTime'){
@@ -20995,10 +21095,6 @@ function buildTaskModalHtml(kind, t, isDup){
           <label>Silo</label>
           <select id="f_silo">${siloOptions}</select>
         </div>
-      </div>
-      <div class="field">
-        <label>Priority</label>
-        <select id="f_priority">${priOptions}</select>
       </div>
       ${typeSpecificFields}
       <div class="field">
@@ -21165,7 +21261,7 @@ function duplicateTaskFromModal(){
   const g = id => { const el = document.getElementById(id); return el ? el.value : ''; };
   const src = {
     name: (g('f_name').trim() || 'Untitled') + ' (copy)',
-    location: g('f_location'), silo: g('f_silo'), priority: g('f_priority') || 'Medium', notes: g('f_notes'),
+    location: g('f_location'), silo: g('f_silo'), priority: modalPriority, notes: g('f_notes'),
   };
   if(kind === 'oneTime'){ src.due = g('f_due') || todayStr(); }
   else { src.type = modalRecurType; src.detail = readRecurDetail(); src.start = g('f_start') || todayStr(); src.end = g('f_end') || ''; }
@@ -21178,8 +21274,8 @@ async function saveTaskModal(){
   if(!name){ showToast('Task name is required'); return; }
   const location = document.getElementById('f_location').value;
   const silo = document.getElementById('f_silo').value;
-  const priority = document.getElementById('f_priority').value;
   const notes = document.getElementById('f_notes').value;
+  const priority = modalPriority; // v5.5.0: no Priority field; set in openTaskModal
   if(!modalEditingId && (!location || !silo)){ showToast(!location && !silo ? 'Pick a location and a silo' : (!location ? 'Pick a location' : 'Pick a silo')); return; }
 
   if(modalKind === 'oneTime'){

@@ -519,13 +519,13 @@ Tests: test_v5400.js 34/34; full suite 1596 passed, 28 failed, 0 new; desktop + 
 | 105 | (his 3) When I mark a task done, only the task box should animate, not the whole page. | repeat of 90/94 | shipped in 5.2.0/5.3.0; refined by 109 |
 | 106 | (his 4) Hover a task: buttons for move, dismiss and so on slide up inside the box. | repeat of 91/93 | shipped in 5.3.0 (Move / Missed / Edit row) |
 | 107 | (his 5) Add the app version to the loading screen. | repeat of 104 | shipped in 5.4.0 |
-| 108 | (his 6) Remove the priority tag, I don't use it. | change | agreed: A, remove everywhere (Q123) |
-| 109 | (his 7) The task box and its buttons shouldn't re-animate when ticked: the check mark appears, then after one or two seconds the task moves down. | bug | agreed: A, check pops in place, moves down after 1.5 s (Q124) |
+| 108 | (his 6) Remove the priority tag, I don't use it. | change | shipped (v5.5.0): panel row, edit field, Up next dot and sort, batch edit choice removed; stored values kept |
+| 109 | (his 7) The task box and its buttons shouldn't re-animate when ticked: the check mark appears, then after one or two seconds the task moves down. | bug | shipped (v5.5.0): only the check mark pops, list re-draws once 1.5 s after the last tick, no animation |
 | 110 | (his 8) How often is the failure test for each machine? | question | answered in chat (real figures not stored here) |
-| 111 | (his 9) The AI Review Pack should review the sets' duration and suggest improvements. | change | agreed: B, session length only (Q125, his reading to confirm) |
-| 112 | (his 10) Let me move the boxes on the Today page. | change | agreed: an "Edit boxes" button, drag on the computer / arrows on the phone, otherwise fixed; per device, no SQL (Q126 A, Q127 A) |
-| 113 | Why won't the compound machines get a failure test? | question + change | answered; question asked (Q128) |
-| 114 | Task buttons: not on hover. Show them only when I click a task, so I can tick 2 or 3 tasks quickly; click a task when I need to do something with it. | change | agreed (Q129 asked: where the details panel goes) |
+| 111 | (his 9) The AI Review Pack should review the sets' duration and suggest improvements. | change | shipped (v5.5.0): Review Pack item 2c, session length only (reading confirmed 2026-12-01) |
+| 112 | (his 10) Let me move the boxes on the Today page. | change | shipped (v5.5.0): Edit boxes button, drag into either column / arrows on one-column screens, per device |
+| 113 | Why won't the compound machines get a failure test? | question + change | shipped (v5.5.0): Q128 A, a Training switch stored in the synced Training Goals data (no SQL), covers every compound exercise |
+| 114 | Task buttons: not on hover. Show them only when I click a task, so I can tick 2 or 3 tasks quickly; click a task when I need to do something with it. | change | shipped (v5.5.0): Q129 A, click opens Move / Missed / Edit / Details, another click closes |
 
 Facts:
 - 108: priority shows in the task details panel (Priority row), the edit window (Priority field) and Today's "Up next" card (coloured dot, sorted High first). The task line has had no priority tag since 5.1.0.
@@ -537,5 +537,6 @@ Questions: Q123 remove priority everywhere it shows (panel row, edit field, Up n
 Answers 2026-12-01: Q123 A, Q124 A, Q125 B + "Add an edit grid / edit boxes button. When clicked, I can move things around. Otherwise it is fixed.", Q126 A, Q127 A. Reading: Q125 B = the Review Pack reviews session length only; the "Edit boxes" note belongs to item 112 (boxes only move while Edit boxes is on). Confirm both at the start of the build session.
 113 facts: `pickFailureExerciseForDay` only takes `isIsolationExercise` exercises: Lift Type isolation, or with no Lift Type, no compound muscle (chest, traps, lats, shoulders, quads, hamstrings, glutes). Any exercise set to Compound never gets one, by design: the rule was written for loaded free-weight compounds, where form breaking down at failure is the injury risk. A machine's fixed path is much safer. There is no "machine / free weight" field on exercises. Q128: let compound machines have failure tests too, through a switch in Training (on/off, stored with the existing synced training settings if a column already holds it, else per device; the build session checks storage before choosing) (A, rec.), or a per-exercise "Failure tests allowed" choice (B, may need SQL), or keep as is (C).
 114: replaces the hover row (5.3.0). A click on the task line (not the tick) opens a row under the name with Move, Missed (repeating) and Edit; another click closes it; the tick stays one tap. Same on phone and computer. Q129 the details panel (history strip, stats) then opens from a "Details" button in that row (A, rec.) or from the arrow at the end of the line (B).
-Next: build 108, 109, 111 (session length), 112, 114 (+ 113 if agreed) as v5.5.0 in a new session; no SQL expected (the build session confirms).
+Answers 2026-12-01 (build session): Q125 reading confirmed; Q128 A, Q129 A ("go ahead with your recommendation, and ship"). Storage checked: the switch lives in `training_goals` (jsonb, already synced), so no SQL.
+Shipped as v5.5.0 (108, 109, 111, 112, 113, 114). No SQL.
 

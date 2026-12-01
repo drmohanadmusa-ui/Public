@@ -87,7 +87,11 @@ const html = (win) => win.document.getElementById('app').innerHTML;
     t.state.view = 'dashboard'; win.render();
     const main = win.document.getElementById('mainContent');
     check('animation: first draw of a page plays the entrance', !main.classList.contains('v5-still'));
+    const heroBefore = main.querySelector('.v5-hero');
     await win.toggleComplete('oneTime', 'o1', today);
+    // v5.5.0: a tick re-draws nothing; the settle re-draw 1.5 s later has no entrance
+    check('animation: a tick re-draws nothing (same page elements)', !!heroBefore && main.querySelector('.v5-hero') === heroBefore);
+    await new Promise(r => setTimeout(r, 1600));
     check('animation: a tick re-draws the same page without the entrance', main.classList.contains('v5-still'));
     const css = fs.readFileSync(__dirname + '/CalendarOS.html', 'utf8');
     check('animation: still pages switch off the card entrance', /\.v5-still \.v5-hero, \.v5-still \.v5-tasks, \.v5-still \.v5-side-card[^{]*\{ animation:none; \}/.test(css));
@@ -98,7 +102,8 @@ const html = (win) => win.document.getElementById('app').innerHTML;
     const rec = win.renderTicket({ kind: 'recurring', task: t.state.tasks.recurring[0], dueOn: today });
     check('hover: one-time line has Move and Edit, no Delete', one.includes("openTaskMove('oneTime','o1')") && one.includes(">Edit<") && !/tl-acts[\s\S]*Delete/.test(one));
     check('hover: repeating line moves this occurrence', rec.includes(`openTaskMove('recurring','r1','${today}')`) && rec.includes(`openTaskModal('recurring','r1','${today}')`));
-    check('hover: buttons hidden without hover (phone)', css.includes('.tl-acts{ display:none; }') && css.includes('@media (hover:hover){\n  body.v5:not(.mw-focus) .ticket.tline{ flex-wrap:wrap; row-gap:0; }') /* v5.3.0: the row under the name replaced the overlay */);
+    // v5.5.0: the row opens on a click (.tl-open), never on hover, on the phone and the computer
+    check('hover: buttons hidden until the task is clicked', css.includes('.tl-acts{ display:none; }') && css.includes('.ticket.tline.tl-open .tl-acts') && !/\.ticket\.tline:hover \.tl-acts/.test(css));
     win.openTaskMove('oneTime', 'o1');
     check('move (one-time): edit window with the date focused', !!win.document.getElementById('modalOverlay') && win.document.activeElement && win.document.activeElement.id === 'f_due');
     win.closeModal();

@@ -63,7 +63,7 @@ const panel = (win) => { const o = win.document.getElementById('taskPanelOverlay
     const o = win.document.getElementById('taskPanelOverlay');
     check('panel: opens as a v5 side sheet (bottom sheet on the phone)', !!o && o.className.includes('v5-sheet'));
     const h = panel(win);
-    check('panel: repeat said once, area, location, priority, on-time, next', (h.match(/Daily/g) || []).length === 1 && h.includes('Alpha') && h.includes('Home') && h.includes('High') && h.includes('On time') && h.includes('Next'), h);
+    check('panel: repeat said once, area, location, no priority (v5.5.0), on-time, next', (h.match(/Daily/g) || []).length === 1 && h.includes('Alpha') && h.includes('Home') && !h.includes('Priority') && !h.includes('High') && h.includes('On time') && h.includes('Next'), h);
     check('panel: actions Mark done, Missed, Shift, Edit, Delete', ['Mark done', "taskPanelDo('missed')", "taskPanelDo('shift')", "taskPanelDo('edit')", "taskPanelDo('delete')"].every(x => h.includes(x)));
     await win.taskPanelDo('done');
     check('panel: Mark done records done and the button flips to Undo', win.isCompletedOn('r2', today) && panel(win).includes('Undo done'));
