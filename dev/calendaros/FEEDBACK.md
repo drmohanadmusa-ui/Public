@@ -559,3 +559,14 @@ Questions: Q130 which screen shows the pink? Best guess: the Training body map /
 | 119 | (2026-12-04) Health Log: show the full day name instead of the first letter. | change | shipped (v5.6.0): full names on the day strip, smaller on phones so all seven fit |
 
 Answers 2026-12-04: Q130 A, Q131 B, Q132 A, Q133 A, plus item 119; "if all is clear then ship". Shipped as v5.6.0 (115-119). No SQL.
+
+
+## Batch 2026-12-04 (16): after v5.6.0
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 120 | The Move pop-up is fine, but I want to use it from the keyboard: when Move opens, Tomorrow is already highlighted, and Tab moves on to In 3 days, In 7 days, and so on. | change | question asked |
+
+Facts:
+- 120: the pop-up (`openTaskMove`, v5.6.0) puts nothing in focus when it opens and has no keyboard handling: no highlight, Esc does nothing, and Tab starts from the page behind the pop-up. Its choices are real buttons, so Enter would press one once it has focus.
+Questions: Q134 keyboard in the Move pop-up: A (rec.) Tomorrow is highlighted when it opens; Tab / Shift+Tab go Tomorrow, In 3 days, In 7 days, Next Sunday, 1st of next month, the date box, Cancel, (Done, Move It,) Move, and wrap round without leaving the pop-up; Enter presses the highlighted choice; Enter in the date box moves to that date; Esc cancels. B the same, plus left/right arrow keys between the quick choices. Q135 the highlight on open: A (rec.) on the computer only (phones have no Tab key, so the pop-up looks as today there), B everywhere.
