@@ -143,7 +143,7 @@ const panel = (win) => { const o = win.document.getElementById('taskPanelOverlay
     check('start: one-time Done is done, backdated to yesterday', o2.done && o2.doneDate === yday);
     check('start: today moves forward and the window closes', t.state.settings.lastActiveDate === today && !win.document.getElementById('newDayOverlay'));
     const line = copy ? win.renderTicket({ kind: 'oneTime', task: copy, dueOn: today }) : '';
-    check('start: the copy shows "from yesterday"', line.includes('from yesterday'));
+    check('start: the copy shows where it came from (DD/MM/YYYY since v5.6.0)', line.includes('from ' + win.dmy(yday)));
   }
 
   // ---- 5. Missed without + Today: no copy; Done: no miss

@@ -1546,6 +1546,18 @@ body.dark-mode input, body.dark-mode select, body.dark-mode textarea{
   background:var(--paper); color:var(--ink); border-color:var(--line);
 }
 body.dark-mode .sql-block{background:#0F1216;}
+/* v5.6.0: date boxes follow night mode (light icon, dark calendar) and show DD/MM/YYYY */
+body.dark-mode input[type="date"]{ color-scheme:dark; }
+.dmy-box{ display:inline-grid; position:relative; vertical-align:middle; min-width:0; }
+.dmy-box.full{ display:grid; }
+.dmy-box > input, .dmy-box > .dmy-text{ grid-area:1/1; }
+.dmy-box > input{ width:100%; min-width:0; box-sizing:border-box; }
+input.dmy-on{ color:transparent !important; }
+input.dmy-on::-webkit-datetime-edit{ opacity:0; }
+.dmy-text{ align-self:center; padding:0 0 0 11px; pointer-events:none; color:var(--ink); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; }
+.dmy-text.empty{ color:var(--ink-faint); }
+.dmy-box > input:disabled + .dmy-text{ opacity:.45; }
+.dmy-box > input.mw-date + .dmy-text{ color:#F3F2EE; font-size:17px; padding-left:16px; }
 body.dark-mode .loading-screen{background:#0F1216;}
 
 
@@ -2103,7 +2115,8 @@ body.v5:not(.mw-focus) .set-num-input{ width:52px; padding:5px 6px; min-height:0
 /* Health */
 .v5-daystrip{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin:0 0 14px; }
 .v5-daystrip button{ border:1px solid var(--glass-edge); background:var(--paper-raised); color:var(--ink); border-radius:14px; padding:7px 0; display:grid; justify-items:center; gap:2px; font-size:12px; }
-.v5-daystrip button b{ font-size:16px; } .v5-daystrip button i{ width:6px; height:6px; border-radius:50%; background:var(--line); }
+.v5-daystrip button b{ font-size:16px; } .v5-ds-day{ font-size:11px; max-width:100%; overflow:hidden; text-overflow:clip; white-space:nowrap; }
+@media (max-width: 520px){ .v5-daystrip{ gap:3px; } .v5-ds-day{ font-size:8.5px; letter-spacing:-.2px; } } .v5-daystrip button i{ width:6px; height:6px; border-radius:50%; background:var(--line); }
 .v5-daystrip button i.full{ background:var(--teal); } .v5-daystrip button i.part{ background:#f59e0b; }
 .v5-daystrip button.active{ background:var(--ink); color:var(--paper); }
 .v5-customize > summary{ list-style:none; cursor:pointer; display:flex; align-items:baseline; gap:10px; } .v5-customize > summary::-webkit-details-marker{ display:none; }
@@ -2860,7 +2873,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.5.0';
+const APP_VERSION = '5.6.0';
 // v5.3.0: logo 4 (ticked page) and the drawn side-rail icons (one line style)
 const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg>';
 const NAV_ICONS = {"dashboard": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.5M16 3v3.5\"/><path d=\"M8.5 14l2.3 2.3 4.7-4.8\"/></svg>", "overdue": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/></svg>", "tasks": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M8 3v3.5M16 3v3.5\"/></svg>", "week": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M9.2 10v10.5M14.8 10v10.5\"/></svg>", "lists": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M4.8 7l.9.9 1.7-1.8\"/><rect x=\"3.5\" y=\"14.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M12 7h8.5M12 17h8.5\"/></svg>", "health": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z\"/><path d=\"M7 12.5h2.5l1.3-2.5 2.2 4.5 1.3-2h2.7\"/></svg>", "training": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 12h9\"/><rect x=\"4.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><rect x=\"16.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><path d=\"M2.5 10v4M21.5 10v4\"/></svg>", "recipes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 11.5h15v3.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z\"/><path d=\"M2.5 11.5h19\"/><path d=\"M9 8.5c0-1.2 1-1.6 1-2.8M13.5 8.5c0-1.2 1-1.6 1-2.8\"/></svg>", "coffee": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z\"/><path d=\"M16 11.5h1.3a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M8.5 7c0-1 .8-1.3.8-2.3M12 7c0-1 .8-1.3.8-2.3\"/><path d=\"M4 21h13\"/></svg>", "progress": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2.2\"/><circle cx=\"9\" cy=\"17\" r=\"2.2\"/></svg>"};
@@ -2960,6 +2973,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.6.0', changes: [
+    'No SQL migration needed \u2014 front-end only.',
+    'CHANGED \u2014 Every date in the app is written DD/MM/YYYY (for example 04/12/2026), with no weekday and no Today / Tomorrow / Yesterday. Sync and log times read DD/MM/YYYY HH:MM. Chart labels, where space is tight, show DD/MM.',
+    'CHANGED \u2014 Date boxes show DD/MM/YYYY on every device, whatever the phone or computer\u2019s region setting. A tap still opens your device\u2019s own calendar.',
+    'FIX \u2014 Date boxes in night mode: the calendar icon is now light and the calendar opens dark, so both can be seen.',
+    'NEW \u2014 Move opens its own pop-up: tap Tomorrow, In 3 days, In 7 days, Next Sunday or 1st of next month and the task moves at once, or pick a date and press Move. Repeating tasks keep the usual rule (the original day is marked missed) and keep Done, Move It. No need to open Edit.',
+    'CHANGED \u2014 Training: a muscle that reaches its weekly target shows green (in range = green, over the maximum = darker green, still labelled Over) instead of teal and red-pink. Trained muscles on the day-by-day figures are green too.',
+    'CHANGED \u2014 Health Log: the day strip shows the full day name (Monday, Tuesday, ...) instead of the first letter.',
+  ]},
   { v:'5.5.0', changes: [
     'No SQL migration needed \u2014 front-end only. The Today box order is kept on each device; the compound failure-test switch travels inside the existing Training Goals data.',
     'CHANGED \u2014 Priority is gone from the screen: no Priority field in the edit window or the details panel, no coloured dot or priority order in Up next, no priority choice in batch edit. Tasks keep their stored priority.',
@@ -4199,15 +4221,54 @@ function daysBetween(aStr, bStr){
 function isPast(dateStr, refStr){
   return daysBetween(dateStr, refStr) > 0;
 }
+/* v5.6.0: every date the app writes is DD/MM/YYYY (no weekday, no Today / Tomorrow / Yesterday). */
+function dmy(dateStr){
+  if(typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return '—';
+  return `${dateStr.slice(8,10)}/${dateStr.slice(5,7)}/${dateStr.slice(0,4)}`;
+}
+/* v5.6.0: the browser's own date box shows the device's region format (often MM/DD/YYYY) and a page
+   cannot change that. So every date box gets a DD/MM/YYYY label drawn over it; the real box stays
+   underneath (same id, value, events), so a tap still opens the device's own calendar. */
+const _inputValueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+function dmyBox(input){
+  if(input.__dmy || !input.parentNode) return;
+  input.__dmy = true;
+  const parent = input.parentNode;
+  let full = false;
+  try{ const pcs = getComputedStyle(parent); full = input.offsetWidth > 0 && input.offsetWidth >= parent.clientWidth - parseFloat(pcs.paddingLeft||0) - parseFloat(pcs.paddingRight||0) - 2; }catch(e){}
+  const wrap = document.createElement('span');
+  wrap.className = 'dmy-box' + (full ? ' full' : '');
+  ['flex','maxWidth','minWidth','width','margin','marginTop','marginLeft'].forEach(k=>{ if(input.style[k]){ wrap.style[k] = input.style[k]; input.style[k] = ''; } });
+  try{ const cs = getComputedStyle(input); if(parseFloat(cs.marginTop)) wrap.style.marginTop = cs.marginTop; input.style.marginTop = '0'; }catch(e){}
+  const text = document.createElement('span');
+  text.className = 'dmy-text'; text.setAttribute('aria-hidden', 'true');
+  parent.insertBefore(wrap, input);
+  wrap.appendChild(input); wrap.appendChild(text);
+  input.classList.add('dmy-on');
+  const paint = ()=>{ const v = _inputValueDesc.get.call(input); text.textContent = v ? dmy(v) : 'dd/mm/yyyy'; text.classList.toggle('empty', !v); };
+  Object.defineProperty(input, 'value', { configurable:true, get(){ return _inputValueDesc.get.call(this); }, set(v){ _inputValueDesc.set.call(this, v); paint(); } });
+  input.addEventListener('input', paint); input.addEventListener('change', paint);
+  paint();
+}
+function dmyBoxesIn(root){ (root && root.querySelectorAll ? root : document).querySelectorAll('input[type="date"]').forEach(dmyBox); }
+let _dmyObserver = null;
+function startDmyBoxes(){
+  dmyBoxesIn(document);
+  if(_dmyObserver || typeof MutationObserver === 'undefined') return;
+  _dmyObserver = new MutationObserver(muts=>{ for(const m of muts) m.addedNodes.forEach(n=>{ if(n.nodeType !== 1) return; if(n.matches && n.matches('input[type="date"]')) dmyBox(n); else if(n.querySelector && n.querySelector('input[type="date"]')) dmyBoxesIn(n); }); });
+  _dmyObserver.observe(document.body, { childList:true, subtree:true });
+}
+/* Short form for chart axes and tiny cells: DD/MM. */
+function dm(dateStr){ return (typeof dateStr === 'string' && dateStr.length >= 10) ? `${dateStr.slice(8,10)}/${dateStr.slice(5,7)}` : ''; }
+/* A moment (sync time, log line) as DD/MM/YYYY HH:MM, the same on every device. */
+function dmyTime(t){
+  const d = new Date(t);
+  if(isNaN(d)) return '—';
+  return `${dmy(fmtDate(d))} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
 function humanDate(dateStr){
   if(!dateStr) return '—';
-  const d = parseDate(dateStr);
-  const t = parseDate(todayStr());
-  const diff = daysBetween(todayStr(), dateStr);
-  if(diff === 0) return 'Today';
-  if(diff === 1) return 'Tomorrow';
-  if(diff === -1) return 'Yesterday';
-  return `${DOW_ABBR[d.getDay()]}, ${MONTH_NAMES[d.getMonth()].slice(0,3)} ${d.getDate()}`;
+  return dmy(dateStr);
 }
 /* Same formatting as humanDate's non-relative fallback, but always — no
    "Today"/"Tomorrow"/"Yesterday" substitution. Used where a list mixes
@@ -4216,12 +4277,10 @@ function humanDate(dateStr){
    that read differently depending on which row you're looking at. */
 function humanDateNoRelative(dateStr){
   if(!dateStr) return '—';
-  const d = parseDate(dateStr);
-  return `${DOW_ABBR[d.getDay()]}, ${MONTH_NAMES[d.getMonth()].slice(0,3)} ${d.getDate()}`;
+  return dmy(dateStr);
 }
 function fullDate(dateStr){
-  const d = parseDate(dateStr);
-  return `${DOW_FULL[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  return dmy(dateStr);
 }
 
 /* ---------- Recurrence Engine ---------- */
@@ -7318,7 +7377,7 @@ function renderTrainingProgressTab(){
   const adherenceWeeks = sessionAdherenceHistory(8);
   const adherenceHasData = adherenceWeeks.some(w=>w.planned>0||w.logged>0);
   const adherenceChartData = adherenceWeeks.map(w=>({
-    label: w.label.slice(5), // MM-DD
+    label: dm(w.label), // v5.6.0: DD/MM
     value: w.logged,
     colour: w.planned && w.logged<w.planned ? '#E9B84A' : 'var(--teal)',
   }));
@@ -7328,13 +7387,13 @@ function renderTrainingProgressTab(){
   // --- Weekly volume trend: last 8 weeks, total hard sets ---
   const volWeeks = weeklyVolumeHistory(8);
   const volChartData = volWeeks.map(w=>({
-    label: w.label.slice(5),
+    label: dm(w.label),
     value: Object.values(w.vol).reduce((s,v)=>s+v, 0),
   }));
 
   // --- e1RM trend for selected exercise ---
   const e1RMData = selectedE1RMEx ? e1RMHistory(selectedE1RMEx.id).slice(0,12).reverse() : [];
-  const e1RMChartData = e1RMData.map(d=>({ label: d.date.slice(5), value: Math.round(d.e1rm) }));
+  const e1RMChartData = e1RMData.map(d=>({ label: dm(d.date), value: Math.round(d.e1rm) }));
 
   // --- Failure rate ---
   const failureRates = failureRateByExercise().slice(0,8);
@@ -8488,10 +8547,46 @@ function toggleTaskActs(el){
 
 /* Move from the task line: the edit window with the date to move to focused.
    Repeating tasks land on "Move this occurrence" (Move, mark done / missed). */
+/* v5.6.0: Move opens its own small pop-up: a quick choice moves at once; or pick a date and press Move.
+   Repeating tasks follow the usual rule (the original day is marked missed) and keep "Done, Move It". */
+const MOVE_QUICK = [['tomorrow','Tomorrow'],['plus3','In 3 days'],['plus7','In 7 days'],['nextSunday','Next Sunday'],['nextMonth1st','1st of next month']];
+let _moveTarget = null;
 function openTaskMove(kind, id, occurrenceDate){
-  openTaskModal(kind, id, occurrenceDate);
-  const el = document.getElementById(kind === 'recurring' ? 'f_reschedule_to' : 'f_due');
-  if(el){ if(el.scrollIntoView) el.scrollIntoView({ block:'center' }); el.focus(); }
+  const t = (kind === 'oneTime' ? state.tasks.oneTime : state.tasks.recurring).find(x=>x.id===id);
+  if(!t) return;
+  if(kind === 'recurring' && !occurrenceDate){ openTaskModal(kind, id); return; }
+  _moveTarget = { kind, id, occ: occurrenceDate || null };
+  closeTaskMove();
+  const from = kind === 'oneTime' ? t.due : occurrenceDate;
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay'; ov.id = 'moveOverlay';
+  ov.onclick = (e)=>{ if(e.target === ov) closeTaskMove(); };
+  ov.innerHTML = `<div class="modal mv-sheet" style="max-width:420px;">
+    <h2 style="margin:0 0 2px;">Move</h2>
+    <div class="page-sub" style="margin-bottom:12px;">${escapeHtml(t.name)}${from ? ` \u00b7 ${humanDate(from)}` : ''}</div>
+    <div class="quick-date-row">${MOVE_QUICK.map(([k,l])=>`<button type="button" class="quick-date-btn" onclick="doTaskMove(quickDate('${k}'))">${l}</button>`).join('')}</div>
+    <div class="field" style="margin-top:12px;"><label>Or pick a date</label><input type="date" id="mvDate" value="${addDays(from && from > todayStr() ? from : todayStr(), 1)}"></div>
+    ${kind === 'recurring' ? `<div class="page-sub" style="margin-top:4px;">${humanDate(occurrenceDate)} is marked missed; the repeat pattern is unaffected.</div>` : ''}
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeTaskMove()">Cancel</button>
+      ${kind === 'recurring' ? `<button class="btn secondary" onclick="doTaskMove(document.getElementById('mvDate').value, true)" title="You did it on the new date">Done, Move It</button>` : ''}
+      <button class="btn brass" onclick="doTaskMove(document.getElementById('mvDate').value)">Move</button>
+    </div></div>`;
+  document.body.appendChild(ov);
+}
+function closeTaskMove(){ const ov = document.getElementById('moveOverlay'); if(ov) ov.remove(); }
+async function doTaskMove(to, markDone){
+  if(!_moveTarget) return;
+  if(!to){ showToast('Pick a date'); return; }
+  const { kind, id, occ } = _moveTarget;
+  _moveTarget = null;
+  closeTaskMove();
+  if(kind === 'oneTime'){ await moveOneTimeTo(id, to); return; }
+  if(to === occ){ showToast('Already on that day'); return; }
+  await rescheduleOccurrence(id, occ, to);
+  if(markDone) setOccurrenceStatus(id, to, 'done');
+  renderMain();
+  showToast(`Moved to ${humanDate(to)}${markDone ? ' and marked done' : ''} \u2014 ${humanDate(occ)} marked missed`);
 }
 
 /* Two-week history strip for a repeating task: the 14 days ending today. */
@@ -10257,7 +10352,7 @@ function renderHealthDayStrip(viewDate){
     const any = e && Object.keys(e.custom||{}).some(k=> e.custom[k]!==null && e.custom[k]!=='' ) || (e && (e.weight!=null || e.water!=null));
     const dot = e && e.dayComplete ? 'full' : any ? 'part' : '';
     const dd = parseDate(d);
-    return `<button class="${d===viewDate?'active':''}" onclick="setHealthViewDate('${d}')" title="${escapeHtml(fullDate(d))}">${'SMTWTFS'[dd.getDay()]}<b>${dd.getDate()}</b><i class="${dot}"></i></button>`;
+    return `<button class="${d===viewDate?'active':''}" onclick="setHealthViewDate('${d}')" title="${escapeHtml(fullDate(d))}"><span class="v5-ds-day">${DOW_FULL[dd.getDay()]}</span><b>${dd.getDate()}</b><i class="${dot}"></i></button>`;
   }).join('')}</div>`;
 }
 function renderHealthView(){
@@ -13510,8 +13605,8 @@ function muscleVolumeColour(sets,band){
   const {min,max}=band||MUSCLE_BAND_DEFAULT;
   if(!sets) return 'var(--paper-dim)';
   if(sets<min) return '#E9B84A';
-  if(sets>max) return '#D95B5B';
-  return 'var(--teal)';
+  if(sets>max) return '#15803d'; // v5.6.0: over the MAX = darker green (was red-pink)
+  return '#22c55e';                // in band = green
 }
 function muscleVolumeOpacity(sets,band){
   const {max}=band||MUSCLE_BAND_DEFAULT;
@@ -13534,8 +13629,8 @@ function muscleVolumeTextColour(sets,band){
   const {min,max}=band||MUSCLE_BAND_DEFAULT;
   if(!sets) return 'var(--ink-soft)';
   if(sets<min) return '#8A6416';
-  if(sets>max) return '#A83D3D';
-  return 'var(--teal)';
+  if(sets>max) return '#166534'; // v5.6.0: text a shade darker than the green swatch, for legibility
+  return '#16a34a';
 }
 /* Item 5 (v4.58.0): "Muscles by Day" — one compact body figure per day of
    the selected calendar week (all 7, weekends included, per Muhannad's
@@ -13572,7 +13667,7 @@ function computeDayMuscleStatus(date){
   return { doneMuscles, plannedMuscles };
 }
 function dayMuscleFillStyle(mg, status){
-  if(status[mg]==='done') return `fill:var(--teal);fill-opacity:0.85;`;
+  if(status[mg]==='done') return `fill:#22c55e;fill-opacity:0.85;`; // v5.6.0: trained = green
   if(status[mg]==='planned') return `fill:#E9B84A;fill-opacity:0.75;`;
   return `fill:var(--paper-dim);fill-opacity:0.3;`;
 }
@@ -13699,7 +13794,7 @@ function renderDayMuscleBoxes(){
     return `
       <div class="muscle-day-box" style="${isToday?'color:var(--brass);':''}">
         <div style="font-size:11px; font-weight:600;">${lbl}${isToday?' •':''}</div>
-        <div class="page-sub" style="font-size:9.5px; margin-bottom:2px;">${date.slice(5)}</div>
+        <div class="page-sub" style="font-size:9.5px; margin-bottom:2px;">${dm(date)}</div>
         <div class="muscle-day-svg">${bodyFigureMiniSVG(fs, labelFn)}</div>
         <div class="page-sub" style="font-size:9px; min-height:11px;">${hit.length ? '' : 'Nothing'}</div>
       </div>`;
@@ -13717,7 +13812,7 @@ function renderDayMuscleBoxes(){
       <div class="muscle-day-row">${boxes}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--ink-soft);">
         <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#E9B84A;display:inline-block;"></span>Planned</span>
-        <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--teal);display:inline-block;"></span>Done</span>
+        <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span>Done</span>
       </div>
     </div>
   `;
@@ -13746,8 +13841,8 @@ function renderWeeklyVolumePanel(){
         ${mmBodySVG(fs, { click: mg=>`onclick="filterExercisesByMuscle('${mg}')"`, title: mg=>`${LABELS[mg]||mg}: ${vol[mg]||0} sets`, cls:'mm-big', width:240, sel: state.trainingSection==='exercises' ? state.muscleGroupFilter : null })}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--ink-soft);">
           <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#E9B84A;display:inline-block;"></span>Under</span>
-          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--teal);display:inline-block;"></span>In band</span>
-          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#D95B5B;display:inline-block;"></span>Over</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#22c55e;display:inline-block;"></span>In band</span>
+          <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#15803d;display:inline-block;"></span>Over</span>
         </div>
       </div>
       <div style="flex:1;min-width:220px;">
@@ -14816,7 +14911,7 @@ function progressChartHide(svg){
 }
 function svgWeightVolumeChart(rows){
   if(rows.length < 2) return `<div class="page-sub" style="padding:16px 0;text-align:center;">Log this exercise on at least 2 days to see a trend.</div>`;
-  return svgProgressChart({ cls:'wv-chart', labels: rows.map(r=>r.date.slice(5)), line: rows.map(r=>r.topKg), bars: rows.map(r=>r.volume),
+  return svgProgressChart({ cls:'wv-chart', labels: rows.map(r=>dm(r.date)), line: rows.map(r=>r.topKg), bars: rows.map(r=>r.volume),
     unit:' kg', colour:'var(--brass)', aria:'Heaviest working weight and volume per session',
     tips: rows.map(r=>`<b>${humanDateNoRelative(r.date)}</b><br><span class="k">Heaviest weight</span> <b>${cleanKg(r.topKg)} kg</b><br><span class="k">Volume</span> <b>${r.volume.toLocaleString()} kg</b>`) });
 }
@@ -14879,7 +14974,7 @@ function renderTrainingTrendsSubpage(){
         ${idxNow ? `<div class="strength-index-now" style="font-family:var(--font-mono); font-size:26px; font-weight:600; color:${idxNow.pct>=0?'var(--teal)':'var(--flag)'};">${idxNow.pct>0?'+':''}${idxNow.pct}%</div>
           <div class="page-sub" style="font-size:12px; margin-bottom:8px;">Across ${idxNow.n} exercise${idxNow.n===1?'':'s'} trained both in the last 4 weeks and the 4 weeks before.</div>`
           : `<div class="page-sub" style="padding:8px 0;">Needs exercises logged both in the last 4 weeks and the 4 weeks before.</div>`}
-        ${weekly.length >= 2 ? `<div class="page-sub" style="font-size:12px;">Strength index, last 8 weeks</div>${svgProgressChart({ cls:'si-chart', labels: weekly.map(w=>w.label.slice(5)), line: weekly.map(w=>w.value), unit:'%', colour:'var(--teal)', area:true, aria:'Strength index over the last 8 weeks',
+        ${weekly.length >= 2 ? `<div class="page-sub" style="font-size:12px;">Strength index, last 8 weeks</div>${svgProgressChart({ cls:'si-chart', labels: weekly.map(w=>dm(w.label)), line: weekly.map(w=>w.value), unit:'%', colour:'var(--teal)', area:true, aria:'Strength index over the last 8 weeks',
           tips: weekly.map(w=>`<b>Week to ${humanDateNoRelative(w.label)}</b><br><span class="k">Strength index</span> <b>${w.value>0?'+':''}${w.value}%</b>`) })}` : ''}
       </div>
     </div>
@@ -19834,7 +19929,7 @@ function renderSettingsSync(){
         ${syncOn ? `
           <div class="${state.syncMeta.status==='error'?'sync-warning':'newday-summary'}" style="margin-bottom:14px;">
             <div class="row"><span>Status</span><b>${state.syncMeta.status==='syncing'?`Syncing${state.syncMeta.progress&&state.syncMeta.progress.total?` ${Math.round((state.syncMeta.progress.current/state.syncMeta.progress.total)*100)}%`:'…'}`:state.syncMeta.status==='error'||state.syncMeta.dirty?'Pending':'Synced'}</b></div>
-            <div class="row"><span>Last confirmed sync</span><b>${state.syncMeta.lastSyncedAt ? new Date(state.syncMeta.lastSyncedAt).toLocaleString() : 'never'}</b></div>
+            <div class="row"><span>Last confirmed sync</span><b>${state.syncMeta.lastSyncedAt ? dmyTime(state.syncMeta.lastSyncedAt) : 'never'}</b></div>
             ${state.syncMeta.lastError ? `<div class="row"><span>Last error</span><b>${escapeHtml(state.syncMeta.lastError)}</b></div>` : ''}
           </div>
           <button class="btn secondary sm" style="margin-bottom:14px;" onclick="retrySync()">Force Sync Now</button>
@@ -20595,7 +20690,7 @@ function renderSettingsDiagnostics(){
           <div class="diag-log-preview">
             ${errHistory.map(e=>`
               <div class="diag-log-row">
-                <span class="diag-log-time">${new Date(e.t).toLocaleString()}</span>
+                <span class="diag-log-time">${dmyTime(e.t)}</span>
                 <span class="diag-log-cat">${escapeHtml(e.source)}</span>
                 <span class="diag-log-msg">${escapeHtml(e.message)}</span>
               </div>
@@ -20619,7 +20714,7 @@ function renderSettingsDiagnostics(){
         <div class="newday-summary" style="margin-bottom:14px;">
           <div class="row"><span>Sync status</span><b>${state.syncMeta.status}</b></div>
           <div class="row"><span>Unsynced changes pending</span><b>${hasUnsyncedWork() ? 'Yes' : 'No'}</b></div>
-          <div class="row"><span>Last confirmed sync</span><b>${state.syncMeta.lastSyncedAt ? new Date(state.syncMeta.lastSyncedAt).toLocaleString() : 'never'}</b></div>
+          <div class="row"><span>Last confirmed sync</span><b>${state.syncMeta.lastSyncedAt ? dmyTime(state.syncMeta.lastSyncedAt) : 'never'}</b></div>
           <div class="row"><span>Last error</span><b>${state.syncMeta.lastError ? escapeHtml(state.syncMeta.lastError) : 'none'}</b></div>
           <div class="row"><span>Log entries this session</span><b>${diagLog.length}</b></div>
         </div>
@@ -20723,7 +20818,7 @@ function handleImportFile(event){
       return;
     }
     const ok = confirm(
-      `Import this backup from ${backup.exportedAt ? new Date(backup.exportedAt).toLocaleString() : 'an unknown date'}?\n\n` +
+      `Import this backup from ${backup.exportedAt ? dmyTime(backup.exportedAt) : 'an unknown date'}?\n\n` +
       `This REPLACES everything currently in the app. This cannot be undone.`
     );
     event.target.value = '';
@@ -21145,6 +21240,11 @@ function quickDateButtonsHtml(inputId){
   `;
 }
 function setQuickDate(inputId, preset){
+  const input = document.getElementById(inputId);
+  if(input) input.value = quickDate(preset);
+}
+/* The date a quick choice stands for (Tomorrow, In 3 days, In 7 days, Next Sunday, 1st of next month). */
+function quickDate(preset){
   const today = todayStr();
   let result;
   if(preset === 'tomorrow') result = addDays(today, 1);
@@ -21161,8 +21261,7 @@ function setQuickDate(inputId, preset){
     const m = d.getMonth()===11 ? 0 : d.getMonth()+1;
     result = `${y}-${String(m+1).padStart(2,'0')}-01`;
   }
-  const input = document.getElementById(inputId);
-  if(input) input.value = result;
+  return result;
 }
 
 function recurDetailInputHtml(type, detail){
@@ -22046,6 +22145,7 @@ async function submitLocalPasscodeSetup(){
 
 async function init(){
   diagLogEvent('app', `Starting — v${APP_VERSION}, storage: ${usingNativeAppStorage?'Claude':'browser'}`);
+  startDmyBoxes();
   await runPasscodeGate();
   await loadSettingsOnly(); // pick up anything the gate just wrote (pin/passcode), fully
   applyColorTheme(); // before the splash shows, so it reflects the chosen theme from the first frame
