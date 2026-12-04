@@ -12672,7 +12672,7 @@ async function testEdgeBlofin(){
   assert(calls[0].url==='https://openapi.blofin.com/api/v1/account/balance' && h['ACCESS-SIGN']===sign && h['ACCESS-KEY']==='bk' && h['ACCESS-PASSPHRASE']==='bpp' && h['ACCESS-TIMESTAMP']==='1700000000000' && nonce, 'edge #172: Blofin request signed as documented (base64 of the hex HMAC)');
   assert(/accountType=funding/.test(calls[1].url) && calls[1].opt.headers['ACCESS-SIGN']===Buffer.from(nc.createHmac('sha256', 'bsec').update('/api/v1/asset/balances?accountType=funding' + 'GET' + '1700000000000' + calls[1].opt.headers['ACCESS-NONCE']).digest('hex')).toString('base64'), 'edge #172: the query string is part of what is signed');
   let b = JSON.parse(r.body);
-  assert(b.balances.USDT===1025 && b.account.equity===1065 && b.account.balance===1000 && b.account.unrealised===40 && b.account.available===700 && b.account.funding===25, 'edge #172: Blofin futures + funding USDT, equity and free margin, got ' + r.body);
+  assert(b.balances.USDT===1025 && b.account.equity===1065 && b.account.balance===1000 && !('unrealised' in b.account) && b.account.available===700 && b.account.funding===25, 'edge #172: Blofin futures + funding USDT, equity and free margin, got ' + r.body);
   calls = [];
   r = await fn.exchangeCall(env, {exchange:'blofin', action:'positions'}, fake({'/api/v1/account/positions': {code:'0', data:[
     {positionId:'7', instId:'BTC-USDT', positionSide:'net', positions:'-0.5', averagePrice:'60000', markPrice:'61000', margin:'300', unrealizedPnl:'-500', liquidationPrice:'90000', leverage:'10', marginMode:'cross', createTime:'1700000000001'},
@@ -12697,7 +12697,7 @@ async function testEdgeBlofin(){
 async function testV539Trading(){
   const T = (d, h) => Date.UTC(2026, 10, d, h||12);
   const state = {
-    account: {equity:1080, balance:1030, unrealised:50, available:600, funding:0},
+    account: {equity:1080, balance:830, available:600, funding:0},   // balance leaves out isolated margin (as Blofin does)
     positions: [
       {positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, mark:100, margin:100, unrealised:60, liq:95, leverage:10, marginMode:'isolated', opened:T(9)},
       {positionId:'p2', instId:'ETH-USDT', side:'short', size:1, entry:3000, mark:100, margin:150, unrealised:-10, liq:150, leverage:5, marginMode:'cross', opened:T(10)}],
@@ -12758,7 +12758,7 @@ async function testV539Trading(){
   // ... moves onto the closed trade once Blofin closes it
   state.positions = [state.positions[1]];
   state.closed = state.closed.concat([{historyId:'h3', positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, exit:101000, leverage:10, marginMode:'isolated', opened:T(9), closed:T(11), pnl:10, fee:0.4, liquidated:false}]);
-  state.account = {equity:1035, balance:1045, unrealised:-10, available:800, funding:0};
+  state.account = {equity:1035, balance:900, available:800, funding:0};
   sb._writes.length = 0;
   await sb.invTradingSync(4, true);
   const h3 = D.invTrades.find(t=>t.id==='bf-h3');

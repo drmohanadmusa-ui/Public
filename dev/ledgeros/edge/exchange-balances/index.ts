@@ -196,7 +196,7 @@ async function blofin(env, input, f, subtle, now) {
     const fu = await get("/api/v1/asset/balances", { accountType: "funding" });
     const funding = fu.fail ? 0 : (Array.isArray(fu.data) ? fu.data : []).filter(x => String(x.currency).toUpperCase() === "USDT").reduce((t, x) => t + num(x.balance), 0);
     const balance = num(usdt.balance), equity = num(usdt.equity) || num(d && d.totalEquity);
-    return ok({ balances: { USDT: balance + funding }, account: { equity: equity + funding, balance, unrealised: equity - balance, available: num(usdt.available), funding } });
+    return ok({ balances: { USDT: balance + funding }, account: { equity: equity + funding, balance, available: num(usdt.available), funding } });
   }
   if (a === "positions") {
     const g = await get("/api/v1/account/positions"); if (g.fail) return g.fail;

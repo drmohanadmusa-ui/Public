@@ -639,12 +639,15 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.39.0';
+const APP_VERSION = '5.39.1';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.39.1', date:'2026-12-04', changes:[
+    'Trading: the Blofin USDT that LedgerOS compares with its own figure now includes the margin held by open isolated positions (Blofin\u2019s \u201cbalance\u201d leaves it out), so no false difference or Match Blofin appears while a trade is open.',
+  ]},
   {version:'5.39.0', date:'2026-12-03', changes:[
     'Investments → 📉 Trading (#172): a new tab for Blofin leverage trading (USDT perpetual futures), read automatically with your read-only Blofin key. It shows the account value, net money in, total P&L, open P&L, this month’s realised result and the worst drawdown; your open positions with their distance to liquidation; a calendar of daily results; the account value over time; the journal of closed trades with filters (coin, side, month, setup, won or lost, not journalled); and stats (win rate, average win and loss, fees, liquidations, and results by side, coin and setup).',
     'Trading journal: each trade (open or closed) has a ✎ Journal window for the setup, planned stop and target, amount risked (gives the R result), rating, mood, whether you followed your plan, why you entered, what you’d do differently, tags and notes. Add pictures two ways: paste TradingView snapshot links (shown as thumbnails), or paste (Ctrl+V) or choose a screenshot, which is shrunk and saved in Supabase Storage. Pictures load only inside the journal window, so the app stays fast. A journal written on an open trade moves to it when it closes.',
@@ -14268,11 +14271,16 @@ function invLiqAlarms(pid){
   const live = invTradeLive[pid];
   return ((live && live.positions) || []).map(p=>({p, dist:invLiqDistance(p), pct:invPositionLiqPct(pid, p)})).filter(x=>x.dist!==null && x.dist<=x.pct);
 }
-// USDT on Blofin (futures + funding) minus what LedgerOS has as this platform's cash.
+// USDT on Blofin minus what LedgerOS has as this platform's cash. Blofin's own 'balance' leaves out the margin held by
+// isolated positions (v5.39.1), so its USDT is the account value less the open positions' P&L.
 function invTradeBalanceGap(pid){
   const live = invTradeLive[pid];
   if(!live || !live.account) return null;
-  return (Number(live.account.balance)||0) + (Number(live.account.funding)||0) - invPlatformCash(pid).totalUsd;
+  return invTradeWalletUsd(pid) - invPlatformCash(pid).totalUsd;
+}
+function invTradeWalletUsd(pid){
+  const live = invTradeLive[pid];
+  return live && live.account? (Number(live.account.equity)||0) - invTradeUnrealised(pid) : 0;
 }
 function invTradeUnrealised(pid){
   const live = invTradeLive[pid];
@@ -14470,7 +14478,7 @@ function renderInvTradingView(nav){
     <div class="row noprint" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <div><b style="font-size:16px">📉 ${esc(p.name)}</b> <span class="mut" style="font-size:12px">USDT perpetual futures · ${readTxt}</span></div>
       <button class="btn ghost sm" data-traderefresh="1" onclick="invTradingRefresh()" ${live.loading?'disabled':''}>↻ Read Blofin</button></div>
-    ${gap!==null && Math.abs(gap)>=1? `<div class="panel" data-tradegap="1" style="border-color:var(--yellow)">Blofin has <b>$${fmt2((Number(live.account.balance)||0)+(Number(live.account.funding)||0))}</b> USDT; LedgerOS has <b>$${fmt2(cash.totalUsd)}</b> (difference ${usdSigned(gap)}).
+    ${gap!==null && Math.abs(gap)>=1? `<div class="panel" data-tradegap="1" style="border-color:var(--yellow)">Blofin has <b>$${fmt2(invTradeWalletUsd(pid))}</b> USDT; LedgerOS has <b>$${fmt2(cash.totalUsd)}</b> (difference ${usdSigned(gap)}).
       If money went in or out, record the deposit or withdrawal first. Otherwise <button class="btn ghost sm" onclick="invTradeMatchBalance(${pid})">Match Blofin</button> books the difference as a trading result (funding, fees).</div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
       ${kpi('Account value', '$'+fmt2(equity), money(equity*fx)+' SAR', '', 'value')}
