@@ -4,5 +4,5 @@
 import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 html = open(src, encoding='utf-8').read()
-scripts = [s for s in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>', html, re.DOTALL) if 'src=' not in s and s.strip()]
+scripts = [body for attrs, body in re.findall(r'<script(\s[^>]*)?>(.*?)</script>', html, re.DOTALL) if 'src=' not in (attrs or '') and body.strip()]
 open(dst, 'w', encoding='utf-8').write(re.sub(r'\nboot\(\);\s*$', '', '\n;\n'.join(scripts)))

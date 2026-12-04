@@ -8161,6 +8161,9 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV537ForecastScrollLead();
   await testV537MonthlyStaysOpen();
   await testV537Snapshots();
+  await testEdgeBlofin();
+  await testV539Trading();
+  await testV539DailyJobReadsBlofin();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -9242,7 +9245,7 @@ async function testSmsInboxTableIsInEveryTableList(){
   const sb = makeSandbox();
   const sql = vm.runInContext('DB_SCHEMA_CORE', sb);
   assert(/create table if not exists pd_sms_inbox \(/.test(sql) && /'pd_sms_inbox',\s*\n\s*'pd_loans',\s*\n\s*'pd_inv_snapshots',\s*\n\s*'pd_sync_meta'/.test(sql), 'Schema creates pd_sms_inbox and gives it the same RLS policy as every table');
-  assert(/fetchAllRows\('pd_sms_inbox','id'\)/.test(html) && /TOTAL_SOURCES = 29/.test(html), 'The cloud load fetches it (and the splash progress counts it)');
+  assert(/fetchAllRows\('pd_sms_inbox','id'\)/.test(html) && /TOTAL_SOURCES = 30/.test(html), 'The cloud load fetches it (and the splash progress counts it)');
   assert(/SB\.from\('pd_sms_inbox'\)\.delete\(\)\.neq\('id',-1\); bump/.test(html) && /insertWithRetry\('pd_sms_inbox', D\.smsInbox\.map\(smsToRow\)\)/.test(html), 'Restore from backup clears and restores it');
   assert((html.match(/SB\.from\('pd_sms_inbox'\)\.delete\(\)/g)||[]).length===2, 'Wipe-all clears it too');
   const D = vm.runInContext('D', sb); delete D.smsInbox; sb.normalizeDataShape(D);
@@ -10894,7 +10897,7 @@ async function testV514LoanSaveAndTableLists(){
   const html = fs.readFileSync(APP_HTML, 'utf8');
   const sql = vm.runInContext('DB_SCHEMA_CORE', sb);
   assert(/create table if not exists pd_loans \(/.test(sql) && /'pd_loans',\s*\n\s*'pd_inv_snapshots',\s*\n\s*'pd_sync_meta'/.test(sql), 'Schema creates pd_loans with the same RLS policy');
-  assert(/fetchAllRows\('pd_loans','id'\)/.test(html) && /loanRows,invSnapRows\] =/.test(html) && /D\.loans = loanRows\.data\.map\(loanFromRow\)/.test(html), 'Cloud load reads it');
+  assert(/fetchAllRows\('pd_loans','id'\)/.test(html) && /loanRows,invSnapRows,invTradeRows\] =/.test(html) && /D\.loans = loanRows\.data\.map\(loanFromRow\)/.test(html), 'Cloud load reads it');
   assert(/SB\.from\('pd_loans'\)\.delete\(\)\.neq\('id',-1\); bump/.test(html) && /insertWithRetry\('pd_loans', D\.loans\.map\(loanToRow\)\)/.test(html) && (html.match(/SB\.from\('pd_loans'\)\.delete\(\)/g)||[]).length===2, 'Restore and wipe-all clear and restore it');
   assert(/loans: parsed\.loans\|\|\[\]/.test(html), 'Restore from a backup file keeps the loans');
   const D2 = vm.runInContext('D', sb); delete D2.loans; sb.normalizeDataShape(D2);
@@ -12404,6 +12407,7 @@ async function testV535RealEstateFeedsProvisions(){
   if(!sb.document.getElementById('app')) sb.document.body.insertAdjacentHTML('beforeend', '<div id="app"></div>');
   sb.document.body.insertAdjacentHTML('beforeend', '<div id="provisionGroupsList"></div>');
   vm.runInContext('reExpandedBuildings.add(1)', sb);
+  sb.__set('reWindowStart', '2026-11');   // the window opens on the real month at load; pin it to the test's month
   const calls = []; sb.__set('syncWrite', async (table, kind, row)=>{ calls.push({table, row}); return {ok:true}; });
   const toasts = []; sb.__set('toast', m=>toasts.push(m));
   sb.__set('blockIfSyncing', ()=>false);
@@ -12645,4 +12649,200 @@ async function testV537Snapshots(){
   assert(/6,600/.test((q('[data-snapbar="2026-11"]')||{}).textContent||''), 'The person buttons show that person’s value');
   D.invSnapshots = []; sb.renderInvestmentsPage();
   assert(/No snapshots yet/.test(sb.document.getElementById('app').textContent), 'No snapshots: a plain explanation');
+}
+
+// v5.39 (#172): Blofin leverage trading — the edge function's Blofin reads.
+async function testEdgeBlofin(){
+  const nc = require('crypto');
+  const src = fs.readFileSync(path.join(__dirname, 'edge', 'exchange-balances', 'index.ts'), 'utf8').replace(/^export /mg, '');
+  const fn = new Function('TextEncoder', 'btoa', 'atob', src + '\nreturn {exchangeCall};')(TextEncoder, btoa, atob);
+  const env = {BLOFIN_API_KEY:'bk', BLOFIN_API_SECRET:'bsec', BLOFIN_API_PASSPHRASE:'bpp'};
+  let calls = [];
+  const fake = byPath => async (url, opt)=>{ calls.push({url, opt}); const p = new URL(url).pathname; const body = typeof byPath[p]==='function'? byPath[p](url) : byPath[p];
+    return {ok:true, status:200, text: async()=>JSON.stringify(body || {code:'0', data:[]})}; };
+  let r = await fn.exchangeCall({BLOFIN_API_KEY:'bk', BLOFIN_API_SECRET:'s'}, {exchange:'blofin'}, fake({}), crypto.subtle, 1);
+  assert(r.status===400 && /BLOFIN_API_PASSPHRASE/.test(r.body) && !calls.length, 'edge #172: a missing Blofin secret is named, no call made');
+  r = await fn.exchangeCall(env, {exchange:'blofin', action:'trades', symbol:'BTCUSDT', startTime:1, endTime:2}, fake({}), crypto.subtle, 1);
+  assert(r.status===400 && /Unknown action/.test(r.body) && !calls.length, 'edge #172: Blofin has no spot trades action');
+  r = await fn.exchangeCall(env, {exchange:'blofin'}, fake({
+    '/api/v1/account/balance': {code:'0', data:{totalEquity:'0', details:[{currency:'USDT', balance:'1000', equity:'1040', available:'700'}]}},
+    '/api/v1/asset/balances': {code:'0', data:[{currency:'USDT', balance:'25'}, {currency:'BTC', balance:'1'}]}}), crypto.subtle, 1700000000000);
+  const h = calls[0].opt.headers, nonce = h['ACCESS-NONCE'];
+  const sign = Buffer.from(nc.createHmac('sha256', 'bsec').update('/api/v1/account/balance' + 'GET' + '1700000000000' + nonce).digest('hex')).toString('base64');
+  assert(calls[0].url==='https://openapi.blofin.com/api/v1/account/balance' && h['ACCESS-SIGN']===sign && h['ACCESS-KEY']==='bk' && h['ACCESS-PASSPHRASE']==='bpp' && h['ACCESS-TIMESTAMP']==='1700000000000' && nonce, 'edge #172: Blofin request signed as documented (base64 of the hex HMAC)');
+  assert(/accountType=funding/.test(calls[1].url) && calls[1].opt.headers['ACCESS-SIGN']===Buffer.from(nc.createHmac('sha256', 'bsec').update('/api/v1/asset/balances?accountType=funding' + 'GET' + '1700000000000' + calls[1].opt.headers['ACCESS-NONCE']).digest('hex')).toString('base64'), 'edge #172: the query string is part of what is signed');
+  let b = JSON.parse(r.body);
+  assert(b.balances.USDT===1025 && b.account.equity===1065 && b.account.balance===1000 && b.account.unrealised===40 && b.account.available===700 && b.account.funding===25, 'edge #172: Blofin futures + funding USDT, equity and free margin, got ' + r.body);
+  calls = [];
+  r = await fn.exchangeCall(env, {exchange:'blofin', action:'positions'}, fake({'/api/v1/account/positions': {code:'0', data:[
+    {positionId:'7', instId:'BTC-USDT', positionSide:'net', positions:'-0.5', averagePrice:'60000', markPrice:'61000', margin:'300', unrealizedPnl:'-500', liquidationPrice:'90000', leverage:'10', marginMode:'cross', createTime:'1700000000001'},
+    {positionId:'8', instId:'ETH-USDT', positionSide:'net', positions:'0', averagePrice:'1', markPrice:'1'}]}}), crypto.subtle, 5);
+  b = JSON.parse(r.body);
+  assert(b.rows.length===1 && b.rows[0].side==='short' && b.rows[0].size===0.5 && b.rows[0].liq===90000 && b.rows[0].unrealised===-500 && b.rows[0].opened===1700000000001, 'edge #172: open positions read, empty ones left out, a negative net position is a short');
+  calls = [];
+  const page = (from, n) => Array.from({length:n}, (_, i)=>({historyId:String(from-i), positionId:'p'+(from-i), instId:'SOL-USDT', positionSide:'long', closePositions:'2', openAveragePrice:'100', closeAveragePrice:'110',
+    leverage:'5', marginMode:'isolated', createTime:String(1000+from-i), updateTime:String(2000+from-i), realizedPnl:'19.5', fee:'0.5', liquidationPositions: i===0? '2' : '0'}));
+  r = await fn.exchangeCall(env, {exchange:'blofin', action:'closed'}, fake({'/api/v1/account/positions-history': url => ({code:'0', data: /after=/.test(url)? page(100, 30) : page(200, 100)})}), crypto.subtle, 5);
+  b = JSON.parse(r.body);
+  assert(calls.length===2 && /after=101/.test(calls[1].url) && b.rows.length===130 && b.rows[0].historyId==='200' && b.rows[0].exit===110 && b.rows[0].pnl===19.5 && b.rows[0].liquidated && !b.rows[1].liquidated, 'edge #172: all closed trades read, page by page (100 at a time)');
+  calls = [];
+  r = await fn.exchangeCall(env, {exchange:'blofin', action:'closed', startTime:2150}, fake({'/api/v1/account/positions-history': url => ({code:'0', data: /after=/.test(url)? page(100, 30) : page(200, 100)})}), crypto.subtle, 5);
+  b = JSON.parse(r.body);
+  assert(calls.length===1 && b.rows.length===51 && b.rows.every(x=>x.closed>=2150), 'edge #172: since a date, it stops paging once past it');
+  r = await fn.exchangeCall(env, {exchange:'blofin', action:'positions'}, async()=>({ok:true, status:200, text: async()=>JSON.stringify({code:'152401', msg:'Invalid API key'})}), crypto.subtle, 5);
+  assert(r.status>=400 && /Invalid API key/.test(r.body), 'edge #172: a Blofin error message is passed on');
+}
+
+// v5.39 (#172): the app side — import, cash, alarms, matching, journal, tab, boxes, pictures.
+async function testV539Trading(){
+  const T = (d, h) => Date.UTC(2026, 10, d, h||12);
+  const state = {
+    account: {equity:1080, balance:1030, unrealised:50, available:600, funding:0},
+    positions: [
+      {positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, mark:100, margin:100, unrealised:60, liq:95, leverage:10, marginMode:'isolated', opened:T(9)},
+      {positionId:'p2', instId:'ETH-USDT', side:'short', size:1, entry:3000, mark:100, margin:150, unrealised:-10, liq:150, leverage:5, marginMode:'cross', opened:T(10)}],
+    closed: [
+      {historyId:'h1', positionId:'q1', instId:'SOL-USDT', side:'long', size:2, entry:100, exit:130, leverage:5, marginMode:'isolated', opened:T(2), closed:T(3), pnl:50, fee:2, liquidated:false},
+      {historyId:'h2', positionId:'q2', instId:'DOGE-USDT', side:'short', size:100, entry:1, exit:1.2, leverage:20, marginMode:'cross', opened:T(4), closed:T(5), pnl:-20, fee:1, liquidated:true}],
+  };
+  const bodies = [];
+  const sb = v56Sandbox({
+    invPlatforms: [{id:1, name:'Binance'}, {id:2, name:'Phantom'}, {id:3, name:'Robo Fund', isRobo:true, outAcc:30101, roboValue:1000, roboValueDate:'2026-11-01'}, {id:4, name:'Blofin', outAcc:10201}],
+    invCashMovements: [{id:1, platformId:4, date:'2026-11-01', kind:'deposit', usdAmount:1000, owners:[{ownerId:1, usd:1000, sar:3750}]},
+                       {id:2, platformId:1, date:'2026-11-01', kind:'deposit', usdAmount:5, owners:[{ownerId:1, usd:5, sar:18.75}]}],
+    invTrades: [],
+  }, [[/\/functions\/v1\/exchange-balances$/, (url, opts)=>{ const b = JSON.parse(opts.body); bodies.push(b);
+    if(b.exchange!=='blofin') return {error:'no'};
+    if(!b.action) return {balances:{USDT:state.account.balance}, account:state.account};
+    if(b.action==='positions') return {rows:state.positions};
+    return {rows:state.closed}; }],
+    [/\/storage\/v1\/object\/ledgeros-trades\//, {Key:'ok'}]]);
+  const D = vm.runInContext('D', sb), q = s=>sb.document.querySelector(s);
+  sb.__set('syncWriteMany', async ops=>{ for(const o of ops) sb._writes.push({t:o.table, op:o.kind, row:o.row}); return ops.map(()=>({ok:true})); });
+  assert(sb.invIsBlofin(D.invPlatforms[3]) && !sb.invIsBlofin(D.invPlatforms[0]) && !sb.invIsBlofin({name:'Blofin', isRobo:true}), '#172: the Blofin platform is found by its name');
+  // first read: all history, account and positions
+  await sb.invTradingSync(4, true);
+  assert(bodies.length===3 && bodies[2].action==='closed' && !bodies[2].startTime, '#172: the first read imports all past trades');
+  assert(D.invTrades.length===2 && D.invTrades.find(t=>t.id==='bf-h1').pnl===50 && D.invTrades.find(t=>t.id==='bf-h2').liquidated && D.invTrades.every(t=>t.date==='2026-11-03' || t.date==='2026-11-05'), '#172: closed trades saved with their close date, got ' + JSON.stringify(D.invTrades.map(t=>t.id+' '+t.date)));
+  const tw = sb._writes.filter(w=>w.t==='pd_inv_trades');
+  assert(tw.length===2 && tw.every(w=>!('journal' in w.row)) && tw[0].row.inst_id && tw[0].row.entry_date, '#172: the import writes the numbers only (a journal from another device is never overwritten)');
+  const vl = sb._writes.find(w=>w.t==='pd_inv_robo_value_log');
+  assert(vl && vl.row.platform_id===4 && vl.row.entry_date==='2026-11-12' && Math.abs(vl.row.value-1080*3.75)<0.01, '#172: the day\'s account value is logged in SAR');
+  // the cash engine: profit stays on Blofin
+  let cash = sb.invPlatformCash(4);
+  assert(Math.abs(cash.totalUsd-1030)<1e-9 && Math.abs(cash.profitUsd-30)<1e-9, '#172: trade results are Blofin cash, counted as profit, got ' + JSON.stringify({t:cash.totalUsd, p:cash.profitUsd}));
+  assert(sb.invTradeBalanceGap(4)===0, '#172: no gap when LedgerOS matches Blofin');
+  assert(!sb.invPlatformsWithCash().some(x=>x.p.id===4) && /^\$5\.00 cash waiting/.test((sb.invNeedsYouItems().find(i=>i.key==='cash')||{}).text||''), '#172: Blofin\'s USDT is not "cash waiting to buy"');
+  // a second read asks only for trades since the newest one (minus 3 days) and adds nothing twice
+  bodies.length = 0; sb._writes.length = 0;
+  await sb.invTradingSync(4, true);
+  assert(bodies[2].startTime===T(5)-3*86400000 && !sb._writes.some(w=>w.t==='pd_inv_trades') && D.invTrades.length===2, '#172: later reads fetch only recent trades; nothing is saved twice');
+  // liquidation alarms: default % from Settings, own % per trade
+  let items = sb.invNeedsYouItems();
+  assert(items.some(i=>i.key==='liqp1' && /5\.0% from liquidation/.test(i.text)) && !items.some(i=>i.key==='liqp2'), '#172: BTC 5% from liquidation alarms at the default 10%; ETH (50% away) does not');
+  assert(Math.abs(sb.invLiqDistance(state.positions[1])-50)<1e-9 && sb.invLiqDistance({mark:100, liq:0})===null, '#172: a short\'s distance is liq above the price');
+  await sb.setTradeSettings({liqPct:3});
+  assert(sb.getTradeSettings().liqPct===3 && !sb.invLiqAlarms(4).length, '#172: the default alarm % is a setting');
+  await sb.setTradeSettings({liqPct:10});
+  // the journal of an open trade (its own alarm %) ...
+  const hid = sb.invTradeHolderId(state.positions[0]);
+  sb.openInvTradeJournal(hid);
+  assert(q('#tradeJournal') && q('#tj_liqPct') && q('#tj_setup').options.length>=6, '#172: an open trade has a journal window with its own alarm %');
+  q('#tj_setup').value = 'Breakout'; q('#tj_reason').value = 'Range break on volume'; q('#tj_liqPct').value = '4';
+  q('#tj_tv').value = 'https://www.tradingview.com/x/AbC123xy/';
+  sb._writes.length = 0;
+  await sb.saveInvTradeJournal();
+  const holder = D.invTrades.find(t=>t.id===hid);
+  assert(holder && holder.kind==='open' && holder.journal.setup==='Breakout' && holder.journal.liqPct===4 && sb._writes.some(w=>w.t==='pd_inv_trades' && w.row.id===hid && w.row.journal.reason), '#172: the open trade\'s journal is saved');
+  assert(!sb.invLiqAlarms(4).length, '#172: its own 4% alarm replaces the default 10%');
+  // ... moves onto the closed trade once Blofin closes it
+  state.positions = [state.positions[1]];
+  state.closed = state.closed.concat([{historyId:'h3', positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, exit:101000, leverage:10, marginMode:'isolated', opened:T(9), closed:T(11), pnl:10, fee:0.4, liquidated:false}]);
+  state.account = {equity:1035, balance:1045, unrealised:-10, available:800, funding:0};
+  sb._writes.length = 0;
+  await sb.invTradingSync(4, true);
+  const h3 = D.invTrades.find(t=>t.id==='bf-h3');
+  assert(h3 && h3.journal.setup==='Breakout' && !D.invTrades.some(t=>t.id===hid) && sb._writes.some(w=>w.op==='delete' && w.row.id===hid) && sb._writes.some(w=>w.row.id==='bf-h3' && w.row.journal && w.row.journal.reason), '#172: the journal moves to the closed trade; the open-trade row is removed');
+  // balance gap and Match Blofin
+  cash = sb.invPlatformCash(4);
+  assert(Math.abs(sb.invTradeBalanceGap(4)-5)<1e-9 && sb.invNeedsYouItems().some(i=>i.key==='tradegap'), '#172: a difference with Blofin is shown in Needs you, got ' + sb.invTradeBalanceGap(4));
+  await sb.invTradeMatchBalance(4);
+  assert(Math.abs(sb.invTradeBalanceGap(4))<1e-9 && D.invTrades.some(t=>t.kind==='adj' && Math.abs(t.pnl-5)<1e-9) && Math.abs(sb.invPlatformCash(4).profitUsd-45)<1e-9, '#172: Match Blofin books the difference as a trading result');
+  items = sb.invNeedsYouItems();
+  assert(items.some(i=>i.key==='tradejournal' && /2 closed trades not journalled/.test(i.text) && i.minor), '#172: closed trades without a journal are a minor Needs you item');
+  // holdings and boxes on Mine
+  const hs = sb.invOwnerHoldings(1).find(h=>h.platform.id===4);
+  assert(hs && Math.abs(hs.valueSar-(1045-10)*3.75)<0.01, '#172: Blofin\'s value is its USDT plus the open P&L, got ' + (hs && hs.valueSar));
+  sb.setInvView('mine');
+  assert(q('[data-tradebox="value"]') && q('[data-tradebox="open"]') && q('[data-tradebox="realised"]') && /ETH short 5×/.test(q('[data-tradebox="open"]').textContent), '#172: Mine shows the Blofin box, open positions and realised boxes');
+  assert(/All time/.test(q('[data-tradebox="realised"]').textContent) && /Alltime\+\$40\.00/.test(q('[data-tradebox="realised"]').textContent.replace(/\s+/g,'')), '#172: realised all time counts closed trades (the balance match stays in cash), got ' + q('[data-tradebox="realised"]').textContent.replace(/\s+/g,' '));
+  // the Trading tab
+  sb.setInvView('trading');
+  assert(/Trading/.test(sb.invNavHTML()) && q('[data-tradekpi="value"]') && /\$1,035\.00/.test(q('[data-tradekpi="value"]').textContent) && q('[data-tradeopen="1"]') && q('[data-tradecal="2026-11"]') && q('[data-tradestats]'), '#172: the Trading tab shows KPIs, open positions, calendar and stats');
+  assert(q('[data-calday="2026-11-03"]') && q('[data-tradejournal="3"]') && q('[data-trade="bf-h3"]'), '#172: calendar days and the journal list of closed trades');
+  sb.setInvTradeFilter('coin', 'SOL');
+  assert(q('[data-tradejournal="1"]') && q('[data-trade="bf-h1"]') && !q('[data-trade="bf-h2"]'), '#172: the journal list filters by coin');
+  sb.clearInvTradeFilter();
+  const st = sb.invTradeStats(sb.invClosedTrades(4));
+  assert(st.n===3 && Math.abs(st.pnl-40)<1e-9 && Math.abs(st.winRate-200/3)<1e-6, '#172: stats from closed trades, got ' + JSON.stringify(st));
+  // pictures: TradingView links become thumbnails; screenshots go to Storage, shown only in the window
+  assert(sb.invTvImage('https://www.tradingview.com/x/AbC123xy/')==='https://s3.tradingview.com/snapshots/a/AbC123xy.png' && sb.invTvImage('https://example.com')===null, '#172: a TradingView snapshot link maps to its picture');
+  assert(!/s3\.tradingview\.com|storage\/v1/.test(sb.document.getElementById('app').innerHTML), '#172: no pictures load on the Trading tab itself (kept light)');
+  sb.openInvTradeJournal('bf-h3');
+  assert(q('[data-tvpic] img[loading="lazy"]') && /snapshots\/a\/AbC123xy\.png/.test(q('[data-tvpic] img').getAttribute('src')), '#172: the journal window shows the chart thumbnail, lazy-loaded');
+  sb._calls.length = 0;
+  const up = await sb.invTradeUploadImage('bf-h3', {size:1});
+  const c = sb._calls.find(x=>/\/storage\/v1\/object\/ledgeros-trades\/bf-h3\//.test(x.url));
+  assert(c && c.opts.method==='POST' && c.opts.headers['Content-Type']==='image/jpeg' && /^bf-h3\/\d+-[a-z0-9]+\.jpg$/.test(up.path)
+    && sb.invTradeImageUrl(up.path).startsWith('https://test.example.co/storage/v1/object/public/ledgeros-trades/bf-h3/'), '#172: a screenshot is uploaded to the trade-pictures bucket and read from its public address');
+  // the monthly update counts Blofin as done once its value is read this month; no wallet check for it
+  const mr = sb.mrInvRows().find(r=>r.p.id===4);
+  assert(mr && mr.done && mr.auto && !mr.wallet, '#172: Blofin is updated by itself in the monthly update');
+  // portfolio history counts Blofin's daily value
+  const withB = sb.invPortfolioHistory(false).find(x=>x.date==='2026-11-12').value;
+  D.invPlatforms[3].name = 'Other';
+  const without = sb.invPortfolioHistory(false).find(x=>x.date==='2026-11-12').value;
+  D.invPlatforms[3].name = 'Blofin';
+  assert(Math.abs((withB-without)-1035*3.75)<0.01, '#172: the value history includes Blofin\'s daily account value');
+  // database: new table, same access rule as every table; backup restore and wipe include it
+  const sql = vm.runInContext('DB_SCHEMA_CORE', sb), html = fs.readFileSync(APP_HTML, 'utf8');
+  assert(/create table if not exists pd_inv_trades \(\s*\n\s*id\s+text primary key/.test(sql) && /position_id\s+text/.test(sql) && /journal\s+jsonb/.test(sql) && /'pd_inv_robo_value_log',\s*\n\s*'pd_inv_trades',/.test(sql), '#172: schema creates pd_inv_trades with the same RLS policy');
+  assert(/fetchAllRows\('pd_inv_trades','id'\)/.test(html) && /D\.invTrades = invTradeRows\.data\.map\(invTradeFromRow\)/.test(html) && /invTrades: parsed\.invTrades\|\|\[\]/.test(html)
+    && (html.match(/from\('pd_inv_trades'\)\.delete\(\)/g)||[]).length===2 && /insertWithRetry\('pd_inv_trades'/.test(html), '#172: load, restore and wipe include the trades');
+  const back = sb.invTradeFromRow(sb.invTradeRow(h3));
+  assert(back.id==='bf-h3' && back.posId==='p1' && back.pnl===10 && back.journal.setup==='Breakout' && back.openedAt===T(9) && back.date==='2026-11-11', '#172: row round trip');
+}
+// v5.39 (#172): the daily job also reads Blofin — the account value and trades closed in the last 3 days.
+async function testV539DailyJobReadsBlofin(){
+  const ctx = loadEdgeFunction();
+  const calls = [];
+  let keySet = true;
+  ctx.fetch = async (url, opts)=>{
+    calls.push({url:String(url), opts});
+    const j = (b, status) => ({ok:(status||200)<300, status:status||200, json: async()=>b, text: async()=>''});
+    if(/pd_ui_prefs/.test(url)) return j([{dismissals:{}}]);
+    if(/pd_inv_positions/.test(url)) return j([]);
+    if(/pd_inv_platforms/.test(url)) return j([{id:3, name:'Blofin Robo', is_robo:true}, {id:7, name:'Blofin', is_robo:false}]);
+    if(/pd_inv_settings/.test(url)) return j([{fx_usd_sar:3.75}]);
+    if(/exchange-balances/.test(url)){
+      if(!keySet) return j({error:'Blofin key not set up: add BLOFIN_API_KEY as Edge Function secrets'}, 400);
+      const b = JSON.parse(opts.body);
+      if(!b.action) return j({account:{equity:1200}});
+      return j({rows:[{historyId:'h9', positionId:'p9', instId:'SOL-USDT', side:'long', size:2, entry:100, exit:120, leverage:5, marginMode:'isolated', opened:Date.UTC(2026,10,10), closed:Date.UTC(2026,10,11,8), pnl:39, fee:1, liquidated:false}]});
+    }
+    if(/pd_inv_robo_value_log|pd_inv_trades/.test(url)) return j({});
+    return j({}, 404);
+  };
+  const r = await ctx.runDailyClose({supabaseUrl:'https://test.example.co/', serviceKey:'svc', now:'2026-11-12T00:05:00Z'});
+  const ex = calls.filter(c=>/exchange-balances/.test(c.url)), val = calls.find(c=>/pd_inv_robo_value_log\?on_conflict=id/.test(c.url)), tr = calls.find(c=>/pd_inv_trades\?on_conflict=id/.test(c.url));
+  const v = val && JSON.parse(val.opts.body)[0], t = tr && JSON.parse(tr.opts.body)[0];
+  const sb = v56Sandbox();
+  assert(r.blofin && r.blofin.trades===1 && !r.errors.length && ex.length===2 && ex[0].opts.headers.Authorization==='Bearer svc' && JSON.parse(ex[1].opts.body).startTime===Date.parse('2026-11-12T00:05:00Z')-3*864e5, '#172: the daily job reads Blofin with the service key, trades of the last 3 days, got ' + JSON.stringify(r));
+  assert(v && v.id===sb.invCloseValId(7, '2026-11-11') && v.platform_id===7 && v.value===4500 && /merge-duplicates/.test(val.opts.headers.Prefer), '#172: it logs Blofin\'s value (SAR) for the day, same id as the app');
+  assert(t && t.id==='bf-h9' && t.entry_date==='2026-11-11' && t.pnl===39 && t.position_id==='p9' && !('journal' in t) && /merge-duplicates/.test(tr.opts.headers.Prefer), '#172: closed trades saved without touching the journal');
+  const back = sb.invTradeFromRow(t);
+  assert(back.id==='bf-h9' && back.platformId===7 && back.kind==='trade' && back.date==='2026-11-11', '#172: the job\'s rows read back in the app');
+  keySet = false; calls.length = 0;
+  const r2 = await ctx.runDailyClose({supabaseUrl:'https://test.example.co/', serviceKey:'svc', now:'2026-11-12T00:05:00Z'});
+  assert(r2.blofin && /not set up/.test(r2.blofin.skipped) && !r2.errors.length && !calls.some(c=>/pd_inv_trades|robo_value_log/.test(c.url)), '#172: with no Blofin key yet, the job skips it quietly');
 }
