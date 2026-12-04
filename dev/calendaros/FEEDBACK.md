@@ -540,3 +540,19 @@ Answers 2026-12-01: Q123 A, Q124 A, Q125 B + "Add an edit grid / edit boxes butt
 Answers 2026-12-01 (build session): Q125 reading confirmed; Q128 A, Q129 A ("go ahead with your recommendation, and ship"). Storage checked: the switch lives in `training_goals` (jsonb, already synced), so no SQL.
 Shipped as v5.5.0 (108, 109, 111, 112, 113, 114). No SQL.
 
+
+## Batch 2026-12-04 (15): exported list, 0/4 done (after v5.5.0)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 115 | (his 1) Training plans, when achieved, show in pink; they should show in green. | change | question asked (Q130: which screen) |
+| 116 | (his 2) Dates should be DD/MM/YYYY everywhere in the app. | change | question asked (Q131, Q132) |
+| 117 | (his 3) The date picker isn't visible in dark mode. | bug | agreed in principle: night-mode date boxes get a light icon and a dark calendar (no question; also covered by Q132 A) |
+| 118 | (his 4) Move should open its own pop-up with the quick choices (Tomorrow, In 7 days, ...) and a date picker, so I can move a task without going into Edit. | change | question asked (Q133) |
+
+Facts:
+- 115: no screen colours a completed training day pink in code. Nearest match: the Training body map and muscle list colour a muscle teal when its weekly sets are in its target range and red-pink (#D95B5B) when above its MAX ("Over"). The Plan calendar's day dot is coloured by session type, not by done. With the Rose palette, accents are pink.
+- 116: app text dates come from `humanDate` ("Tue, Dec 1", or Today / Tomorrow / Yesterday) and `fullDate` ("Tuesday, December 1, 2026"). The 22 date boxes are the browser's own (`<input type="date">`), which show the device's region format (his shows MM/DD/YYYY) and cannot be set by the page.
+- 117: confirmed by screenshot: in night mode the date box text is light but the calendar icon is black on dark (`color-scheme` not set to dark), and the pop-up calendar opens light.
+- 118: Move (task row and details panel) opens the edit window at the date (`openTaskMove`). Reusable: `quickDateButtonsHtml` (Tomorrow, In 3 days, In 7 days, Next Sunday, 1st of next month), `moveOneTimeTo`, `rescheduleOccurrence` (repeating: the original day is marked missed; "Done, Move It" exists).
+Questions: Q130 which screen shows the pink? Best guess: the Training body map / muscle list, where "Over" (above the weekly MAX) is red-pink. If so: A (rec.) reaching the target shows green, in band and over both (over a darker green, with the "Over" label kept so the AI still sees it), B only in band green, over stays red, C another screen (tell me which). Q131 text dates: A (rec.) every date the app writes becomes DD/MM/YYYY, keeping the weekday and the words Today / Tomorrow / Yesterday ("Tue 01/12/2026", header "Tuesday 01/12/2026"), B numbers only everywhere ("01/12/2026"). Q132 date boxes: A (rec.) the app's own date box shows DD/MM/YYYY and a tap opens the device's own calendar, same on every device and in night mode, B leave the boxes and change the region setting on each device (no app change; the work PC may not allow it). Q133 the Move pop-up: A (rec.) a quick choice moves the task at once and closes; the date picker plus a Move button for any other date; repeating tasks keep today's rule (original day marked missed) and keep "Done, Move It"; B quick choices only fill in the date, then Move.
