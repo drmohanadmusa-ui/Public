@@ -8164,6 +8164,9 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testEdgeBlofin();
   await testV539Trading();
   await testV539DailyJobReadsBlofin();
+  await testV540Batch();
+  await testV540BudgetActualsAndCompare();
+  await testV540MonthChecklists();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -12845,4 +12848,152 @@ async function testV539DailyJobReadsBlofin(){
   keySet = false; calls.length = 0;
   const r2 = await ctx.runDailyClose({supabaseUrl:'https://test.example.co/', serviceKey:'svc', now:'2026-11-12T00:05:00Z'});
   assert(r2.blofin && /not set up/.test(r2.blofin.skipped) && !r2.errors.length && !calls.some(c=>/pd_inv_trades|robo_value_log/.test(c.url)), '#172: with no Blofin key yet, the job skips it quietly');
+}
+// v5.40 (#173-#180): Balances button, check times, Dashboard after posting, month checklists, unchanged-figure Enter,
+// budget grid actuals + compare, tab icon, select-on-Enter. All figures invented.
+async function testV540Batch(){
+  // ---- #174: check time ----
+  const sb = v56Sandbox();
+  const D = vm.runInContext('D', sb);
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  const local = new Date(2026, 11, 4, 14, 32);
+  assert(sb.invFmtChecked(local.toISOString())==='04/12/2026 14:32' && sb.invFmtChecked('')==='' && sb.invFmtChecked('nope')==='', '#174: DD/MM/YYYY HH:mm');
+  vm.runInContext('D.uiPrefs.dismissals.invChecked = {prices:' + JSON.stringify(local.toISOString()) + ', bal:{}}', sb);
+  assert(/Prices checked 04\/12\/2026 14:32/.test(sb.invPricesBarHTML()), '#174: the prices bar shows the synced check time, got ' + sb.invPricesBarHTML().replace(/<[^>]+>/g,' ').slice(0,200));
+  sb._writes.length = 0;
+  await sb.invStampChecked({prices:true, bal:[1]});
+  const w = sb._writes.filter(x=>x.t==='pd_ui_prefs').pop();
+  assert(w && w.row.dismissals.invChecked.bal[1] && w.row.dismissals.invChecked.prices && w.row.dismissals.invChecked.bal[1]===w.row.dismissals.invChecked.prices, '#174: the stamp is saved with the synced settings (all devices see it)');
+  // ---- #173: Update balances ----
+  await sb.saveInvPriceCfg({wallets:{2:[{chain:'solana', address:'So1anaWa11et111111111111111111111111111111'}]}});
+  D.invPlatforms.push({id:9, name:'KuCoin'}, {id:10, name:'Blofin'});
+  assert(sb.invAutoBalancePlatforms().map(p=>p.id).join()==='1,2,9,10', '#173: automated platforms = exchange keys, wallets, Blofin (not the robo)');
+  assert(/invUpdateAllBalances\(\)/.test(sb.invPricesBarHTML()), '#173: the prices bar has a Balances button');
+  sb.__set('invBinanceBalances', async ex=>({ETH:1.5, USDT:20, USDC:7}));
+  sb.__set('invReadPlatformWallet', async pid=>{ const r = {rows:[], untracked:0, error:'Solana: down', at:'x'}; vm.runInContext('invWalletResults['+pid+'] = '+JSON.stringify(r), sb); return r; });
+  let bf = 0; sb.__set('invTradingSync', async ()=>{ bf++; return {error:null}; });
+  sb._writes.length = 0;
+  const res = await sb.invUpdateAllBalances();
+  const by = id => res.find(x=>x.p.id===id);
+  assert(res.length===4 && by(1).ok && /changed/.test(by(1).note) && !by(2).ok && by(2).note==='Solana: down' && by(9).ok && by(10).ok && bf===1, '#173: every platform gets a line; one failing does not stop the rest, got ' + JSON.stringify(res.map(x=>[x.p.id, x.ok, x.note])));
+  const eth = D.invPositions.find(p=>p.ticker==='ETH' && p.platformId===1);
+  assert(eth.stmtUnits===1.5 && eth.stmtDate==='2026-11-12' && sb.invPlatformById(1).stmtCashUsd===7, '#173: units and cash are saved as the checked figures (USDT is a position here, USDC the cash)');
+  assert(sb.invPlatformById(9).stmtCashUsd===27 && sb.invPlatformById(9).stmtDate==='2026-11-12', '#173: an exchange holding only cash (no positions) is saved too');
+  assert(!D.invTransactions.some(t=>t.date==='2026-11-12'), '#173: no transactions are logged');
+  const ch = sb.invChecked();
+  assert(ch.bal[1] && ch.bal[9] && ch.bal[10] && !ch.bal[2], '#174: failed platforms are not stamped as checked, got ' + JSON.stringify(ch.bal));
+  assert(sb.document.querySelectorAll('#modalRoot [data-balres]').length===4 && /Solana: down/.test(sb.document.getElementById('modalRoot').textContent), '#173: the result window lists each platform');
+  assert(/Balances checked \d\d\/\d\d\/\d{4} \d\d:\d\d/.test(sb.invPricesBarHTML()), '#174: the bar shows when balances were checked');
+  // ---- #175: Dashboard after posting ----
+  const pj = sb.postJV.toString();
+  assert(/else go\('dashboard'\)/.test(pj) && !/go\('ledger'\)/.test(pj), '#175: posting a JV goes to the Dashboard');
+  // ---- #180: Enter selects the next field ----
+  const sb2 = makeSandbox();
+  sb2.document.body.insertAdjacentHTML('afterbegin', '<nav id="nav"></nav><div id="modalRoot"></div>');
+  sb2.renderNewJV();
+  const jd = vm.runInContext('jvDraft', sb2);
+  jd.lines[0].descr = 'Groceries'; jd.lines[0].amt = '123.45'; jd.lines[1].acc = ''; jd.lines[1].descr = 'Fuel';
+  sb2.renderNewJV();
+  const el = id => sb2.document.getElementById(id), sel = e => e.selectionStart===0 && e.selectionEnd===e.value.length && e.value.length>0;
+  sb2.jvAccKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvDescr_0') && sel(el('jvDescr_0')), '#180: Enter in Account selects the Description text');
+  sb2.jvDescrKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvAmt_0') && sel(el('jvAmt_0')), '#180: Enter in Description selects the Amount');
+  sb2.jvAmtKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvAcc_1'), '#180: Enter in Amount still moves to the next line\'s Account');
+  assert(/onmousedown="this\._m=1"/.test(el('jvAmt_0').outerHTML) && /this\.select\(\)/.test(el('jvAmt_0').getAttribute('onfocus')), '#180: Tab into the Amount selects it (a mouse click keeps the cursor)');
+  // ---- #177: Enter on an unchanged figure ----
+  const sb3 = invCashSandbox({
+    invPlatforms:[{id:1, name:'Raseed', stmtCashUsd:50, stmtDate:'2026-10-01'}],
+    invPositions:[{id:1, platformId:1, name:'Bitcoin', ticker:'BTC', currency:'USD', assetClass:'Crypto', status:'Active', stmtUnits:2, stmtDate:'2026-10-01'}],
+  });
+  freezeDate(sb3, '2026-11-12T10:00:00Z');
+  sb3.__set('persistInvPosition', async()=>{}); sb3.__set('persistInvPlatform', async()=>{}); sb3.__set('renderInvestmentsPage', ()=>{}); sb3.__set('toast', ()=>{});
+  const mk = (key, val, orig) => { const i = sb3.document.createElement('input'); i.className='recon-input'; i.dataset.reconkey = key; i.value = val; if(orig!==null) i.setAttribute('data-orig', orig); sb3.document.body.appendChild(i); return i; };
+  const u = mk('pos-1', '2', '2'), c = mk('cash-1', '50', '50');
+  sb3.invReconEnterNext(u, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPositionById(1).stmtDate==='2026-11-12' && vm.runInContext('_invReconFocusKey', sb3)==='cash-1', '#177: Enter on an unchanged quantity sets today as its checked date and moves on, got ' + sb3.invPositionById(1).stmtDate);
+  sb3.invReconEnterNext(c, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPlatformById(1).stmtDate==='2026-11-12', '#177: the same for the cash figure');
+  sb3.invPlatformById(1).stmtDate = '2026-10-01';
+  const blank = mk('cash-1', '', ''); sb3.invReconEnterNext(blank, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPlatformById(1).stmtDate==='2026-10-01', '#177: a blank figure gets no date');
+  // ---- #179: tab icon ----
+  const sb4 = makeSandbox();
+  sb4.document.head.insertAdjacentHTML('beforeend', '<link rel="icon" type="image/png" href="data:image/png;base64,AAAA">');
+  sb4.applyFavicon('palm');
+  const ic = sb4.document.querySelector('link[rel="icon"]');
+  assert(ic.type==='image/svg+xml' && /^data:image\/svg\+xml,/.test(ic.href) && decodeURIComponent(ic.href).includes('viewBox="0 0 48 48"') && decodeURIComponent(ic.href).includes(vm.runInContext("APP_LOGOS.palm.svg", sb4).slice(0, 60)), '#179: the tab icon is the chosen logo');
+  sb4.applyFavicon('ring'); sb4.applyFavicon('ring');
+  assert(decodeURIComponent(ic.href).includes(vm.runInContext("APP_LOGOS.ring.svg", sb4).slice(0, 60)), '#179: it follows a changed choice');
+}
+async function testV540BudgetActualsAndCompare(){
+  const sb = dashSandbox({today:'2026-12-04T10:00:00Z'});
+  const D = vm.runInContext('D', sb);
+  D.ledger.push({id:90, jv:90, date:'2026-11-10', acc:60101, amt:123, descr:'x'});
+  D.budget = [{id:1, acc:60101, date:'2026-11-01', amt:300}, {id:2, acc:60101, date:'2026-12-01', amt:450}];
+  sb.rebuildIndex();
+  sb.__set('budgetWindowStart', '2026-11');
+  sb.go('budget');
+  const cell = sb.document.getElementById('budgetGrid');
+  const cells = [...cell.querySelectorAll('tbody tr')].find(tr=>/Acc 60101|Living/.test(tr.textContent));
+  assert(cells && /123\.00/.test(cells.textContent) && /budget[^0-9]*300\.00/.test(cells.textContent) && !cells.querySelector('#budgetCell_60101_2026-11'), '#178: a past month shows the actual with the budget small underneath, read-only, got ' + (cells && cells.textContent.replace(/\s+/g,' ')));
+  assert(cells.querySelector('#budgetCell_60101_2026-12'), '#178: the current month is still an editable budget');
+  const foot = [...cell.querySelectorAll('tfoot tr')].find(tr=>/Total/.test(tr.textContent));
+  assert(foot && /123\.00/.test(foot.textContent) && /budget[^0-9]*300\.00/.test(foot.textContent), '#178: the Total row follows (actual, budget small)');
+  assert(/actual/.test(cell.querySelector('thead').textContent), '#178: past month headings say actual');
+  // compare
+  sb.__set('budgetCmp', {a:'2026-11', b:'2026-12'});
+  sb.openBudgetCompare();
+  const root = sb.document.getElementById('modalRoot');
+  const row = root.querySelector('[data-cmpacc="60101"]');
+  assert(row && /300\.00/.test(row.textContent) && /450\.00/.test(row.textContent) && /\+SAR 150\.00|\+150\.00/.test(row.textContent) && /\+50\.0%/.test(row.textContent), '#178: Nov vs Dec budget with the difference and %, got ' + (row && row.textContent.replace(/\s+/g,' ')));
+  const tot = root.querySelector('tfoot').textContent;
+  assert(/450\.00/.test(tot) && /300\.00/.test(tot), '#178: totals row');
+  sb.setBudgetCompare('b', '2026-11');
+  assert(/0\.0%|—/.test(sb.document.getElementById('modalRoot').querySelector('[data-cmpacc="60101"]').textContent.replace(/\s+/g,' ')) && sb.budgetCmpPct(0, 5)==='—', '#178: same month twice shows no difference; no % when the first month is 0');
+  // inactive accounts and provisions-sourced plans follow the grid's rules
+  vm.runInContext('ACC_BY_ID[60101].status="Inactive"; D.accounts.find(a=>a.id===60101).status="Inactive"', sb);
+  assert(!sb.budgetCompareData('2026-11', '2026-12').cats.some(c=>c.rows.some(r=>r.a.id===60101)), '#178: inactive accounts are left out, as in the grid totals');
+}
+async function testV540MonthChecklists(){
+  const sb = dashSandbox({today:'2026-11-27T10:00:00Z'});
+  const D = vm.runInContext('D', sb);
+  assert(sb.mcDue('2026-11-27').length===0 && sb.mcState().end.length===0, '#176: starts empty, nothing shows');
+  sb.openMonthChecklist('end', null);
+  assert(/No items yet/.test(sb.document.getElementById('modalRoot').textContent), '#176: an empty list says so');
+  vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  const add = async t => { sb.document.getElementById('mcNew').value = t; await sb.mcAdd(); };
+  await add('Post all SMS'); await add('Reconcile banks');
+  sb.openMonthChecklist('start', null); vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  await add('Check the budget');
+  const st = sb.mcState();
+  assert(st.end.length===2 && st.end[1].id===2 && st.start.length===1, '#176: items are added to the right list');
+  const p = sb.__prefs();
+  assert(p && p.row.dismissals.monthChecklist.end.length===2 && p.row.dismissals.monthChecklist.start[0].text==='Check the budget', '#176: saved with the synced settings');
+  const due = d => sb.mcDue(d).map(x=>x.kind+':'+x.mk).join();
+  assert(due('2026-11-27')==='start:2026-11', '#176: day 27 of 30: only the Month start list (still unticked)');
+  assert(due('2026-11-29')==='end:2026-11' && due('2026-11-30')==='end:2026-11', '#176: the last 2 days show the Month end list, not the start list');
+  assert(due('2026-12-01')==='end:2026-11,start:2026-12' && due('2026-12-02')==='end:2026-11,start:2026-12', '#176: the 1st and 2nd still show last month\'s end list, plus the new Month start list');
+  assert(due('2026-12-03')==='start:2026-12', '#176: from the 3rd only the start list');
+  assert(due('2027-02-27')==='end:2027-02' && due('2027-02-26')==='start:2027-02' && due('2028-02-28')==='end:2028-02' && due('2028-02-27')==='start:2028-02', '#176: real month length (28 and 29 days)');
+  // ticks belong to the month the list is about
+  freezeDate(sb, '2026-12-01T10:00:00Z');
+  sb.openMonthChecklist('end', null);
+  assert(vm.runInContext('mcUi.mk', sb)==='2026-11', '#176: on the 1st the Month end list is last month\'s');
+  await sb.mcTick(1, true);
+  assert(sb.mcTicked('end','2026-11').join()==='1' && sb.mcTicked('end','2026-12').length===0, '#176: the tick is kept for November, not December');
+  assert(sb.dashboardTodoItems().some(i=>/Month end checklist: 1 of 2 ticked/.test(i.title) && /openMonthChecklist\('end','2026-11'\)/.test(i.onclick)), '#176: Dashboard to-do shows the progress and opens the list');
+  await sb.mcTick(2, true);
+  assert(due('2026-12-01')==='start:2026-12' && !sb.dashboardTodoItems().some(i=>/Month end/.test(i.title)), '#176: all ticked: the Month end item goes away');
+  await sb.mcTick(2, false);
+  assert(sb.mcProgress('end','2026-11').done===1, 'Unticking works');
+  // edit: rename and remove
+  vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  await sb.mcRename(1, '  Post all SMS and cards '); await sb.mcRemove(2);
+  assert(sb.mcState().end.length===1 && sb.mcState().end[0].text==='Post all SMS and cards', '#176: rename and remove');
+  assert(/data-mcopen/.test(sb.budgetPnlTabsHTML('grid')) , '#176: the Checklists button is on the Budget & P&L tabs');
 }
