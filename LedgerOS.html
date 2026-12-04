@@ -639,12 +639,22 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.39.1';
+const APP_VERSION = '5.40.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.40.0', date:'2026-12-04', changes:[
+    'Investments: a new \u27f3 Balances button on the prices bar reads every automated platform (exchanges with a read-only key, wallets, Blofin), saves what it finds as the checked units and cash, and lists each platform with what changed (#173). It never logs transactions.',
+    'Investments: the prices bar and each platform now show when they were last checked, as DD/MM/YYYY HH:mm, the same on every device (#174).',
+    'New JV: after you post a JV you land on the Dashboard instead of the Ledger (#175).',
+    'Month End / Month Start checklists (#176): you write the items yourself (Budget & P&L \u2192 \ud83d\udccb Checklists), they sync, and are ticked per month. The Dashboard shows the Month end list in the last 2 days of the month and on the 1st and 2nd of the next month until all is ticked, and the Month start list from the 1st until all is ticked.',
+    'Investments \u2192 Reconcile (manual platforms): pressing Enter on a quantity or cash figure that has not changed now saves today as its checked date (#177).',
+    'Budget plan grid: past months show the actual figures, with the budget small underneath (totals too), and \u21c4 Compare months puts the budget of any two months side by side with the difference in SAR and %, with CSV (#178).',
+    'The browser tab icon now follows the logo you chose in Settings (#179).',
+    'New JV: when Enter moves you to the next field, its text is selected so you can type straight over it (#180).',
+  ]},
   {version:'5.39.1', date:'2026-12-04', changes:[
     'Trading: the Blofin USDT that LedgerOS compares with its own figure now includes the margin held by open isolated positions (Blofin\u2019s \u201cbalance\u201d leaves it out), so no false difference or Match Blofin appears while a trade is open.',
   ]},
@@ -2683,7 +2693,8 @@ function budgetPnlTabsHTML(active){
   return `<div class="row noprint bp-tabs" role="tablist" style="gap:6px;margin-bottom:12px">
     <button class="btn ${active==='overview'?'pri':'ghost'} sm" role="tab" aria-selected="${active==='overview'}" data-bptab="overview" onclick="if(pnlView==='acctchart'){ pnlView='main'; } go('pnl')">📈 Overview</button>
     <button class="btn ${active==='grid'?'pri':'ghost'} sm" role="tab" aria-selected="${active==='grid'}" data-bptab="grid" onclick="go('budget')">🎯 Plan grid</button>
-    <button class="btn ${active==='review'?'pri':'ghost'} sm" role="tab" aria-selected="${active==='review'}" data-bptab="review" onclick="mrMonth=null; go('monthreview')">\ud83d\uddd3 Month review</button></div>`;
+    <button class="btn ${active==='review'?'pri':'ghost'} sm" role="tab" aria-selected="${active==='review'}" data-bptab="review" onclick="mrMonth=null; go('monthreview')">\ud83d\uddd3 Month review</button>
+    <button class="btn ghost sm" data-mcopen="1" onclick="openMonthChecklist('end', null)" title="Month end and Month start checklists">\ud83d\udccb Checklists</button></div>`;
 }
 // [id, label, icon] — the icon is emoji for consistency with the rest of the app's UI.
 const SCREENS = [
@@ -3708,8 +3719,18 @@ function splashEnding(el, st){
   steps.forEach(([ms, k])=>setTimeout(()=>{ el.classList.add(k); if(k==='hidden') splashCycle = null; }, ms));
 }
 function appLogoSvg(key, idSuffix){ const svg = APP_LOGOS[key].svg; return '<svg viewBox="0 0 48 48" aria-hidden="true">'+(idSuffix? svg.replace(/id="(lg\w+)"/g, 'id="$1'+idSuffix+'"').replace(/url\(#(lg\w+)\)/g, 'url(#$1'+idSuffix+')') : svg)+'</svg>'; }
+// v5.40 (#179): the browser tab icon follows the chosen logo (SVG at once, then a PNG where the browser can draw one).
+function applyFavicon(key){
+  if(window._favLogo===key) return;
+  const link = document.querySelector('link[rel="icon"]'); if(!link || !APP_LOGOS[key]) return;
+  window._favLogo = key;
+  const url = 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">'+APP_LOGOS[key].svg+'</svg>');
+  link.type = 'image/svg+xml'; link.href = url;
+  try{ const img = new Image(); img.onload = ()=>{ try{ const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').drawImage(img, 0, 0, 64, 64); const png = c.toDataURL('image/png'); if(window._favLogo===key){ link.type = 'image/png'; link.href = png; } }catch(e){} }; img.src = url; }catch(e){}
+}
 function applyAppLogo(){
   const key = getAppLogo();
+  applyFavicon(key);
   try{ localStorage.setItem('appLogo', key); const sp = getUiDismissals().splashStyle; if(SPLASH_STYLES[sp]) localStorage.setItem('splashStyle', sp); }catch(e){}
   document.querySelectorAll('.brand .mark').forEach(el=>{
     if(el.dataset.logo===key) return;
@@ -5493,6 +5514,7 @@ function dashboardTodoItems(){
   // v5.17 (#68): the month just closed waits for its review from the 1st until marked reviewed
   const mrMk = mrDueMonth();
   if(!mrIsDone(mrMk) && !mrTodoHidden('review') && (D.ledger||[]).length) items.push({tone:'warn', title:'Review '+monthLabel(mrMk), sub:'Month review: actual vs plan, suggested budgets, provisions', label:'Review', onclick:"mrMonth=null; go('monthreview')", dismiss:"mrDismissTodo('review')", dismissTitle:'Hide until next month'});
+  mcDue().forEach(d=>items.push({tone:'warn', title:(d.kind==='end'? 'Month end' : 'Month start')+' checklist: '+d.done+' of '+d.total+' ticked', sub:monthLabel(d.mk), label:'Open', onclick:`openMonthChecklist('${d.kind}','${d.mk}')`}));   // v5.40 (#176)
   const stlDue = mrStlDue();   // #95
   if(stlDue.length && !mrTodoHidden('stl')) items.push({dismiss:"mrDismissTodo('stl')", dismissTitle:'Hide until next month', tone:'warn', title:stlDue.length+' unused provision amount'+(stlDue.length===1?'':'s')+' can move to income', sub:money(stlDue.reduce((s,x)=>s+x.amt,0))+' in '+accShort(mrSettings().stlAcc)+' for '+mrSettings().stlMonths+' months or more', label:'Review', onclick:"mrGoTo('mrStl')"});
   const provMiss = provMissingGroups(todayStr().slice(0,7));   // v5.35 (#163)
@@ -5934,8 +5956,8 @@ function jvLineRow(l,i){
     <td><div style="display:flex;gap:4px;align-items:center">
       <input id="jvAmt_${i}" class="num" style="flex:1" type="text" inputmode="decimal" autocomplete="off" value="${l.amt===''?'':fmt2(l.amt)}"
         oninput="jvDraft.lines[${i}].amt=this.value"
-        onfocus="this.value = (jvDraft.lines[${i}].amt===''?'':jvDraft.lines[${i}].amt)"
-        onblur="jvAmtBlur(${i})"
+        onfocus="this.value = (jvDraft.lines[${i}].amt===''?'':jvDraft.lines[${i}].amt); if(!this._m) this.select()" onmousedown="this._m=1" onmouseup="this._m=0"
+        onblur="this._m=0; jvAmtBlur(${i})"
         onkeydown="jvAmtKey(event,${i})" placeholder="0.00 or 1+5-2">
       <button type="button" class="x" title="Clear" onclick="clearJVField(${i},'amt')">✕</button>
     </div></td>
@@ -6004,7 +6026,7 @@ function jvDescrKey(ev,i){
   else if(ev.key==='ArrowUp'){ if(matches.length){ ev.preventDefault(); jvDraft.lines[i]._descrHi = Math.max(0, (jvDraft.lines[i]._descrHi??0)-1); renderDescrDrop(i); } }
   else if(ev.key==='Enter'){
     if(matches.length && jvDraft.lines[i]._descrHi>=0){ ev.preventDefault(); pickDescrMatch(i, matches[jvDraft.lines[i]._descrHi].key); }
-    else { ev.preventDefault(); closeDescrDrop(i); const el = document.getElementById('jvAmt_'+i); if(el) el.focus(); }
+    else { ev.preventDefault(); closeDescrDrop(i); const el = document.getElementById('jvAmt_'+i); if(el){ el.focus(); el.select(); } }
   }
   else if(ev.key==='Escape'){ closeDescrDrop(i); }
 }
@@ -6025,7 +6047,7 @@ function pickDescrMatch(i, key){
 function advanceAfterAmount(i){
   if(i+1 < jvDraft.lines.length){
     const el = document.getElementById('jvAcc_'+(i+1));
-    if(el) el.focus();
+    if(el){ el.focus(); el.select(); }
   } else {
     addJVLine();
     const el = document.getElementById('jvAcc_'+(jvDraft.lines.length-1));
@@ -6120,7 +6142,7 @@ function jvAccKey(ev,i){
   else if(ev.key==='Enter'){
     ev.preventDefault();
     if(matches.length && l._hi>=0){ pickJVAcc(i, matches[l._hi].id); }
-    else { closeAcDrop(i); const d = document.getElementById('jvDescr_'+i); if(d) d.focus(); }
+    else { closeAcDrop(i); const d = document.getElementById('jvDescr_'+i); if(d){ d.focus(); d.select(); } }
   }
   else if(ev.key==='Tab'){
     // commit the highlighted (or the only) match, then move focus to Description ourselves
@@ -6145,7 +6167,7 @@ function pickJVAcc(i,accId){
   closeAcDrop(i);
   updateJVTotals();
   const descr = document.getElementById('jvDescr_'+i);
-  if(descr) descr.focus();
+  if(descr){ descr.focus(); descr.select(); }
 }
 function closeAcDrop(i){ const el=document.getElementById('acdrop_'+i); if(el){ el.innerHTML=''; el.className='acdrop'; } }
 
@@ -7195,7 +7217,7 @@ async function postJV(){
     if(smsIds.length) smsAfterPost();
     else if(jvReturnScreen){ const dest = jvReturnScreen; jvReturnScreen = null; go(dest); }
     else if(reconcileAcc){ reconcileAcc = null; go('dashboard'); }
-    else go('ledger');
+    else go('dashboard');   // v5.40 (#175)
   } finally {
     jvPosting = false;
     // On success the page has already navigated away and the button is gone; only restore it
@@ -8318,6 +8340,10 @@ function renderBudgetCell(a, monthKey, isCurrentMonth){
   if(isInactive){
     return `<td class="num mut" style="opacity:0.45;${bg}" title="Account is inactive">${c.plan!==null?money(c.plan):'—'}</td>`;
   }
+  // v5.40 (#178): a month that has passed shows what was actually spent, with the budget small underneath
+  if(monthKey < todayStr().slice(0,7)){
+    return `<td class="num" style="${bg}" title="Actual spend; the budget for this month is under it"><span class="mono">${money(forecastActual(a.id, monthKey))}</span><div class="mut" style="font-size:10.5px">budget ${c.plan!==null? money(c.plan) : '—'}</div></td>`;
+  }
   if(!c.editable){
     return `<td class="num mono" style="${bg}" title="Sourced from Provisions — click to open">${c.plan!==null?money(c.plan):'—'} <span class="badge pos click" onclick="openProvisionSourceFor(${a.id},'${monthKey}')">P</span></td>`;
   }
@@ -8328,7 +8354,8 @@ function renderBudgetCell(a, monthKey, isCurrentMonth){
 function renderBudgetCategorySection(cat, accs, months, currentMonth){
   const collapsed = getBudgetCollapsedSections().includes(cat);
   const visibleAccs = accs.filter(a=>a.status!=='Inactive');
-  const totals = months.map(m=>{
+  const past = m => m < currentMonth;
+  const budTotals = months.map(m=>{
     let sum = 0;
     accs.forEach(a=>{
       if(a.status==='Inactive') return;
@@ -8337,6 +8364,7 @@ function renderBudgetCategorySection(cat, accs, months, currentMonth){
     });
     return sum;
   });
+  const totals = months.map((m,i)=> !past(m)? budTotals[i] : accs.reduce((s,a)=> a.status==='Inactive'? s : s + (Number(forecastActual(a.id, m))||0), 0));
   const balanceTotal = visibleAccs.reduce((s,a)=>s+accountBalance(a.id),0);
   return `<div class="panel" style="overflow-x:auto">
     <div class="row click" style="cursor:pointer" onclick="toggleBudgetSectionCollapse('${esc(cat).replace(/'/g,"\\'")}')">
@@ -8345,7 +8373,7 @@ function renderBudgetCategorySection(cat, accs, months, currentMonth){
     </div>
     <table style="min-width:${FORECAST_LABEL_COL_WIDTH+months.length*FORECAST_MONTH_COL_WIDTH}px;margin-top:8px;table-layout:fixed" class="sticky-table">
       <colgroup><col style="width:${FORECAST_ACCOUNT_COL_WIDTH}px"><col style="width:${FORECAST_BALANCE_COL_WIDTH}px">${months.map(()=>`<col style="width:${FORECAST_MONTH_COL_WIDTH}px">`).join('')}</colgroup>
-      <thead><tr><th style="position:sticky;left:0;z-index:2;background:var(--panel)">Account</th><th class="num">Current Balance</th>${months.map(m=>`<th class="num" style="${m===currentMonth?'background:var(--chip)':''}">${esc(monthLabel(m))}</th>`).join('')}</tr></thead>
+      <thead><tr><th style="position:sticky;left:0;z-index:2;background:var(--panel)">Account</th><th class="num">Current Balance</th>${months.map(m=>`<th class="num" style="${m===currentMonth?'background:var(--chip)':''}">${esc(monthLabel(m))}${past(m)? '<div class="mut" style="font-size:10px;font-weight:400">actual</div>' : ''}</th>`).join('')}</tr></thead>
       <tbody>${collapsed? '' : visibleAccs.map(a=>`<tr>
         <td style="position:sticky;left:0;z-index:1;background:var(--panel)">${esc(accShort(a.id))}</td>
         <td class="num mono">${money(accountBalance(a.id))}</td>
@@ -8353,7 +8381,7 @@ function renderBudgetCategorySection(cat, accs, months, currentMonth){
       </tr>`).join('')}</tbody>
       <tfoot><tr style="font-weight:700">
         <td style="position:sticky;left:0;z-index:1;background:var(--panel);font-weight:700">Total</td><td class="num mono">${money(balanceTotal)}</td>
-        ${totals.map((t,i)=>`<td class="num mono ${moneyClass(t)}" style="${months[i]===currentMonth?'background:var(--chip)':''}">${money(t)}</td>`).join('')}
+        ${totals.map((t,i)=>`<td class="num mono ${moneyClass(t)}" style="${months[i]===currentMonth?'background:var(--chip)':''}">${money(t)}${past(months[i])? `<div class="mut" style="font-size:10.5px;font-weight:400">budget ${money(budTotals[i])}</div>` : ''}</td>`).join('')}
       </tr></tfoot>
     </table>
   </div>`;
@@ -8388,6 +8416,7 @@ function renderBudgetControls(){
     <div class="panel noprint row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
       <div class="mut" style="font-size:12px;align-self:center">The plan for each expense account, month by month. Results are in the Overview tab.</div>
       <div class="row" style="gap:6px">
+        <button class="btn ghost sm" onclick="openBudgetCompare()">⇄ Compare months</button>
         <button class="btn ghost sm" onclick="openBudgetExportChoice()">⬇ Export Grid</button>
         <button class="btn ghost sm" onclick="document.getElementById('budgetGridImportInput').click()">⬆ Import Grid</button>
         <input id="budgetGridImportInput" type="file" accept=".csv" style="display:none" onchange="handleBudgetGridImport(this)">
@@ -8564,6 +8593,50 @@ function renderBudgetGrid(){
   } finally {
     endForecastFastPath();
   }
+}
+// v5.40 (#178): the budget of any two months side by side (the plan cells as they are now, provisions included).
+let budgetCmp = null;
+function budgetCompareData(ma, mb){
+  beginForecastFastPath();
+  try{
+    const byCat = {};
+    expenseAccountsList().forEach(a=>{   // postableAccounts already leaves inactive ones out
+      const pa = Number(resolvedBudgetCell(a.id, ma).plan)||0, pb = Number(resolvedBudgetCell(a.id, mb).plan)||0;
+      if(!pa && !pb) return;
+      (byCat[a.category||'Other'] ??= []).push({a, pa, pb, d: pb-pa});
+    });
+    const cats = Object.keys(byCat).sort((x,y)=> Math.min(...byCat[x].map(r=>r.a.id)) - Math.min(...byCat[y].map(r=>r.a.id)))
+      .map(cat=>{ const rows = byCat[cat].sort((x,y)=>x.a.id-y.a.id); const pa = rows.reduce((s,r)=>s+r.pa,0), pb = rows.reduce((s,r)=>s+r.pb,0); return {cat, rows, pa, pb, d: pb-pa}; });
+    const pa = cats.reduce((s,c)=>s+c.pa,0), pb = cats.reduce((s,c)=>s+c.pb,0);
+    return {cats, pa, pb, d: pb-pa};
+  } finally { endForecastFastPath(); }
+}
+function budgetCmpPct(pa, d){ return pa? (d>0?'+':'')+(d/pa*100).toFixed(1)+'%' : '—'; }
+function openBudgetCompare(){
+  const cur = todayStr().slice(0,7);
+  if(!budgetCmp) budgetCmp = {a: cur, b: nextMonthKeyPlain(cur)};
+  const {a, b} = budgetCmp, data = budgetCompareData(a, b);
+  const dc = d => `<span class="${Math.abs(d)<0.005? '' : (d>0? 'r' : 'g')}">${d>0?'+':''}${money(d)}</span>`;
+  showModal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">⇄ Compare budget months</h3><button class="x noprint" onclick="closeModal()">✕</button></div>
+    <div class="row noprint" style="gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0"><input type="month" id="budgetCmpA" value="${esc(a)}" onchange="setBudgetCompare('a', this.value)"> <span class="mut">vs</span> <input type="month" id="budgetCmpB" value="${esc(b)}" onchange="setBudgetCompare('b', this.value)">
+      <button class="btn ghost sm" onclick="exportBudgetCompareCSV()">⬇ CSV</button></div>
+    <div style="overflow:auto;max-height:60vh"><table id="budgetCmpTable" style="font-size:12.5px"><thead><tr><th>Account</th><th class="num">${esc(monthLabel(a))}</th><th class="num">${esc(monthLabel(b))}</th><th class="num">Difference</th><th class="num">%</th></tr></thead><tbody>
+      ${data.cats.map(c=>`<tr style="background:var(--chip);font-weight:700"><td>${esc(c.cat)}</td><td class="num mono">${money(c.pa)}</td><td class="num mono">${money(c.pb)}</td><td class="num mono">${dc(c.d)}</td><td class="num mono">${budgetCmpPct(c.pa, c.d)}</td></tr>`
+        + c.rows.map(r=>`<tr data-cmpacc="${r.a.id}"><td style="padding-left:20px">${esc(accShort(r.a.id))}</td><td class="num mono">${money(r.pa)}</td><td class="num mono">${money(r.pb)}</td><td class="num mono">${dc(r.d)}</td><td class="num mono">${budgetCmpPct(r.pa, r.d)}</td></tr>`).join('')).join('') || '<tr><td colspan="5" class="empty">No budget in either month</td></tr>'}
+      </tbody><tfoot><tr style="font-weight:700"><td>Total</td><td class="num mono">${money(data.pa)}</td><td class="num mono">${money(data.pb)}</td><td class="num mono">${dc(data.d)}</td><td class="num mono">${budgetCmpPct(data.pa, data.d)}</td></tr></tfoot></table></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Close</button></div>`, true);
+}
+function setBudgetCompare(which, mk){
+  if(!/^\d{4}-\d{2}$/.test(mk||'')) return;
+  budgetCmp = Object.assign({}, budgetCmp, {[which]: mk});
+  openBudgetCompare();
+}
+function exportBudgetCompareCSV(){
+  const {a, b} = budgetCmp, data = budgetCompareData(a, b);
+  const lines = [['Account ID','Account','Category', a, b, 'Difference', '%'].map(csvEscape).join(',')];
+  data.cats.forEach(c=>c.rows.forEach(r=>lines.push([r.a.id, accShort(r.a.id), c.cat, r.pa, r.pb, r.d, budgetCmpPct(r.pa, r.d)].map(csvEscape).join(','))));
+  lines.push(['', 'Total', '', data.pa, data.pb, data.d, budgetCmpPct(data.pa, data.d)].map(csvEscape).join(','));
+  const dl = document.createElement('a'); dl.href = URL.createObjectURL(new Blob([lines.join('\n')], {type:'text/csv'})); dl.download = 'Budget compare '+a+' vs '+b+'.csv'; dl.click();
 }
 function openBudgetExportChoice(){
   showModal(`
@@ -8788,6 +8861,71 @@ async function mrDismissTodo(kind){
   const h = Object.assign({}, mrState().todoHidden||{});
   h[kind] = kind==='conflicts'? mrPlanConflicts().map(c=>c.a.id) : todayStr().slice(0,7);
   await mrSaveState({todoHidden: h});
+  if(screen==='dashboard') renderDashboard();
+}
+// v5.40 (#176): Month end / Month start checklists. He writes the items; synced in dismissals.monthChecklist
+// {end:[{id,text}], start:[{id,text}], ticks:{'yyyy-mm':{end:[ids], start:[ids]}}}. A month's ticks belong to the month the list
+// is about (the Month end list shown on the 1st or 2nd is the month that just ended).
+function mcState(){ const m = getUiDismissals().monthChecklist || {}; return {end: Array.isArray(m.end)? m.end : [], start: Array.isArray(m.start)? m.start : [], ticks: (m.ticks && typeof m.ticks==='object')? m.ticks : {}}; }
+async function mcSave(patch){ await saveUiDismissals(Object.assign({}, getUiDismissals(), {monthChecklist: Object.assign(mcState(), patch)})); }
+function mcDaysIn(mk){ const [y,m] = mk.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function mcTicked(kind, mk){ const t = (mcState().ticks[mk]||{})[kind]; return Array.isArray(t)? t : []; }
+function mcProgress(kind, mk){ const items = mcState()[kind], t = mcTicked(kind, mk); return {total: items.length, done: items.filter(i=>t.includes(i.id)).length}; }
+// What the Dashboard shows today: the Month end list in the last 2 days of the month and on the 1st and 2nd of the next
+// (for the month that ended), the Month start list from the 1st (not in the last 2 days); each only until all is ticked.
+function mcDue(today){
+  today = today || todayStr();
+  const mk = today.slice(0,7), day = Number(today.slice(8,10)), n = mcDaysIn(mk), out = [];
+  if(day >= n-1) out.push({kind:'end', mk});
+  else if(day <= 2) out.push({kind:'end', mk: prevMonthKey(mk)});
+  if(day < n-1) out.push({kind:'start', mk});
+  return out.map(d=>Object.assign(d, mcProgress(d.kind, d.mk))).filter(d=>d.total && d.done < d.total);
+}
+let mcUi = {kind:'end', mk:null, edit:false};
+function mcDefaultMonth(kind){ const t = todayStr(), mk = t.slice(0,7); return (kind==='end' && Number(t.slice(8,10))<=2)? prevMonthKey(mk) : mk; }
+function openMonthChecklist(kind, mk){
+  kind = kind==='start'? 'start' : 'end';
+  mcUi = {kind, mk: mk || mcDefaultMonth(kind), edit:false};
+  renderMonthChecklist();
+}
+function renderMonthChecklist(){
+  const st = mcState(), k = mcUi.kind, items = st[k], ticks = mcTicked(k, mcUi.mk), other = k==='end'? 'start' : 'end';
+  const list = mcUi.edit
+    ? items.map(i=>`<div class="row" style="gap:6px;margin-bottom:6px"><input data-mcitem="${i.id}" value="${esc(i.text)}" style="flex:1" onchange="mcRename(${i.id}, this.value)"><button class="x" title="Remove" onclick="mcRemove(${i.id})">🗑</button></div>`).join('')
+      + `<div class="row" style="gap:6px;margin-top:8px"><input id="mcNew" placeholder="New item…" autocomplete="off" style="flex:1" onkeydown="if(event.key==='Enter'){ mcAdd(); }"><button class="btn ghost sm" onclick="mcAdd()">+ Add</button></div>`
+    : (items.length? items.map(i=>`<label class="row" style="gap:8px;margin-bottom:8px;align-items:center;cursor:pointer"><input type="checkbox" class="chk" style="width:auto" data-mctick="${i.id}" ${ticks.includes(i.id)?'checked':''} onchange="mcTick(${i.id}, this.checked)"><span>${esc(i.text)}</span></label>`).join('')
+      : '<div class="mut" style="font-size:13px">No items yet. Press Edit list and add what you want to check.</div>');
+  showModal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">📋 ${k==='end'? 'Month end' : 'Month start'} checklist: ${esc(monthLabel(mcUi.mk))}</h3><button class="x noprint" onclick="closeModal()">✕</button></div>
+    <div class="mut" style="font-size:12px;margin:6px 0 12px">${items.length? 'Done '+mcProgress(k, mcUi.mk).done+' of '+items.length+'. ' : ''}Ticks are saved for this month and sync to your other devices.</div>
+    <div id="mcList">${list}</div>
+    <div class="row noprint" style="gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:14px">
+      <div class="row" style="gap:8px"><button class="btn ghost sm" onclick="mcUi.edit=!mcUi.edit; renderMonthChecklist()">${mcUi.edit? '✓ Done editing' : '✎ Edit list'}</button>
+        <button class="btn ghost sm" onclick="openMonthChecklist('${other}', null)">Show the Month ${other} list</button></div>
+      <button class="btn ghost" onclick="closeModal()">Close</button></div>`);
+  if(mcUi.edit){ const el = document.getElementById('mcNew'); if(el && el.focus) el.focus(); }
+}
+async function mcTick(id, on){
+  const st = mcState(), k = mcUi.kind, ticks = Object.assign({}, st.ticks), cur = Object.assign({}, ticks[mcUi.mk]||{});
+  const set = new Set(mcTicked(k, mcUi.mk)); if(on) set.add(id); else set.delete(id);
+  cur[k] = [...set]; ticks[mcUi.mk] = cur;
+  await mcSave({ticks});
+  if(screen==='dashboard') renderDashboard();
+}
+async function mcAdd(){
+  const el = document.getElementById('mcNew'), text = el? el.value.trim() : ''; if(!text) return;
+  const st = mcState(), k = mcUi.kind, list = st[k].slice();
+  list.push({id: list.reduce((m,i)=>Math.max(m, Number(i.id)||0), 0)+1, text});
+  await mcSave({[k]: list});
+  renderMonthChecklist();
+}
+async function mcRename(id, text){
+  const k = mcUi.kind; text = String(text).trim(); if(!text) return;
+  await mcSave({[k]: mcState()[k].map(i=>i.id===id? Object.assign({}, i, {text}) : i)});
+}
+async function mcRemove(id){
+  const k = mcUi.kind;
+  await mcSave({[k]: mcState()[k].filter(i=>i.id!==id)});
+  renderMonthChecklist();
   if(screen==='dashboard') renderDashboard();
 }
 function mrIgnored(accId){ return (mrState().ignore||{})[accId]===todayStr().slice(0,7); }
@@ -12433,6 +12571,20 @@ async function invQuoteAll(positions){
 // ---------- refresh (one price per position per day) ----------
 let invPriceState = {running:false, failed:{}, notes:{}, errors:[], lastAt:null};
 function invLastRefreshAt(){ try{ return localStorage.getItem('invPricesFetchedAt')||null; }catch(e){ return null; } }
+// v5.40 (#174): when prices / balances were last checked, DD/MM/YYYY HH:mm. Synced in dismissals.invChecked
+// {prices: ISO, bal: {platformId: ISO}}; display only (the 6-hour auto refresh still reads this device's invPricesFetchedAt).
+function invChecked(){ const c = getUiDismissals().invChecked; return (c && typeof c==='object' && !Array.isArray(c))? c : {}; }
+function invFmtChecked(iso){
+  const d = iso? new Date(iso) : null; if(!d || isNaN(d)) return '';
+  const p = n=>String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+async function invStampChecked(o){
+  const c = invChecked(), at = nowISO(), bal = Object.assign({}, c.bal||{});
+  (o.bal||[]).forEach(id=>{ bal[id] = at; });
+  try{ await saveUiDismissals(Object.assign({}, getUiDismissals(), {invChecked:{prices: o.prices? at : (c.prices||null), bal}})); }catch(e){}
+}
+function invCheckedSpan(pid){ const t = (invChecked().bal||{})[pid]; return t? `<span class="mut" style="font-size:11px">checked ${esc(invFmtChecked(t))}</span>` : ''; }
 // Upserts today's refreshed price for a position: overwrite today's non-close row, else a new row.
 function invTodayLiveRow(posId, price, date){
   const row = (D.invValuations||[]).find(v=>v.positionId===posId && v.date===date && !invIsCloseVal(v));
@@ -12467,6 +12619,7 @@ async function refreshInvPrices(opts){
     invPriceState.failed = failed; invPriceState.notes = notes; invPriceState.errors = errors;
     invPriceState.lastAt = nowISO();
     try{ localStorage.setItem('invPricesFetchedAt', invPriceState.lastAt); }catch(e){}
+    await invStampChecked({prices:true});
     if(!opts.quiet) toast(`Prices updated: ${ops.length} of ${linkedCount}`+(Object.keys(failed).length? ` · ${Object.keys(failed).length} not found` : '')+(errors.length? ' · '+errors[0] : ''), !!errors.length && !ops.length);
     return {updated: ops.length, failed, errors};
   } finally {
@@ -13188,22 +13341,61 @@ function invWalletTxsHTML(platformId){
     ${st.error? `<div style="color:var(--red, #dc2626);font-size:12px">${esc(st.error)}</div>` : ''}
     ${rows? `<table style="font-size:12px;margin-top:4px"><tbody>${rows}</tbody></table>` : '<div class="mut" style="font-size:12px">No transactions found.</div>'}</div>`;
 }
-async function saveInvWalletUnits(platformId){
-  const r = invWalletResults[platformId]; if(!r || !r.rows.length) return;
+async function saveInvWalletUnits(platformId, opts){
+  opts = opts||{};
+  const r = invWalletResults[platformId]; if(!r || (!r.rows.length && !(r.binance && typeof r.cashUsd==='number'))) return;
   const date = todayStr();
   const ops = r.rows.map(x=>{
     x.pos.stmtUnits = Math.round(x.wallet*1e8)/1e8; x.pos.stmtDate = date;
     const base = x.pos.updated_at||null; x.pos.updated_at = nowISO();
     return {table:'pd_inv_positions', kind:'upsert', row:invPositionRow(x.pos), base};
   });
-  await syncWriteMany(ops); persistLocal();
+  if(ops.length){ await syncWriteMany(ops); persistLocal(); }
   if(r.binance && typeof r.cashUsd==='number'){   // v5.31 (#151): Binance USDT/USDC = the platform's statement cash
     const p = invPlatformById(platformId);
     if(p){ p.stmtCashUsd = r.cashUsd; p.stmtDate = date; await persistInvPlatform(p); }
   }
   delete invWalletResults[platformId];
+  if(!opts.noStamp) await invStampChecked({bal:[platformId]});
+  if(opts.quiet) return;
   toast((r.binance? invExLabel(invPlatformById(platformId))+' units and cash' : 'Wallet units')+' saved as statement units ✓');
   renderInvestmentsPage();
+}
+// v5.40 (#173): one button reads every automated platform and saves what it finds (never logs transactions).
+// One platform failing does not stop the rest; each gets a line in the result window.
+let invBalAllRunning = false;
+function invAutoBalancePlatforms(){ return (D.invPlatforms||[]).filter(p=>!p.isRobo && (invIsBlofin(p) || invHasUnitSource(p))); }
+async function invUpdateAllBalances(){
+  if(invBalAllRunning) return null;
+  const plats = invAutoBalancePlatforms();
+  if(!plats.length){ toast('No automated platforms yet: add a wallet address or an exchange key', true); return null; }
+  invBalAllRunning = true; toast('Reading balances…');
+  const res = [], stamped = [];
+  try{
+    for(const p of plats){
+      try{
+        if(invIsBlofin(p)){
+          const live = await invTradingSync(p.id, true);
+          if(live.error) res.push({p, ok:false, note:live.error}); else { stamped.push(p.id); res.push({p, ok:true, note:'account value and trades read'}); }
+          continue;
+        }
+        const r = invIsBinance(p)? await invReadBinance(p.id) : await invReadPlatformWallet(p.id);
+        if(r.error || (!r.rows.length && typeof r.cashUsd!=='number')){ res.push({p, ok:false, note:r.error || 'nothing to read'}); continue; }
+        const cashDiff = r.binance && typeof r.cashUsd==='number' && p.stmtCashUsd!==null && p.stmtCashUsd!==undefined && Math.abs(r.cashUsd - Number(p.stmtCashUsd)) > 0.005;
+        const n = r.rows.filter(invWalletDiffers).length + (cashDiff? 1 : 0);
+        await saveInvWalletUnits(p.id, {quiet:true, noStamp:true});
+        stamped.push(p.id);
+        res.push({p, ok:true, note: n? n+' figure'+(n===1?'':'s')+' changed' : 'no change'});
+      }catch(e){ res.push({p, ok:false, note:String(e && e.message || e)}); }
+    }
+    await invStampChecked({bal:stamped});
+  } finally { invBalAllRunning = false; }
+  showModal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">⟳ Balances updated</h3><button class="x noprint" onclick="closeModal()">✕</button></div>
+    <div class="mut" style="font-size:12px;margin:6px 0 10px">${esc(invFmtChecked(nowISO()))}. Units and cash were saved as the checked figures; no transactions were logged.</div>
+    <table style="font-size:12.5px"><tbody>${res.map(x=>`<tr data-balres="${x.p.id}"><td>${esc(x.p.name)}</td><td class="${x.ok?'':'r'}">${x.ok? '✓ ' : ''}${esc(x.note)}</td></tr>`).join('')}</tbody></table>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Done</button></div>`);
+  if(screen==='investments') renderInvestmentsPage();
+  return res;
 }
 // v5.33 (#158): the same coin (name, ticker) as a new position on this platform; the price link is per coin, so it applies.
 async function invAddWalletCoin(platformId, srcId){
@@ -13221,12 +13413,12 @@ function invWalletPanelHTML(p, open){
   const bin = invIsBinance(p), lbl = invExLabel(p);
   const head = bin? `<div class="row noprint inv-wallet" data-walletplat="${p.id}" data-binance="${p.id}" style="gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;font-size:12px">
       <span class="mut">🟡 ${esc(lbl)}${lbl==='Binance'? ' Spot' : ''} (read-only key)</span>
-      <button class="btn ghost sm" onclick="checkInvPlatformWallet(${p.id})">Check ${esc(lbl)}</button></div>`
+      <button class="btn ghost sm" onclick="checkInvPlatformWallet(${p.id})">Check ${esc(lbl)}</button> ${invCheckedSpan(p.id)}</div>`
     : `<div class="row noprint inv-wallet" data-walletplat="${p.id}" style="gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;font-size:12px">
       <span class="mut">👛 ${wallets.length? wallets.map(w=>INV_CHAINS[w.chain].label+' '+esc(invShortAddr(w.address))).join(' · ') : 'No wallet set'}</span>
       ${wallets.length? `<button class="btn ghost sm" onclick="checkInvPlatformWallet(${p.id})">Check wallet</button>` : ''}
       ${wallets.some(w=>w.chain==='solana')? `<button class="btn ghost sm" onclick="loadInvWalletTxs(${p.id})">\ud83d\udcdc Transactions</button>` : ''}
-      <button class="btn ghost sm" onclick="editInvPlatformWallet(${p.id})">${wallets.length? '✎' : '+ Wallet address'}</button></div>`;
+      <button class="btn ghost sm" onclick="editInvPlatformWallet(${p.id})">${wallets.length? '✎' : '+ Wallet address'}</button> ${invCheckedSpan(p.id)}</div>`;
   if(open===false) return head;   // v5.16 (#87): Hide collapses the wallet table and transactions too
   if(!r) return head + invWalletTxsHTML(p.id);
   const body = r.rows.length? `<table style="font-size:12px;margin-top:4px"><thead><tr><th>Token</th><th class="num">Tracker</th><th class="num">${bin? esc(lbl) : 'Wallet'}</th><th class="num">Difference</th></tr></thead><tbody>${r.rows.map(x=>{
@@ -13376,15 +13568,16 @@ function invOtherWalletsBoxHTML(list, ctx){
   </div>`;
 }
 function invPricesBarHTML(){
-  const last = invPriceState.lastAt || invLastRefreshAt();
+  const last = [invPriceState.lastAt, invLastRefreshAt(), invChecked().prices].filter(Boolean).sort().pop();
   const linked = (D.invPositions||[]).some(p=>invPriceLink(p.id));
-  const when = last? new Date(last) : null;
+  const balAt = Object.values(invChecked().bal||{}).filter(Boolean).sort().pop();
   const txt = invPriceState.running? 'Fetching prices…'
-    : (when? 'Prices as of '+when.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})+(todayStr()!==when.toISOString().slice(0,10)? ' '+when.toISOString().slice(0,10) : '') : (linked? 'Prices not refreshed on this device yet' : 'Prices are manual — link them in ⚙ Setup → 💹 Price links'));
+    : ((last? 'Prices checked '+invFmtChecked(last) : (linked? 'Prices not refreshed yet' : 'Prices are manual — link them in ⚙ Setup → 💹 Price links')) + (balAt? ' · Balances checked '+invFmtChecked(balAt) : ''));
   const errs = invPriceState.errors.length? ` · <span class="r">${esc(invPriceState.errors[0])}</span>` : '';
   return `<div class="row noprint inv-prices-bar" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;font-size:12px">
     <span class="mut">${txt}${errs}</span>
     <div class="row" style="gap:6px">${linked? `<button class="btn ghost sm" onclick="refreshInvPrices()" ${invPriceState.running?'disabled':''}>↻ Prices</button>` : ''}
+      ${invAutoBalancePlatforms().length? `<button class="btn ghost sm" onclick="invUpdateAllBalances()" ${invBalAllRunning?'disabled':''} title="Reads every automated platform and saves the units and cash it finds">⟳ Balances</button>` : ''}
       <button class="btn ghost sm" onclick="openInvPriceLinks()">💹 Price links</button>
       <button class="btn ghost sm ${invBoxEdit?'pri':''}" onclick="toggleInvBoxEdit()">${invBoxEdit? '✓ Done arranging' : '✎ Arrange boxes'}</button></div>
   </div>`;
@@ -14905,11 +15098,25 @@ function invPlatformLastReconciledDate(platformId){
 // which won't survive the re-render), so renderInvReconPage can restore it once the fresh markup
 // is actually in the document.
 let _invReconFocusKey = null;
+// v5.40 (#177): Enter on a figure that has not changed saves today as its checked date (change never fires then).
+async function invReconConfirmUnchanged(key){
+  const m = /^(pos|cash)-(\d+)$/.exec(key||''); if(!m) return;
+  if(m[1]==='pos'){ const pos = invPositionById(Number(m[2])); if(!pos) return; pos.stmtDate = todayStr(); await persistInvPosition(pos); }
+  else { const p = invPlatformById(Number(m[2])); if(!p) return; p.stmtDate = todayStr(); await persistInvPlatform(p); }
+  toast('No change: checked today ✓');
+  renderInvestmentsPage();
+}
 function invReconEnterNext(el, ev){
   if(ev.key!=='Enter') return;
   ev.preventDefault();
   const inputs = Array.from(document.querySelectorAll('.recon-input'));
   const idx = inputs.indexOf(el);
+  const orig = el.getAttribute('data-orig');
+  if(orig!==null && orig!=='' && String(el.value).trim()!=='' && Number(el.value)===Number(orig)){
+    _invReconFocusKey = (idx>=0 && idx<inputs.length-1)? (inputs[idx+1].dataset.reconkey || null) : null;
+    invReconConfirmUnchanged(el.dataset.reconkey);
+    return;
+  }
   if(idx>=0 && idx<inputs.length-1){
     const next = inputs[idx+1];
     _invReconFocusKey = next.dataset.reconkey || null;
@@ -15008,7 +15215,7 @@ function renderInvReconPage(tabs){
         return `<tr>
           <td class="click" style="word-break:break-word;cursor:pointer" onclick="openInvAssetAcrossPlatforms('${assetKey}')">${esc(x.pos.name)}${x.pos.ticker? ` <span class="mut">${esc(x.pos.ticker)}</span>`:''}</td>
           <td class="num mono">${invFmtUnits(x.trackerUnits)}</td>
-          <td class="num"><input class="recon-input" data-reconkey="pos-${x.pos.id}" type="number" step="any" style="width:100%;max-width:150px;text-align:right" value="${x.stmtUnits===null?'':esc(x.stmtUnits)}"
+          <td class="num"><input class="recon-input" data-reconkey="pos-${x.pos.id}" data-orig="${x.stmtUnits===null?'':esc(x.stmtUnits)}" type="number" step="any" style="width:100%;max-width:150px;text-align:right" value="${x.stmtUnits===null?'':esc(x.stmtUnits)}"
             placeholder="per statement" onchange="saveInvPositionStmtUnits(${x.pos.id}, this.value)" onkeydown="invReconEnterNext(this, event)"></td>
           <td class="num mono ${x.variance===null?'':(x.ok?'':'r')}">${x.variance===null? '—' : invFmtUnits(x.variance)}${badge}</td>
           <td class="mut" style="font-size:11px;${posStale?'color:var(--red)':''}">${posDate? esc(posDate) : '—'}</td></tr>`;
@@ -15020,7 +15227,7 @@ function renderInvReconPage(tabs){
         <tr style="background:var(--chip)">
           <td style="font-weight:700">💵 Cash (USD)</td>
           <td class="num mono" style="font-weight:700">${fmt2(r.trackerCashUsd)}</td>
-          <td class="num"><input class="recon-input" data-reconkey="cash-${p.id}" type="number" step="0.01" style="width:100%;max-width:150px;text-align:right" value="${r.stmtCashUsd===null?'':esc(r.stmtCashUsd)}"
+          <td class="num"><input class="recon-input" data-reconkey="cash-${p.id}" data-orig="${r.stmtCashUsd===null?'':esc(r.stmtCashUsd)}" type="number" step="0.01" style="width:100%;max-width:150px;text-align:right" value="${r.stmtCashUsd===null?'':esc(r.stmtCashUsd)}"
             placeholder="per statement" onchange="saveInvPlatformStmtCash(${p.id}, this.value)" onkeydown="invReconEnterNext(this, event)"></td>
           <td class="num mono ${r.cashVariance===null?'':(r.cashOk?'':'r')}" style="font-weight:700">${r.cashVariance===null? '—' : fmt2(r.cashVariance)}${(r.stmtCashUsd===null? '' : (r.cashOk? ' <span class="badge pos">✓</span>' : ' <span class="badge neg">off</span>'))}</td>
           <td class="mut" style="font-size:11px;${(p.stmtDate && daysBetweenDates(p.stmtDate, todayStr())>INV_PRICE_STALE_DAYS)?'color:var(--red)':''}">${p.stmtDate? esc(p.stmtDate) : '—'}</td>
