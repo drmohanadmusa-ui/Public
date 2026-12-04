@@ -8600,7 +8600,7 @@ function budgetCompareData(ma, mb){
   beginForecastFastPath();
   try{
     const byCat = {};
-    expenseAccountsList().filter(a=>a.status!=='Inactive').forEach(a=>{
+    expenseAccountsList().forEach(a=>{   // postableAccounts already leaves inactive ones out
       const pa = Number(resolvedBudgetCell(a.id, ma).plan)||0, pb = Number(resolvedBudgetCell(a.id, mb).plan)||0;
       if(!pa && !pb) return;
       (byCat[a.category||'Other'] ??= []).push({a, pa, pb, d: pb-pa});

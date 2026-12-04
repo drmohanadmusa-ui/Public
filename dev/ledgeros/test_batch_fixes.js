@@ -12882,6 +12882,9 @@ async function testV540Batch(){
   assert(!D.invTransactions.some(t=>t.date==='2026-11-12'), '#173: no transactions are logged');
   const ch = sb.invChecked();
   assert(ch.bal[1] && ch.bal[9] && ch.bal[10] && !ch.bal[2], '#174: failed platforms are not stamped as checked, got ' + JSON.stringify(ch.bal));
+  vm.runInContext('D.uiPrefs.dismissals.invChecked.bal = {}; invWalletResults[1] = {rows:[{pos:D.invPositions[0], tracker:1, wallet:1}]}', sb);
+  await sb.saveInvWalletUnits(1, {quiet:true});
+  assert(sb.invChecked().bal[1] && /checked \d\d\/\d\d\/\d{4}/.test(sb.invCheckedSpan(1)), '#174: a single platform check stamps its own time, shown beside it');
   assert(sb.document.querySelectorAll('#modalRoot [data-balres]').length===4 && /Solana: down/.test(sb.document.getElementById('modalRoot').textContent), '#173: the result window lists each platform');
   assert(/Balances checked \d\d\/\d\d\/\d{4} \d\d:\d\d/.test(sb.invPricesBarHTML()), '#174: the bar shows when balances were checked');
   // ---- #175: Dashboard after posting ----
