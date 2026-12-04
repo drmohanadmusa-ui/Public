@@ -27,7 +27,7 @@ const labelsOf = (h) => [...h.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => 
     check('axis: weight axis tops out at >= 1.5 x max (17.5 -> 30 kg)', labels.includes('30 kg') && !labels.includes('40 kg'), labels.join(','));
     check('axis: lowest weight is not the bottom of the axis', !labels.includes('15 kg'));
     check('axis: volume axis starts at 0', labels.includes('0'));
-    check('labels: first and last dates shown', labels.includes('09-20') && labels.includes('10-11'), labels.join(','));
+    check('labels: first and last dates shown (DD/MM since v5.6.0)', labels.includes('20/09') && labels.includes('11/10'), labels.join(','));
     check('chart: bars + line kept (wv-chart)', h.includes('wv-chart') && /<rect class="pc-bar"[^>]*fill="var\(--teal\)"/.test(h) && /<polyline[^>]*stroke="var\(--brass\)"/.test(h));
     check('hover: one hit column per session', (h.match(/class="pc-hit"/g) || []).length === 4);
     check('hover: tip carries date, weight and volume', /data-tip="[^"]*17.5 kg[^"]*770 kg/.test(h));

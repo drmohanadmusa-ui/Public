@@ -53,7 +53,7 @@ function setup(){
   t.state.training.logs = [];
   const html = win.renderTrainingHistorySubpage();
   check('log created for completed date', t.state.training.logs.some(l=>l.date==='2026-09-14' && l.completed));
-  check('history lists the completed date', /Sep/.test(html) && html.includes('10/9'));
+  check('history lists the completed date', html.includes('14/09/2026') && html.includes('10/9')); // v5.6.0: DD/MM/YYYY
   check('no log for undone-only date', !t.state.training.logs.some(l=>l.date==='2026-09-15'));
 }
 // 5. picker

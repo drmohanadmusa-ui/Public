@@ -98,10 +98,10 @@ function volumeColours() {
   const band = { min:10, max:20 };
   check('0 sets → dim (inactive)', win.muscleVolumeColour(0, band) === 'var(--paper-dim)');
   check('5 sets → amber (under)', win.muscleVolumeColour(5, band) === '#E9B84A');
-  check('15 sets → teal (in range)', win.muscleVolumeColour(15, band) === 'var(--teal)');
-  check('25 sets → red (over)', win.muscleVolumeColour(25, band) === '#D95B5B');
-  check('exactly at min → in range', win.muscleVolumeColour(10, band) === 'var(--teal)');
-  check('exactly at max → in range', win.muscleVolumeColour(20, band) === 'var(--teal)');
+  check('15 sets → green (in range; v5.6.0, was teal)', win.muscleVolumeColour(15, band) === '#22c55e');
+  check('25 sets → darker green (over; v5.6.0, was red)', win.muscleVolumeColour(25, band) === '#15803d');
+  check('exactly at min → in range', win.muscleVolumeColour(10, band) === '#22c55e');
+  check('exactly at max → in range', win.muscleVolumeColour(20, band) === '#22c55e');
 }
 
 /* ---------- 5. Body map renders with correct fill styles ---------- */

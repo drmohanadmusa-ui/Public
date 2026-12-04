@@ -105,11 +105,13 @@ const html = (win) => win.document.getElementById('app').innerHTML;
     // v5.5.0: the row opens on a click (.tl-open), never on hover, on the phone and the computer
     check('hover: buttons hidden until the task is clicked', css.includes('.tl-acts{ display:none; }') && css.includes('.ticket.tline.tl-open .tl-acts') && !/\.ticket\.tline:hover \.tl-acts/.test(css));
     win.openTaskMove('oneTime', 'o1');
-    check('move (one-time): edit window with the date focused', !!win.document.getElementById('modalOverlay') && win.document.activeElement && win.document.activeElement.id === 'f_due');
-    win.closeModal();
+    // v5.6.0: Move opens its own pop-up (quick choices + date), not the edit window
+    check('move (one-time): Move pop-up, not the edit window', !!win.document.getElementById('moveOverlay') && !win.document.getElementById('modalOverlay') && !!win.document.getElementById('mvDate'));
+    win.closeTaskMove();
     win.openTaskMove('recurring', 'r1', today);
-    const mh = (win.document.getElementById('modalOverlay') || {}).innerHTML || '';
-    check('move (repeating): occurrence date focused, two choices', win.document.activeElement && win.document.activeElement.id === 'f_reschedule_to' && mh.includes('Move, mark done') && mh.includes('Move, mark missed'));
+    const mh = (win.document.getElementById('moveOverlay') || {}).innerHTML || '';
+    check('move (repeating): pop-up with quick choices, Move and Done, Move It', mh.includes('Tomorrow') && mh.includes('>Move<') && mh.includes('Done, Move It'));
+    win.closeTaskMove();
     win.closeModal();
     check('dark: background tinted by the palette, stronger aurora', css.includes('--paper:color-mix(in srgb, var(--pa) 12%, #0b0d18)') && css.includes('color-mix(in srgb, var(--pa) 48%, transparent)'));
   }

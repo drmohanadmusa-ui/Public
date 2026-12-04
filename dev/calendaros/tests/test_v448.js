@@ -47,9 +47,10 @@ function legendTextContrast() {
         win.muscleVolumeTextColour(0, band) === 'var(--ink-soft)', win.muscleVolumeTextColour(0, band));
   check('under-band text is a darker amber than the swatch color',
         win.muscleVolumeTextColour(5, band) !== win.muscleVolumeColour(5, band));
-  check('in-band text still uses the same teal (already legible)',
-        win.muscleVolumeTextColour(15, band) === win.muscleVolumeColour(15, band));
-  check('over-band text is a darker red than the swatch color',
+  // v5.6.0: in band and over are green; text is a darker shade than each swatch for legibility
+  check('in-band text is green, darker than the swatch',
+        win.muscleVolumeTextColour(15, band) === '#16a34a' && win.muscleVolumeColour(15, band) === '#22c55e');
+  check('over-band text is darker than the swatch color',
         win.muscleVolumeTextColour(25, band) !== win.muscleVolumeColour(25, band));
 }
 

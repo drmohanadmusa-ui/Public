@@ -131,7 +131,7 @@ function nextDow(win, from, abbr) {
     check('targets: suggested defaults used when nothing edited', allSug, JSON.stringify(win.allMuscleTargets()));
     check('targets: all 13 muscle groups covered (adductors/abductors since 4.79.0)', Object.keys(win.allMuscleTargets()).length === 13);
     check('targets: colour uses the muscle\'s own range (6 sets: traps in range, chest under)',
-      win.muscleVolumeColour(6, win.muscleBandFor('traps')) === 'var(--teal)' && win.muscleVolumeColour(6, win.muscleBandFor('chest')) === '#E9B84A');
+      win.muscleVolumeColour(6, win.muscleBandFor('traps')) === '#22c55e' && win.muscleVolumeColour(6, win.muscleBandFor('chest')) === '#E9B84A');
     t.state.settings.sync = { url: 'https://proj.example.test', anonKey: 'anon', pin: '1234' };
     win.setMuscleTarget('chest', 'min', 12);
     const pm = t.state.settings.muscleBand.perMuscle;
