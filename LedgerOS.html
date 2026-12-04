@@ -112,6 +112,7 @@ tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
 .badge{font-size:10.5px;padding:2px 8px;border-radius:999px;white-space:nowrap;font-weight:700;background:var(--chip);color:var(--muted);transition:transform .12s ease,box-shadow .12s ease}
 .badge.click:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(16,19,26,0.12)}
 .badge.pos{color:var(--green)} .badge.neg{color:var(--red)} .badge.warn{color:var(--yellow)}
+.tr-pos{color:var(--green)} .tr-neg{color:var(--red)}
 
 .btn{border:none;border-radius:8px;padding:9px 16px;font-weight:650;font-size:13px}
 .btn.pri{background:var(--accent);color:#ffffff}
@@ -638,12 +639,21 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.38.0';
+const APP_VERSION = '5.39.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.39.0', date:'2026-12-03', changes:[
+    'Investments → 📉 Trading (#172): a new tab for Blofin leverage trading (USDT perpetual futures), read automatically with your read-only Blofin key. It shows the account value, net money in, total P&L, open P&L, this month’s realised result and the worst drawdown; your open positions with their distance to liquidation; a calendar of daily results; the account value over time; the journal of closed trades with filters (coin, side, month, setup, won or lost, not journalled); and stats (win rate, average win and loss, fees, liquidations, and results by side, coin and setup).',
+    'Trading journal: each trade (open or closed) has a ✎ Journal window for the setup, planned stop and target, amount risked (gives the R result), rating, mood, whether you followed your plan, why you entered, what you’d do differently, tags and notes. Add pictures two ways: paste TradingView snapshot links (shown as thumbnails), or paste (Ctrl+V) or choose a screenshot, which is shrunk and saved in Supabase Storage. Pictures load only inside the journal window, so the app stays fast. A journal written on an open trade moves to it when it closes.',
+    'Liquidation alarm: Needs you warns when an open trade’s price is within a set % of its liquidation price. The default % is in ⚙ Trading settings; each open trade can have its own in its journal.',
+    'Mine: Blofin shows as three boxes: the Blofin account (value, USDT free to move, margin in open trades, net money in, total P&L), the open leverage positions with their P&L, and realised gains and losses (this month, last month, all time, fees, win rate). Blofin’s value includes the open P&L.',
+    'How the money works: the bank deposit to Blofin is recorded as usual. Each closed trade’s result stays on Blofin as USDT cash (profit), so it can be withdrawn to the bank or moved to another platform; the ledger changes only when you withdraw, with the usual capital and profit split. If Blofin’s USDT and LedgerOS differ (funding, fees), Needs you offers Match Blofin, which books the difference as a trading result. Blofin’s USDT is not counted as “cash waiting to buy”, and the monthly update counts Blofin as done once it has been read that month.',
+    'All past Blofin trades are imported on the first read. After that, the app reads new ones each time you open Investments (at most every 2 minutes), and the daily job saves the day’s account value and the latest closed trades even when the app is closed.',
+    'DATABASE CHANGE: adds the new pd_inv_trades table and the ledgeros-trades picture storage (already set up for you), and pd_inv_trades is added to your daily backup.',
+  ]},
   {version:'5.38.0', date:'2026-11-26', changes:[
     'New JV reconcile bar (#171): Remaining now counts the account\u2019s SMS still waiting in the SMS inbox for other dates, and SMS lines in saved drafts, so a difference the next date will clear no longer shows as missing. Each shows on its own line under the figures (for example "Includes 3 SMS still waiting (24 Nov): \u2212450.00"). Works for credit cards too.'
   ]},
@@ -1604,6 +1614,7 @@ function normalizeDataShape(D){
   if(!Array.isArray(D.smsInbox)) D.smsInbox = [];
   if(!Array.isArray(D.loans)) D.loans = [];
   if(!Array.isArray(D.invSnapshots)) D.invSnapshots = [];   // v5.33 (#159)
+  if(!Array.isArray(D.invTrades)) D.invTrades = [];   // v5.39 (#172)
   if(!D.forecastPlans || typeof D.forecastPlans!=='object') D.forecastPlans = {};
   if(!D.nameTranslations || typeof D.nameTranslations!=='object') D.nameTranslations = {};
   if(!D.descrTranslations || typeof D.descrTranslations!=='object') D.descrTranslations = {};
@@ -2529,12 +2540,12 @@ async function fetchAllFromCloud(forceFullLedger){
   // slowest of the 16) with zero visible movement. Ledger's own page-by-page fetch progress
   // (ledgerProgress below) is blended in as a fraction of its single slot, so the bar now advances
   // smoothly through that wait instead of appearing to hang.
-  const TOTAL_SOURCES = 29;
+  const TOTAL_SOURCES = 30;
   let completedSources = 0; // counts the 24 non-ledger sources only
   let ledgerFraction = 0; // 0..1, how far through Ledger's own paginated fetch we are
   const recomputeSplashProgress = () => updateSplashProgress((completedSources + ledgerFraction) / TOTAL_SOURCES * 100);
   const tp = (p, isLedger) => p.then(r=>{ if(isLedger) ledgerFraction = 1; else completedSources++; recomputeSplashProgress(); return r; });
-  const [acc,led,bud,tpl,cat,subcat,drafts,prov,accr,jam,fplans,nameTr,descrTr,reBuild,farules,customCats,invOwn,invPlat,invPos,invTx,invVal,invCash,invSet,uiPrefs,fcSnaps,roboLog,smsRows,loanRows,invSnapRows] = await Promise.all([
+  const [acc,led,bud,tpl,cat,subcat,drafts,prov,accr,jam,fplans,nameTr,descrTr,reBuild,farules,customCats,invOwn,invPlat,invPos,invTx,invVal,invCash,invSet,uiPrefs,fcSnaps,roboLog,smsRows,loanRows,invSnapRows,invTradeRows] = await Promise.all([
     tp(fetchAllRows('pd_accounts','id')),
     tp(canSkipLedger? Promise.resolve({data: D.ledger.map(l=>({id:l.id,jv:l.jv,entry_date:l.date,acc:l.acc,descr:l.descr,amt:l.amt,alloc:l.alloc,allocatable:l.allocatable,acc_name_snapshot:l.accNameSnapshot||null,updated_at:l.updated_at||null})), error:null}) : fetchAllRows('pd_ledger','id','*',ledgerProgress), true),
     tp(fetchAllRows('pd_budget','id')),
@@ -2564,6 +2575,7 @@ async function fetchAllFromCloud(forceFullLedger){
     tp(fetchAllRows('pd_sms_inbox','id')),
     tp(fetchAllRows('pd_loans','id')),
     tp(fetchAllRows('pd_inv_snapshots','id')),
+    tp(fetchAllRows('pd_inv_trades','id')),
   ]);
   if(acc.error||led.error||bud.error||tpl.error){ toast('Cloud load error',true); return; }
   D.accounts = acc.data.map(a=>({id:a.id, descr:a.descr, balance:a.balance, direction:a.direction, acc_type:a.acc_type, name:a.name, cf_type:a.cf_type, category:a.category, status:a.status, is_savings:!!a.is_savings, is_allocatable:!!a.is_allocatable, is_credit_card:!!a.is_credit_card, credit_limit:a.credit_limit, stmt_balance:a.stmt_balance, stmt_available:a.stmt_available, stmt_date:a.stmt_date||null, forecast_category:a.forecast_category||null, updated_at:a.updated_at||null}));
@@ -2598,6 +2610,7 @@ async function fetchAllFromCloud(forceFullLedger){
   if(loanRows && !loanRows.error){ D.loans = loanRows.data.map(loanFromRow); }
   // v5.33 (#159): same before its schema script has run.
   if(invSnapRows && !invSnapRows.error){ D.invSnapshots = invSnapRows.data.map(r=>({id:Number(r.id), month:r.month, takenAt:r.taken_at||null, data:(r.data && typeof r.data==='object')? r.data : {}, updated_at:r.updated_at||null})); }
+  if(invTradeRows && !invTradeRows.error){ D.invTrades = invTradeRows.data.map(invTradeFromRow); }   // v5.39 (#172)
   setTimeout(()=>{ invWalletAutoCheck().catch(()=>{}); }, 4000);   // v5.15 (#76)
   syncCustomForecastCategories();
   if(serverLedgerMarker) safeSetItem('ledgerLastChanged', serverLedgerMarker);
@@ -3305,6 +3318,30 @@ create table if not exists pd_inv_snapshots (
   updated_at    timestamptz default now()
 );
 
+-- v5.39: Blofin leverage trades (#172): closed trades (kind 'trade'), balance matches ('adj') and open-position journals ('open').
+create table if not exists pd_inv_trades (
+  id            text primary key,
+  platform_id   bigint,
+  kind          text default 'trade',
+  position_id   text,
+  inst_id       text,
+  side          text,
+  leverage      numeric,
+  margin_mode   text,
+  size          numeric,
+  entry_price   numeric,
+  exit_price    numeric,
+  opened_at     bigint,
+  closed_at     bigint,
+  entry_date    date,
+  pnl           numeric default 0,
+  fee           numeric default 0,
+  liquidated    boolean default false,
+  journal       jsonb default '{}'::jsonb,
+  updated_at    timestamptz default now()
+);
+create index if not exists idx_inv_trades_platform on pd_inv_trades(platform_id);
+
 create index if not exists idx_inv_positions_platform on pd_inv_positions(platform_id);
 create index if not exists idx_inv_tx_position        on pd_inv_transactions(position_id);
 create index if not exists idx_inv_val_position       on pd_inv_valuations(position_id);
@@ -3371,6 +3408,7 @@ begin
     'pd_inv_transactions','pd_inv_valuations','pd_inv_cash_movements','pd_inv_settings','pd_ui_prefs',
     'pd_forecast_snapshots',
     'pd_inv_robo_value_log',
+    'pd_inv_trades',
     'pd_sms_inbox',
     'pd_loans',
     'pd_inv_snapshots',
@@ -9101,8 +9139,9 @@ function mrInvRows(){
   return hs.map(h=>{
     const p = h.platform, fr = h.robo? null : invBoxFreshness(h), wallets = h.robo? [] : invPlatformWallets(p.id);
     const start = todayStr().slice(0,7)+'-01', ticked = done.map(Number).includes(p.id);
-    const auto = h.robo? !!(p.roboValueDate && p.roboValueDate>=start) : !!(fr.checked && fr.checked>=start && fr.oldest && fr.oldest>=start);   // v5.33 (#159)
-    return {p, robo:h.robo, fr, wallet: wallets.length>0 || invIsBinance(p), done: ticked || auto, ticked, auto,
+    const blofin = invIsBlofin(p) && (D.invRoboValueLog||[]).some(r=>r.platformId===p.id && r.date>=start);   // v5.39 (#172): read by itself
+    const auto = blofin || (h.robo? !!(p.roboValueDate && p.roboValueDate>=start) : !!(fr.checked && fr.checked>=start && fr.oldest && fr.oldest>=start));   // v5.33 (#159)
+    return {p, robo:h.robo, fr, wallet: !invIsBlofin(p) && (wallets.length>0 || invIsBinance(p)), done: ticked || auto, ticked, auto,
       valueDate: h.robo? (p.roboValueDate||null) : null};
   });
 }
@@ -11012,6 +11051,7 @@ function invCashEvents(asOfDate, opts){
     if(exMove && m.id===exMove) continue;
     events.push({date:m.date, id:m.id, seq:1, type:'move', move:m});
   }
+  events.push(...invTradeCashEvents());   // v5.39 (#172): Blofin trade results stay on Blofin as cash (profit)
   events.sort((a,b)=> a.date===b.date? (a.seq-b.seq || a.id-b.id) : (a.date<b.date? -1:1));
   return asOfDate? events.filter(e=>e.date<=asOfDate) : events;
 }
@@ -11367,7 +11407,7 @@ function invPortfolioHistory(selfOnly){
     // Robo contribution only from whenever logging actually started for that platform — a date
     // before its first log entry gets nothing added, which is the honest "we don't know" answer
     // rather than a flat-lined guess.
-    (D.invPlatforms||[]).filter(p=>p.isRobo).forEach(p=>{
+    (D.invPlatforms||[]).filter(p=>p.isRobo || invIsBlofin(p)).forEach(p=>{   // v5.39 (#172): Blofin's daily value is logged the same way
       const v = invRoboValueAsOf(p.id, d);
       if(v===null) return;
       value += v;
@@ -12027,7 +12067,7 @@ function invPctText(cost, market, hasVal){
    USDT and USDC holdings count as cash (1:1 with USD) everywhere in these views. */
 const INV_VIEWS = [
   ['all','👥 All'], ['mine','👤 Mine'], ['family','👨‍👩‍👧 Family'], ['prices','💲 Prices'], ['activity','📋 Activity'], ['recon','✅ Reconcile'],
-  ['insights','📊 Insights'], ['snapshots','📸 Snapshots'], ['setup','⚙ Setup']
+  ['insights','📊 Insights'], ['snapshots','📸 Snapshots'], ['trading','📉 Trading'], ['setup','⚙ Setup']
 ];   // v5.18 (#99): All first and the tab Investments opens on; (#102) Prices
 // v5.6: the 🗂 Classic tab is gone from the menu (Muhannad, #22). Its page is still the fallback below.
 let invView = 'all';   // v5.18 (#99): the app always opens Investments on All
@@ -12105,7 +12145,7 @@ function invOwnerHoldings(ownerId, cashState){
     // v5.23 (#121): an excluded coin stays listed but adds nothing to the totals
     const counted = positions.filter(r=>!r.excluded);
     const costSar = counted.reduce((s,r)=>s+r.costSar,0) + c.sar + stableSar;
-    const valueSar = counted.reduce((s,r)=>s+r.valueSar,0) + (c.usd + stableUsd)*fx;
+    const valueSar = counted.reduce((s,r)=>s+r.valueSar,0) + (c.usd + stableUsd + (invIsBlofin(p) && owner && owner.isSelf? invTradeUnrealised(p.id) : 0))*fx;   // v5.39 (#172): open P&L
     out.push({platform:p, robo:false, positions, closed, stable, cashUsd:c.usd, cashSar:c.sar, stableUsd, stableSar, costSar, valueSar,
       hasAnything: positions.length>0 || stable.length>0 || Math.abs(c.usd)>0.005 || closed.length>0});
   }
@@ -13363,7 +13403,7 @@ function invBoxesHTML(holdings, scope){
   const grouped = visible.filter(h=>prefs.grouped.includes(h.platform.id));
   const hidden = ordered.filter(h=>prefs.hidden.includes(h.platform.id));
   return `<div class="inv-boxes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:start">
-      ${own.map(h=>invBoxHTML(h, ctx)).join('')}${invOtherWalletsBoxHTML(grouped, ctx)}</div>
+      ${own.map(h=>invIsBlofin(h.platform)? invTradeBoxesHTML(h) : invBoxHTML(h, ctx)).join('')}${invOtherWalletsBoxHTML(grouped, ctx)}</div>
     ${hidden.length? `<div class="mut noprint" style="font-size:12px;margin-top:10px">Hidden: ${hidden.map(h=>`${esc(h.platform.name)} <button class="btn ghost sm" onclick="toggleInvBoxFlag(${h.platform.id}, 'hidden')">Show</button>`).join(' ')}</div>` : ''}`;
 }
 // v5.21 (#118): positions on this platform that hold no units (nobody's); Delete when it has no transactions.
@@ -13464,7 +13504,15 @@ function invNeedsYouItems(){
     });
     const fx = getInvFxRate();
     const state = invCashState(null).state;
-    const cashUsd = Object.keys(state).reduce((s,pid)=>s+Object.values(state[pid]||{}).reduce((a,o)=>a+(Number((o||{}).usd)||0),0),0);
+    { const tp = invTradingPlatform();   // v5.39 (#172)
+      if(tp){
+        invLiqAlarms(tp.id).forEach(a=>items.push({key:'liq'+a.p.positionId, icon:'\u26a0\ufe0f', text:`${esc(a.p.instId)} ${esc(a.p.side)} ${esc(String(a.p.leverage))}\u00d7 is ${a.dist.toFixed(1)}% from liquidation (alarm at ${a.pct}%)`, btn:'\ud83d\udcc9 Trading', act:"setInvView('trading')"}));
+        const gap = invTradeBalanceGap(tp.id);
+        if(gap!==null && Math.abs(gap)>=1) items.push({key:'tradegap', icon:'\u2696\ufe0f', text:`Blofin holds $${fmt2(gap+invPlatformCash(tp.id).totalUsd)} USDT; LedgerOS has $${fmt2(invPlatformCash(tp.id).totalUsd)}`, btn:'Match Blofin', act:`invTradeMatchBalance(${tp.id})`});
+        const unj = invClosedTrades(tp.id).filter(t=>!invTradeJournalled(t)).length;
+        if(unj) items.push({key:'tradejournal', icon:'\ud83d\udcdd', text:`${unj} closed trade${unj===1?'':'s'} not journalled yet`, btn:'\ud83d\udcc9 Trading', act:"setInvTradeFilter('unjournalled', true); setInvView('trading')", minor:true});
+      } }
+    const cashUsd = Object.keys(state).filter(pid=>!invIsBlofin(invPlatformById(Number(pid)))).reduce((s,pid)=>s+Object.values(state[pid]||{}).reduce((a,o)=>a+(Number((o||{}).usd)||0),0),0);
     { const mk = todayStr().slice(0,7);   // v5.33 (#159)
       if(!invMonthSnapshot(mk)){
         const rows = mrInvRows(), done = rows.filter(r=>r.done).length;
@@ -14148,9 +14196,509 @@ function openInvTradePicker(platformId){
 }
 let invTab = 'portfolio';
 function setInvTab(t){ invTab = t; setInvView(t==='recon'? 'recon' : 'mine'); }
+/* ===================== LEVERAGE TRADING: BLOFIN (v5.39, #172) =====================
+   Blofin USDT perpetual futures, read through exchange-balances with his read-only key. The platform is a normal
+   platform whose USDT is cash: each closed trade's result (Blofin's realised P&L) is a cash event that counts as
+   profit or loss (invCashEvents), so Move cash, withdrawals and the profit booking work as for every platform.
+   pd_inv_trades holds one row per closed trade ('trade', id bf-<historyId>), a journal holder for an open position
+   ('open', id bfo-<positionId>-<opened ms>, moved onto its closed rows when it closes) and balance matches ('adj').
+   The account value is saved once a day in pd_inv_robo_value_log (SAR, same id formula as the daily closes).
+   Open positions are read live and kept in memory only. */
+const INV_TRADE_BUCKET = 'ledgeros-trades';
+const INV_TRADE_MOODS = ['Calm', 'Confident', 'Anxious', 'FOMO', 'Revenge', 'Tired', 'Bored'];
+const INV_TRADE_SYNC_MS = 120000;
+let invTradeLive = {};          // platformId -> {at, account, positions, error, loading}
+let invTradeFilter = {coin:'', side:'', month:'', setup:'', result:'', unjournalled:false, day:'', limit:100};
+let invTradeCalMonth = null;    // 'YYYY-MM' shown on the calendar
+function invIsBlofin(p){ return !!(p && !p.isRobo && /blofin/i.test(p.name||'')); }
+function invTradingPlatform(){ return (D.invPlatforms||[]).find(invIsBlofin) || null; }
+function invMsDate(ms){ return ms? new Date(Number(ms)).toISOString().slice(0,10) : null; }
+function invTradeFromRow(r){
+  const n = v => (v===null||v===undefined||v==='')? null : Number(v);
+  return {id:String(r.id), platformId:Number(r.platform_id), kind:r.kind||'trade', posId:r.position_id? String(r.position_id) : '', inst:r.inst_id||'', side:r.side||'', leverage:n(r.leverage),
+    marginMode:r.margin_mode||'', size:n(r.size), entry:n(r.entry_price), exit:n(r.exit_price), openedAt:n(r.opened_at), closedAt:n(r.closed_at),
+    date:r.entry_date||invMsDate(r.closed_at), pnl:Number(r.pnl)||0, fee:Number(r.fee)||0, liquidated:!!r.liquidated,
+    journal:(r.journal && typeof r.journal==='object')? r.journal : {}, updated_at:r.updated_at||null};
+}
+function invTradeRow(t, withJournal){
+  const row = {id:t.id, platform_id:t.platformId, kind:t.kind, position_id:t.posId||null, inst_id:t.inst||null, side:t.side||null, leverage:t.leverage, margin_mode:t.marginMode||null,
+    size:t.size, entry_price:t.entry, exit_price:t.exit, opened_at:t.openedAt, closed_at:t.closedAt, entry_date:t.date||invMsDate(t.closedAt),
+    pnl:Number(t.pnl)||0, fee:Number(t.fee)||0, liquidated:!!t.liquidated};
+  if(withJournal!==false) row.journal = t.journal||{};
+  return row;
+}
+function invTradesFor(pid){ return (D.invTrades||[]).filter(t=>t.platformId===pid); }
+function invClosedTrades(pid){ return invTradesFor(pid).filter(t=>t.kind==='trade').sort((a,b)=>(b.closedAt||0)-(a.closedAt||0)); }
+// Cash events for invCashEvents: a closed trade or a balance match changes the platform's USDT and counts as profit/loss.
+function invTradeCashEvents(){
+  const self = invSelfOwnerId(); if(self===null) return [];
+  const fx = getInvFxRate(), out = [];
+  for(const t of (D.invTrades||[])){
+    if((t.kind!=='trade' && t.kind!=='adj') || !t.date || !Number(t.pnl)) continue;
+    const u = Number(t.pnl), s = u*fx;
+    out.push({date:t.date, id:Number(t.closedAt)||0, seq:0, platformId:t.platformId, type:'tx',
+      deltas:{[self]:u}, sarDeltas:{[self]:s}, profitDeltas:{[self]:u}, profitSarDeltas:{[self]:s}});
+  }
+  return out;
+}
+function getTradeSettings(){
+  const s = getUiDismissals().trading || {};
+  const pct = Number(s.liqPct);
+  return {liqPct: pct>0? pct : 10, setups: Array.isArray(s.setups) && s.setups.length? s.setups.slice() : ['Breakout', 'Trend', 'Range', 'Reversal', 'News']};
+}
+async function setTradeSettings(patch){
+  await saveUiDismissals(Object.assign({}, getUiDismissals(), {trading: Object.assign(getTradeSettings(), patch)}));
+  renderInvestmentsPage();
+}
+function invTradeHolderId(pos){ return 'bfo-'+pos.positionId+'-'+(pos.opened||0); }
+function invTradeJournalOf(t){ return (t && t.journal) || {}; }
+function invTradeJournalled(t){ const j = invTradeJournalOf(t); return !!(j.setup || j.reason || j.lesson || j.notes || j.rating); }
+// Distance to liquidation in % of the mark price (null when Blofin gives no liquidation price).
+function invLiqDistance(p){
+  const mark = Number(p.mark), liq = Number(p.liq);
+  if(!(mark>0) || !(liq>0)) return null;
+  return (p.side==='short'? (liq-mark) : (mark-liq)) / mark * 100;
+}
+function invPositionLiqPct(pid, pos){
+  const h = (D.invTrades||[]).find(t=>t.id===invTradeHolderId(pos) && t.platformId===pid);
+  const v = Number(((h||{}).journal||{}).liqPct);
+  return v>0? v : getTradeSettings().liqPct;
+}
+function invLiqAlarms(pid){
+  const live = invTradeLive[pid];
+  return ((live && live.positions) || []).map(p=>({p, dist:invLiqDistance(p), pct:invPositionLiqPct(pid, p)})).filter(x=>x.dist!==null && x.dist<=x.pct);
+}
+// USDT on Blofin (futures + funding) minus what LedgerOS has as this platform's cash.
+function invTradeBalanceGap(pid){
+  const live = invTradeLive[pid];
+  if(!live || !live.account) return null;
+  return (Number(live.account.balance)||0) + (Number(live.account.funding)||0) - invPlatformCash(pid).totalUsd;
+}
+function invTradeUnrealised(pid){
+  const live = invTradeLive[pid];
+  return ((live && live.positions) || []).reduce((s,p)=>s+(Number(p.unrealised)||0), 0);
+}
+// The day's account value (SAR) in the value log: one row per platform per day, same id formula as the daily closes.
+async function invLogTradeValue(pid, equityUsd, date){
+  const value = Math.round(equityUsd*getInvFxRate()*100)/100, id = invCloseValId(pid, date);
+  D.invRoboValueLog = D.invRoboValueLog || [];
+  const ex = D.invRoboValueLog.find(r=>r.id===id);
+  if(ex && Math.abs(ex.value-value)<0.5) return;
+  if(ex) ex.value = value; else D.invRoboValueLog.push({id, platformId:pid, date, value, updated_at:null});
+  persistLocal();
+  await syncWrite('pd_inv_robo_value_log', 'upsert', {id, platform_id:pid, entry_date:date, value}, null);
+}
+// Reads Blofin (account, open positions, trades closed since the last import) and saves what is new.
+async function invTradingSync(pid, quiet){
+  const live = invTradeLive[pid] = Object.assign(invTradeLive[pid]||{}, {loading:true, error:null});
+  try{
+    const acc = await invBinanceCall({}, 'blofin');
+    const pos = await invBinanceCall({action:'positions'}, 'blofin');
+    const known = invClosedTrades(pid);
+    const since = known.length? Math.max(0, (known[0].closedAt||0) - 3*INV_DAY_MS) : 0;
+    const closed = await invBinanceCall(since? {action:'closed', startTime:since} : {action:'closed'}, 'blofin');
+    live.account = acc.account || null;
+    live.positions = Array.isArray(pos.rows)? pos.rows : [];
+    live.at = Date.now();
+    const n = await invTradeImport(pid, Array.isArray(closed.rows)? closed.rows : [], live.positions);
+    if(live.account) await invLogTradeValue(pid, Number(live.account.equity)||0, todayStr());
+    if(!quiet) toast(n? `Blofin read: ${n} new or changed trade${n===1?'':'s'}` : 'Blofin read: nothing new');
+  }catch(e){
+    live.error = String(e && e.message || e);
+    if(!quiet) toast('Blofin: '+live.error, true);
+  }
+  live.loading = false;
+  return live;
+}
+// Closed rows from Blofin -> pd_inv_trades (numbers only: a journal written on another device is never overwritten).
+// An open position's journal (its holder row) moves onto the closed row(s) of that position once they are here.
+async function invTradeImport(pid, rows, openPositions){
+  D.invTrades = D.invTrades || [];
+  const ops = [], byId = {};
+  D.invTrades.forEach(t=>{ byId[t.id] = t; });
+  for(const r of rows){
+    const id = 'bf-'+r.historyId;
+    const rec = {id, platformId:pid, kind:'trade', posId:String(r.positionId||''), inst:r.instId, side:r.side, leverage:r.leverage, marginMode:r.marginMode, size:r.size,
+      entry:r.entry, exit:r.exit, openedAt:r.opened||null, closedAt:r.closed||null, date:invMsDate(r.closed), pnl:Number(r.pnl)||0, fee:Number(r.fee)||0, liquidated:!!r.liquidated};
+    const ex = byId[id];
+    if(ex){
+      if(['pnl','fee','exit','size','closedAt'].every(k=>Number(ex[k]||0)===Number(rec[k]||0))) continue;
+      Object.assign(ex, rec);
+      ops.push({table:'pd_inv_trades', kind:'upsert', row:invTradeRow(ex, false), base:ex.updated_at||null});
+      continue;
+    }
+    rec.journal = {}; rec.updated_at = null;
+    D.invTrades.push(rec); byId[id] = rec;
+    ops.push({table:'pd_inv_trades', kind:'upsert', row:invTradeRow(rec, false), base:null});
+  }
+  const stillOpen = new Set((openPositions||[]).map(invTradeHolderId));
+  for(const h of D.invTrades.filter(t=>t.platformId===pid && t.kind==='open' && !stillOpen.has(t.id))){
+    const targets = D.invTrades.filter(t=>t.platformId===pid && t.kind==='trade' && t.posId && t.posId===h.posId && Math.abs((t.openedAt||0)-(h.openedAt||0))<60000);
+    if(!targets.length) continue;   // its closed row isn't here yet: keep the journal until it is
+    targets.filter(t=>!invTradeJournalled(t)).forEach(t=>{ t.journal = Object.assign({}, h.journal); ops.push({table:'pd_inv_trades', kind:'upsert', row:invTradeRow(t), base:t.updated_at||null}); });
+    D.invTrades = D.invTrades.filter(t=>t!==h);
+    ops.push({table:'pd_inv_trades', kind:'delete', row:{id:h.id}, base:h.updated_at||null});
+  }
+  if(ops.length){ persistLocal(); await syncWriteMany(ops); }
+  return rows.filter(r=>ops.some(o=>o.row.id==='bf-'+r.historyId)).length;
+}
+function invTradingAutoSync(){
+  const p = invTradingPlatform(); if(!p) return;
+  const live = invTradeLive[p.id];
+  if(live && (live.loading || (live.at && Date.now()-live.at<INV_TRADE_SYNC_MS) || (live.error && live.failedAt && Date.now()-live.failedAt<INV_TRADE_SYNC_MS))) return;
+  invTradingSync(p.id, true).then(l=>{ if(l.error) l.failedAt = Date.now(); if(screen==='investments') renderInvestmentsPage(); }).catch(()=>{});
+}
+async function invTradingRefresh(){
+  const p = invTradingPlatform(); if(!p) return;
+  await invTradingSync(p.id, false);
+  renderInvestmentsPage();
+}
+// "Match Blofin": books the gap between Blofin's USDT and LedgerOS's cash as a trading result (fees, funding, rounding).
+async function invTradeMatchBalance(pid){
+  const gap = invTradeBalanceGap(pid);
+  if(gap===null || Math.abs(gap)<0.005) return;
+  const rec = {id:'adj-'+Date.now(), platformId:pid, kind:'adj', inst:'', side:'', leverage:null, marginMode:'', size:null, entry:null, exit:null,
+    openedAt:null, closedAt:Date.now(), date:todayStr(), pnl:Math.round(gap*1e6)/1e6, fee:0, liquidated:false, journal:{notes:'Matched to the Blofin balance'}};
+  D.invTrades = (D.invTrades||[]).concat([rec]);
+  persistLocal();
+  await syncWrite('pd_inv_trades', 'upsert', invTradeRow(rec), null);
+  toast(`Blofin cash matched: ${gap>0?'+':''}$${fmt2(gap)} booked as a trading result`);
+  renderInvestmentsPage();
+}
+
+// ---- Figures ----
+function invTradeStats(trades){
+  const won = trades.filter(t=>t.pnl>0), lost = trades.filter(t=>t.pnl<0);
+  const sum = a => a.reduce((s,t)=>s+t.pnl, 0);
+  const group = key => {
+    const g = {};
+    trades.forEach(t=>{ const k = key(t)||'—'; const x = g[k] = g[k] || {key:k, pnl:0, n:0, won:0}; x.pnl += t.pnl; x.n++; if(t.pnl>0) x.won++; });
+    return Object.values(g).sort((a,b)=>b.pnl-a.pnl);
+  };
+  return {n:trades.length, won:won.length, lost:lost.length, pnl:sum(trades), winRate: trades.length? won.length/trades.length*100 : 0,
+    avgWin: won.length? sum(won)/won.length : 0, avgLoss: lost.length? sum(lost)/lost.length : 0, fees: trades.reduce((s,t)=>s+(Number(t.fee)||0), 0),
+    liquidated: trades.filter(t=>t.liquidated).length, bySide: group(t=>t.side==='short'? 'Short' : 'Long'), byCoin: group(t=>invTradeCoin(t)),
+    bySetup: group(t=>invTradeJournalOf(t).setup)};
+}
+function invTradeCoin(t){ return String(t.inst||'').split('-')[0]; }
+// Account value over time (USD) from the daily log, worst fall from a high in %.
+function invTradeEquitySeries(pid){
+  const fx = getInvFxRate();
+  return (D.invRoboValueLog||[]).filter(r=>r.platformId===pid).map(r=>({date:r.date, usd:(Number(r.value)||0)/fx})).sort((a,b)=>a.date<b.date? -1 : 1);
+}
+function invMaxDrawdown(series){
+  let peak = 0, worst = 0;
+  series.forEach(x=>{ if(x.usd>peak) peak = x.usd; if(peak>0) worst = Math.min(worst, (x.usd-peak)/peak*100); });
+  return worst;
+}
+function invTradeR(t){ const risk = Number(invTradeJournalOf(t).risk); return risk>0? t.pnl/risk : null; }
+function invTradeHeld(t){
+  const ms = (t.closedAt||0) - (t.openedAt||0); if(!(ms>0)) return '';
+  const h = Math.round(ms/36e5); return h<1? Math.max(1, Math.round(ms/6e4))+'m' : h<48? h+'h' : Math.round(h/24)+'d';
+}
+function invTradeFiltered(pid){
+  const f = invTradeFilter;
+  return invClosedTrades(pid).filter(t=>(!f.coin || invTradeCoin(t)===f.coin) && (!f.side || t.side===f.side) && (!f.month || (t.date||'').slice(0,7)===f.month)
+    && (!f.day || t.date===f.day) && (!f.setup || invTradeJournalOf(t).setup===f.setup) && (!f.result || (f.result==='won'? t.pnl>0 : t.pnl<0))
+    && (!f.unjournalled || !invTradeJournalled(t)));
+}
+function setInvTradeFilter(k, v){ invTradeFilter = Object.assign({}, invTradeFilter, {limit:100}, {[k]:v}); renderInvestmentsPage(); }
+function clearInvTradeFilter(){ invTradeFilter = {coin:'', side:'', month:'', setup:'', result:'', unjournalled:false, day:'', limit:100}; renderInvestmentsPage(); }
+function invTradeCalShift(n){
+  const [y, m] = (invTradeCalMonth || todayStr().slice(0,7)).split('-').map(Number);
+  const d = new Date(Date.UTC(y, m-1+n, 1)); invTradeCalMonth = d.toISOString().slice(0,7); renderInvestmentsPage();
+}
+const usdSigned = v => (v>0?'+':v<0?'−':'')+'$'+fmt2(Math.abs(v));
+const pnlCls = v => v>0? 'tr-pos' : v<0? 'tr-neg' : 'mut';
+
+// ---- Mine / All boxes ----
+function invTradeBoxesHTML(h){
+  const pid = h.platform.id, live = invTradeLive[pid] || {}, fx = getInvFxRate();
+  const cash = invPlatformCash(pid), unreal = invTradeUnrealised(pid);
+  const equity = live.account? Number(live.account.equity)||0 : cash.totalUsd + unreal;
+  const capital = cash.totalUsd - cash.profitUsd, total = equity - capital;
+  const margin = ((live.positions)||[]).reduce((s,p)=>s+(Number(p.margin)||0), 0);
+  const free = live.account? Number(live.account.available)||0 : cash.totalUsd - margin;
+  const go = `onclick="setInvView('trading')"`;
+  const mk = todayStr().slice(0,7), prev = (()=>{ const [y,m] = mk.split('-').map(Number); return new Date(Date.UTC(y, m-2, 1)).toISOString().slice(0,7); })();
+  const closed = invClosedTrades(pid), thisM = closed.filter(t=>(t.date||'').startsWith(mk)), lastM = closed.filter(t=>(t.date||'').startsWith(prev));
+  const st = invTradeStats(closed), sum = a => a.reduce((s,t)=>s+t.pnl, 0);
+  const alarms = invLiqAlarms(pid);
+  const row = (l, v, cls) => `<div class="row" style="justify-content:space-between;gap:8px;font-size:12.5px"><span class="mut">${l}</span><span class="${cls||''}" style="font-variant-numeric:tabular-nums">${v}</span></div>`;
+  const pos = (live.positions||[]);
+  return `<div class="panel inv-box inv-trade-box click" data-tradebox="value" tabindex="0" style="margin:0;cursor:pointer;border-color:var(--yellow)" ${go}>
+      <div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:15px">📉 ${esc(h.platform.name)}</b><span class="pill" style="background:rgba(201,138,4,.15);color:#a8740a;font-size:11px">Leverage</span></div>
+      ${row('Account value', '$'+fmt2(equity))}${row('USDT free to move', '$'+fmt2(free))}${row('In open trades (margin)', '$'+fmt2(margin))}
+      ${row('Net money in', '$'+fmt2(capital)+' <span class="mut">('+money(cash.totalSar - cash.profitUsd*fx)+' SAR)</span>')}${row('Total P&L', usdSigned(total)+(capital>0.005? ` (${(total/capital*100).toFixed(1)}%)` : ''), pnlCls(total))}
+      ${live.error? `<div class="mut" style="font-size:11.5px;margin-top:4px">Not read: ${esc(live.error)}</div>` : live.at? '' : `<div class="mut" style="font-size:11.5px;margin-top:4px">${live.loading? 'Reading Blofin…' : 'Not read from Blofin yet'}</div>`}
+    </div>
+    <div class="panel inv-box click" data-tradebox="open" tabindex="0" style="margin:0;cursor:pointer" ${go}>
+      <div class="row" style="justify-content:space-between"><b style="font-size:15px">Open leverage positions</b><span class="mut">${pos.length}</span></div>
+      ${pos.length? pos.slice(0,6).map(p=>row(`${esc(invTradeCoin({inst:p.instId}))} ${p.side} ${p.leverage}×`, usdSigned(Number(p.unrealised)||0), pnlCls(p.unrealised))).join('') : `<div class="mut" style="font-size:12.5px">${live.at? 'No open positions' : 'Shown after Blofin is read'}</div>`}
+      ${pos.length? `<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px">${row('<b>Unrealised</b>', '<b>'+usdSigned(unreal)+'</b>', pnlCls(unreal))}</div>` : ''}
+      ${alarms.map(a=>`<div data-liqalarm="${esc(a.p.positionId)}" style="background:rgba(214,69,93,.12);color:var(--red);border-radius:6px;padding:4px 8px;font-size:12px;margin-top:4px">${esc(invTradeCoin({inst:a.p.instId}))} is ${a.dist.toFixed(1)}% from liquidation</div>`).join('')}
+    </div>
+    <div class="panel inv-box click" data-tradebox="realised" tabindex="0" style="margin:0;cursor:pointer" ${go}>
+      <b style="font-size:15px">Realised gains / losses</b>
+      ${row(`This month (${thisM.length} trade${thisM.length===1?'':'s'})`, usdSigned(sum(thisM)), pnlCls(sum(thisM)))}
+      ${row(`Last month (${lastM.length} trade${lastM.length===1?'':'s'})`, usdSigned(sum(lastM)), pnlCls(sum(lastM)))}
+      ${row('All time', usdSigned(st.pnl), pnlCls(st.pnl))}${row('Fees (all time)', usdSigned(-Math.abs(st.fees)), 'tr-neg')}
+      ${row('Win rate', st.n? st.winRate.toFixed(0)+'%' : '—')}
+    </div>`;
+}
+
+// ---- The Trading tab ----
+function renderInvTradingView(nav){
+  const app = document.getElementById('app');
+  const p = invTradingPlatform();
+  if(!p){
+    app.innerHTML = nav + `<div class="panel empty" data-tradeempty="1">Add a platform named <b>Blofin</b> (⚙ Setup → Platforms, with its Invested into / Withdrawn from accounts) to track leverage trading here.
+      LedgerOS then reads it with your read-only Blofin key (Supabase secrets BLOFIN_API_KEY, BLOFIN_API_SECRET, BLOFIN_API_PASSPHRASE).</div>`;
+    return;
+  }
+  invTradingAutoSync();
+  const pid = p.id, live = invTradeLive[pid] || {}, fx = getInvFxRate(), set = getTradeSettings();
+  const cash = invPlatformCash(pid), unreal = invTradeUnrealised(pid);
+  const equity = live.account? Number(live.account.equity)||0 : cash.totalUsd + unreal;
+  const capital = cash.totalUsd - cash.profitUsd, total = equity - capital;
+  const closed = invClosedTrades(pid), mk = todayStr().slice(0,7), thisM = closed.filter(t=>(t.date||'').startsWith(mk));
+  const series = invTradeEquitySeries(pid), dd = invMaxDrawdown(series.concat(live.account? [{date:todayStr(), usd:equity}] : []));
+  const kpi = (l, v, sub, cls, key) => `<div class="panel" data-tradekpi="${key}" style="margin:0;padding:10px 12px"><div class="mut" style="font-size:12px">${l}</div><div class="${cls||''}" style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">${v}</div><div class="mut" style="font-size:11.5px">${sub}</div></div>`;
+  const gap = invTradeBalanceGap(pid);
+  const readTxt = live.loading? 'Reading Blofin…' : live.error? 'Not read: '+esc(live.error) : live.at? 'Read '+new Date(live.at).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'Not read yet';
+  app.innerHTML = nav + `
+    <div class="row noprint" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div><b style="font-size:16px">📉 ${esc(p.name)}</b> <span class="mut" style="font-size:12px">USDT perpetual futures · ${readTxt}</span></div>
+      <button class="btn ghost sm" data-traderefresh="1" onclick="invTradingRefresh()" ${live.loading?'disabled':''}>↻ Read Blofin</button></div>
+    ${gap!==null && Math.abs(gap)>=1? `<div class="panel" data-tradegap="1" style="border-color:var(--yellow)">Blofin has <b>$${fmt2((Number(live.account.balance)||0)+(Number(live.account.funding)||0))}</b> USDT; LedgerOS has <b>$${fmt2(cash.totalUsd)}</b> (difference ${usdSigned(gap)}).
+      If money went in or out, record the deposit or withdrawal first. Otherwise <button class="btn ghost sm" onclick="invTradeMatchBalance(${pid})">Match Blofin</button> books the difference as a trading result (funding, fees).</div>` : ''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px">
+      ${kpi('Account value', '$'+fmt2(equity), money(equity*fx)+' SAR', '', 'value')}
+      ${kpi('Net money in', '$'+fmt2(capital), money(cash.totalSar - cash.profitUsd*fx)+' SAR', '', 'capital')}
+      ${kpi('Total P&L', usdSigned(total), capital>0.005? (total/capital*100).toFixed(1)+'%' : '', pnlCls(total), 'total')}
+      ${kpi('Unrealised', usdSigned(unreal), (live.positions||[]).length+' open', pnlCls(unreal), 'unreal')}
+      ${kpi('Realised this month', usdSigned(thisM.reduce((s,t)=>s+t.pnl,0)), thisM.length+' trades · '+thisM.filter(t=>t.pnl>0).length+' won', pnlCls(thisM.reduce((s,t)=>s+t.pnl,0)), 'month')}
+      ${kpi('Worst drawdown', dd<0? dd.toFixed(1)+'%' : '—', 'from the daily values', dd<0? 'tr-neg' : '', 'dd')}
+    </div>
+    ${invTradeOpenHTML(pid, live)}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;margin-top:12px">
+      ${invTradeCalendarHTML(pid)}${invTradeEquityHTML(series)}</div>
+    ${invTradeJournalTableHTML(pid)}
+    ${invTradeStatsHTML(closed)}
+    <details class="panel noprint" data-tradesettings="1"><summary style="cursor:pointer"><b>⚙ Trading settings</b></summary>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">Liquidation alarm when the price is within
+        <input id="tradeLiqPct" type="number" min="1" max="90" step="0.5" value="${set.liqPct}" style="width:80px" onchange="setTradeSettings({liqPct:Number(this.value)||10})"> % of the liquidation price (each open trade can have its own in ✎ Journal).</div>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">Setups to pick from:
+        <input id="tradeSetups" value="${esc(set.setups.join(', '))}" style="flex:1;min-width:220px" onchange="setTradeSettings({setups:this.value.split(',').map(s=>s.trim()).filter(Boolean)})"></div>
+    </details>`;
+}
+function invTradeOpenHTML(pid, live){
+  const pos = live.positions || [];
+  if(!pos.length) return `<div class="panel" data-tradeopen="0"><h3 style="margin:0 0 4px;font-size:14px">Open positions</h3><div class="mut">${live.at? 'No open positions.' : 'Shown once Blofin is read.'}</div></div>`;
+  const num = v => `<td style="text-align:right;font-variant-numeric:tabular-nums">${v}</td>`;
+  return `<div class="panel" data-tradeopen="${pos.length}" style="overflow-x:auto"><h3 style="margin:0 0 6px;font-size:14px">Open positions</h3>
+    <table style="font-size:12.5px;min-width:760px"><thead><tr><th>Coin</th><th>Side</th><th style="text-align:right">Lev.</th><th style="text-align:right">Size</th><th style="text-align:right">Entry</th><th style="text-align:right">Mark</th><th style="text-align:right">Margin</th><th style="text-align:right">Unrealised</th><th style="text-align:right">Liq. price</th><th style="text-align:right">To liq.</th><th></th></tr></thead><tbody>
+    ${pos.map(p=>{ const d = invLiqDistance(p), pct = invPositionLiqPct(pid, p), warn = d!==null && d<=pct;
+      return `<tr data-openpos="${esc(p.positionId)}"${warn? ' style="background:rgba(214,69,93,.08)"' : ''}><td><b>${esc(p.instId)}</b> <span class="mut">${esc(p.marginMode)}</span></td><td>${p.side==='short'? '<span class="tr-neg">Short</span>' : '<span class="tr-pos">Long</span>'}</td>
+        ${num(esc(p.leverage)+'×')}${num(invFmtUnits(p.size))}${num(invFmtPrice(p.entry))}${num(invFmtPrice(p.mark))}${num(fmt2(p.margin))}${num(`<span class="${pnlCls(p.unrealised)}">${usdSigned(Number(p.unrealised)||0)}</span>`)}
+        ${num(p.liq? invFmtPrice(p.liq) : '—')}${num(d===null? '—' : `<span${warn? ' class="tr-neg" style="font-weight:600"' : ''} title="Alarm at ${pct}%">${d.toFixed(1)}%</span>`)}
+        <td class="noprint"><button class="btn ghost sm" onclick="openInvTradeJournal('${esc(invTradeHolderId(p))}')">✎ Journal</button></td></tr>`; }).join('')}
+    </tbody></table></div>`;
+}
+function invTradeCalendarHTML(pid){
+  const mk = invTradeCalMonth || todayStr().slice(0,7);
+  const [y, m] = mk.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m-1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate(), lead = first.getUTCDay();
+  const byDay = {};
+  invClosedTrades(pid).filter(t=>(t.date||'').startsWith(mk)).forEach(t=>{ const d = byDay[t.date] = byDay[t.date] || {pnl:0, n:0}; d.pnl += t.pnl; d.n++; });
+  const maxAbs = Math.max(1, ...Object.values(byDay).map(d=>Math.abs(d.pnl)));
+  const monthSum = Object.values(byDay).reduce((s,d)=>s+d.pnl, 0), n = Object.values(byDay).reduce((s,d)=>s+d.n, 0);
+  const cells = [];
+  for(let i=0;i<lead;i++) cells.push('<div></div>');
+  for(let d=1; d<=days; d++){
+    const date = mk+'-'+String(d).padStart(2,'0'), x = byDay[date];
+    const a = x? Math.min(0.55, 0.15 + Math.abs(x.pnl)/maxAbs*0.4) : 0;
+    const bg = x? (x.pnl>=0? `rgba(15,157,99,${a})` : `rgba(214,69,93,${a})`) : 'transparent';
+    const on = invTradeFilter.day===date;
+    cells.push(`<div data-calday="${date}" ${x? `class="click" onclick="setInvTradeFilter('day', '${on? '' : date}')" title="${x.n} trade${x.n===1?'':'s'}"` : ''} style="border:1px solid ${on? 'var(--accent)' : 'var(--line)'};border-radius:6px;padding:3px 5px;min-height:44px;background:${bg};font-size:11px;display:flex;flex-direction:column;justify-content:space-between${x?';cursor:pointer':''}">
+      <span class="mut">${d}</span>${x? `<b style="font-variant-numeric:tabular-nums">${x.pnl>=0?'+':'−'}${Math.round(Math.abs(x.pnl))}</b>` : ''}</div>`);
+  }
+  return `<div class="panel" data-tradecal="${mk}" style="margin:0">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="row" style="gap:6px;align-items:center"><button class="btn ghost sm" onclick="invTradeCalShift(-1)">◀</button><b>${esc(monthLabel(mk))}</b><button class="btn ghost sm" onclick="invTradeCalShift(1)">▶</button></div>
+      <span class="${pnlCls(monthSum)}" style="font-variant-numeric:tabular-nums">${usdSigned(monthSum)} · ${n} trade${n===1?'':'s'}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<div class="mut" style="font-size:11px;font-weight:600">${x}</div>`).join('')}${cells.join('')}</div>
+    <div class="mut" style="font-size:11.5px;margin-top:6px">Click a day to list its trades below. Days are UTC dates.</div></div>`;
+}
+function invTradeEquityHTML(series){
+  if(series.length<2) return `<div class="panel" data-tradeequity="0" style="margin:0"><h3 style="margin:0 0 4px;font-size:14px">Account value over time</h3><div class="mut">Drawn once two days of values are saved (the server saves one a day, and every read in the app updates today's).</div></div>`;
+  const W = 420, H = 150, L = 44, R = 8, T = 10, B = 20;
+  const lo = Math.min(...series.map(x=>x.usd)), hi = Math.max(...series.map(x=>x.usd)), span = (hi-lo) || 1;
+  const X = i => L + i*(W-L-R)/(series.length-1), Y = v => T + (hi-v)/span*(H-T-B);
+  const pts = series.map((x,i)=>`${X(i).toFixed(1)},${Y(x.usd).toFixed(1)}`).join(' ');
+  const last = series[series.length-1];
+  return `<div class="panel" data-tradeequity="${series.length}" style="margin:0"><h3 style="margin:0 0 4px;font-size:14px">Account value over time</h3>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Blofin account value by day">
+      <line x1="${L}" x2="${W-R}" y1="${Y(hi)}" y2="${Y(hi)}" stroke="var(--line)" stroke-dasharray="3 3"/><line x1="${L}" x2="${W-R}" y1="${Y(lo)}" y2="${Y(lo)}" stroke="var(--line)"/>
+      <text x="2" y="${Y(hi)+4}" fill="var(--muted, #667085)" font-size="10">$${Math.round(hi)}</text><text x="2" y="${Y(lo)+4}" fill="var(--muted, #667085)" font-size="10">$${Math.round(lo)}</text>
+      <text x="${L}" y="${H-4}" fill="var(--muted, #667085)" font-size="10">${esc(series[0].date)}</text><text x="${W-R}" y="${H-4}" text-anchor="end" fill="var(--muted, #667085)" font-size="10">${esc(last.date)}</text>
+      <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/><circle cx="${X(series.length-1)}" cy="${Y(last.usd)}" r="3.5" fill="var(--accent)"/></svg></div>`;
+}
+function invTradeJournalTableHTML(pid){
+  const all = invClosedTrades(pid), list = invTradeFiltered(pid), f = invTradeFilter, set = getTradeSettings();
+  const coins = Array.from(new Set(all.map(invTradeCoin))).sort(), months = Array.from(new Set(all.map(t=>(t.date||'').slice(0,7)))).sort().reverse();
+  const unj = all.filter(t=>!invTradeJournalled(t)).length;
+  const sel = (k, opts, label) => `<select data-tradef="${k}" onchange="setInvTradeFilter('${k}', this.value)" style="width:auto"><option value="">${label}</option>${opts.map(o=>`<option value="${esc(o[0])}"${f[k]===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const any = f.coin||f.side||f.month||f.setup||f.result||f.unjournalled||f.day;
+  const num = v => `<td style="text-align:right;font-variant-numeric:tabular-nums">${v}</td>`;
+  const shown = list.slice(0, f.limit||100);
+  return `<div class="panel" data-tradejournal="${list.length}" style="margin-top:12px;overflow-x:auto">
+    <div class="row noprint" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0;font-size:14px">Closed trades (journal)</h3>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">${sel('coin', coins.map(c=>[c,c]), 'Coin')}${sel('side', [['long','Long'],['short','Short']], 'Long / Short')}
+        ${sel('month', months.map(m=>[m, monthLabel(m)]), 'Month')}${sel('setup', set.setups.map(s=>[s,s]), 'Setup')}${sel('result', [['won','Won'],['lost','Lost']], 'Won / Lost')}
+        <label style="font-size:12px;display:inline-flex;gap:4px;align-items:center"><input type="checkbox" class="chk" style="width:auto" ${f.unjournalled?'checked':''} onchange="setInvTradeFilter('unjournalled', this.checked)"> Not journalled (${unj})</label>
+        ${f.day? `<span class="pill">${esc(f.day)}</span>` : ''}${any? `<button class="btn ghost sm" onclick="clearInvTradeFilter()">✕ Clear filters</button>` : ''}</div></div>
+    ${!all.length? `<div class="mut">No closed trades yet. They come in from Blofin on every read and once a day from the server.</div>` : `
+    <table style="font-size:12.5px;min-width:860px"><thead><tr><th>Closed</th><th>Coin</th><th>Side</th><th style="text-align:right">Lev.</th><th style="text-align:right">Entry → Exit</th><th style="text-align:right">Held</th><th style="text-align:right">P&amp;L</th><th style="text-align:right">Fee</th><th style="text-align:right">R</th><th>Setup</th><th>Rating</th><th></th></tr></thead><tbody>
+    ${shown.map(t=>{ const j = invTradeJournalOf(t), r = invTradeR(t), pics = (j.images||[]).length + (j.tv||[]).length;
+      return `<tr data-trade="${esc(t.id)}" class="click" style="cursor:pointer" onclick="openInvTradeJournal('${esc(t.id)}')"><td>${esc(t.date||'')}${t.closedAt? ' <span class="mut">'+new Date(t.closedAt).toISOString().slice(11,16)+'</span>' : ''}</td>
+        <td><b>${esc(invTradeCoin(t))}</b>${t.liquidated? ' <span class="tr-neg" title="Liquidated">⚠</span>' : ''}</td><td>${t.side==='short'? '<span class="tr-neg">Short</span>' : '<span class="tr-pos">Long</span>'}</td>
+        ${num(t.leverage? esc(t.leverage)+'×' : '')}${num(invFmtPrice(t.entry)+' → '+invFmtPrice(t.exit))}${num(invTradeHeld(t))}${num(`<span class="${pnlCls(t.pnl)}">${usdSigned(t.pnl)}</span>`)}${num(fmt2(t.fee))}
+        ${num(r===null? '' : (r>0?'+':'')+r.toFixed(1))}<td>${j.setup? esc(j.setup) : '<span class="mut">add…</span>'}</td><td>${j.rating? '★'.repeat(Number(j.rating)) : ''}</td><td>${pics? '📷 '+pics : ''}</td></tr>`; }).join('')}
+    </tbody></table>${list.length>shown.length? `<button class="btn ghost sm noprint" style="margin-top:6px" onclick="setInvTradeFilter('limit', ${(f.limit||100)+100})">Show more (${list.length-shown.length})</button>` : ''}`}</div>`;
+}
+function invTradeStatsHTML(closed){
+  if(!closed.length) return '';
+  const s = invTradeStats(closed);
+  const row = (l, v, cls) => `<div class="row" style="justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0"><span>${l}</span><span class="${cls||''}" style="font-variant-numeric:tabular-nums">${v}</span></div>`;
+  const grp = (title, g) => `<div><h3 style="margin:0 0 4px;font-size:13px">${title}</h3>${g.slice(0,8).map(x=>row(esc(x.key)+` <span class="mut">${x.n} · ${Math.round(x.won/x.n*100)}% won</span>`, usdSigned(x.pnl), pnlCls(x.pnl))).join('')}</div>`;
+  return `<div class="panel" data-tradestats="1" style="margin-top:12px"><h3 style="margin:0 0 8px;font-size:14px">Stats (all closed trades)</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+      <div>${row('Trades', s.n)}${row('Win rate', s.winRate.toFixed(0)+'%')}${row('Avg win / avg loss', '$'+fmt2(s.avgWin)+' / $'+fmt2(Math.abs(s.avgLoss)))}
+        ${row('Total P&L', usdSigned(s.pnl), pnlCls(s.pnl))}${row('Fees paid', '$'+fmt2(Math.abs(s.fees)))}${row('Liquidations', s.liquidated, s.liquidated? 'neg' : '')}</div>
+      ${grp('Long / short', s.bySide)}${grp('By coin', s.byCoin)}${grp('By setup', s.bySetup)}</div></div>`;
+}
+
+// ---- Journal window (one trade, or an open position's holder) ----
+function invTradeById(id){ return (D.invTrades||[]).find(t=>t.id===id) || null; }
+function invTradeOpenPosFor(id){
+  const p = invTradingPlatform(); if(!p) return null;
+  return ((invTradeLive[p.id]||{}).positions||[]).find(x=>invTradeHolderId(x)===id) || null;
+}
+function invTvImage(url){
+  const m = /tradingview\.com\/x\/([A-Za-z0-9]+)/.exec(String(url||''));
+  return m? `https://s3.tradingview.com/snapshots/${m[1].charAt(0).toLowerCase()}/${m[1]}.png` : null;
+}
+function invTradeImageUrl(path){
+  let url = ''; try{ url = (localStorage.getItem('sb_url')||'').replace(/\/+$/, ''); }catch(e){}
+  return url+'/storage/v1/object/public/'+INV_TRADE_BUCKET+'/'+String(path).split('/').map(encodeURIComponent).join('/');
+}
+function openInvTradeJournal(id){
+  const t = invTradeById(id), open = t? null : invTradeOpenPosFor(id);
+  if(!t && !open) return;
+  const j = invTradeJournalOf(t), set = getTradeSettings();
+  const head = t? `${esc(t.inst)} ${t.side} ${t.leverage? esc(t.leverage)+'×' : ''} · <span class="${pnlCls(t.pnl)}">${usdSigned(t.pnl)}</span>`
+    : `${esc(open.instId)} ${open.side} ${esc(open.leverage)}× · open · <span class="${pnlCls(open.unrealised)}">${usdSigned(Number(open.unrealised)||0)}</span>`;
+  const sub = t? (t.kind==='adj'? 'Balance match' : `Opened ${t.openedAt? new Date(t.openedAt).toISOString().slice(0,16).replace('T',' ') : '?'} at ${invFmtPrice(t.entry)} · closed ${t.closedAt? new Date(t.closedAt).toISOString().slice(0,16).replace('T',' ') : '?'} at ${invFmtPrice(t.exit)} · size ${invFmtUnits(t.size)} · fee ${fmt2(t.fee)}${t.liquidated? ' · <b class="tr-neg">liquidated</b>' : ''} (UTC)`)
+    : `Opened ${open.opened? new Date(open.opened).toISOString().slice(0,16).replace('T',' ') : '?'} at ${invFmtPrice(open.entry)} · liquidation ${open.liq? invFmtPrice(open.liq) : '—'} (UTC)`;
+  const setups = set.setups.includes(j.setup) || !j.setup? set.setups : set.setups.concat([j.setup]);
+  const inp = (k, label, type, extra) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">${label}</span><input id="tj_${k}" type="${type||'text'}" value="${esc(j[k]===undefined||j[k]===null? '' : j[k])}" ${extra||''}></label>`;
+  const area = (k, label) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">${label}</span><textarea id="tj_${k}" rows="2">${esc(j[k]||'')}</textarea></label>`;
+  const opt = (arr, cur) => `<option value=""></option>`+arr.map(x=>`<option${String(cur||'')===String(x)?' selected':''}>${esc(x)}</option>`).join('');
+  showModal(`<div id="tradeJournal" data-tid="${esc(id)}">
+    <h3 style="margin:0 0 2px">${head}</h3><div class="mut" style="font-size:12px;margin-bottom:10px">${sub}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">Setup</span><select id="tj_setup">${opt(setups, j.setup)}</select></label>
+      ${inp('stop', 'Planned stop', 'number', 'step="any"')}${inp('target', 'Planned target', 'number', 'step="any"')}${inp('risk', 'Amount risked (USD)', 'number', 'step="any" min="0"')}
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">Rating</span><select id="tj_rating">${opt([1,2,3,4,5], j.rating)}</select></label>
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">Mood</span><select id="tj_mood">${opt(INV_TRADE_MOODS, j.mood)}</select></label>
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">Followed my plan?</span><select id="tj_plan">${opt(['Yes','No'], j.plan)}</select></label>
+      ${open? inp('liqPct', 'Liquidation alarm (%)', 'number', `step="0.5" min="1" max="90" placeholder="${set.liqPct} (default)"`) : ''}
+    </div>
+    <div style="display:grid;gap:8px;margin-top:8px">${area('reason', 'Why I entered')}${area('lesson', 'What I’d do differently')}${inp('tags', 'Tags (comma separated)')}${area('notes', 'Notes')}
+      <label style="display:flex;flex-direction:column;gap:3px;font-size:12.5px"><span class="mut">TradingView snapshot links (one per line; the camera button → Copy link)</span><textarea id="tj_tv" rows="2">${esc((j.tv||[]).join('\n'))}</textarea></label></div>
+    <div style="margin-top:10px"><b style="font-size:13px">Screenshots</b> <span class="mut" style="font-size:12px">paste (Ctrl+V) or choose a picture; it is shrunk before saving</span>
+      <div id="tjPics" class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px">${invTradePicsHTML(j)}</div>
+      <input id="tj_file" type="file" accept="image/*" multiple style="margin-top:6px" onchange="invTradeAddFiles(this.files)"></div>
+    <div class="row" style="gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" id="tjSave" onclick="saveInvTradeJournal()">Save</button></div></div>`, true);
+  invTradeDraftImages = (j.images||[]).slice();
+  document.getElementById('tradeJournal').addEventListener('paste', e=>{
+    const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f=>/^image\//.test(f.type));
+    if(files.length){ e.preventDefault(); invTradeAddFiles(files); }
+  });
+}
+let invTradeDraftImages = [];
+function invTradePicsHTML(j){
+  const tv = (j.tv||[]).map(u=>({u, img:invTvImage(u)})).filter(x=>x.img);
+  return tv.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener" data-tvpic="1"><img loading="lazy" src="${esc(x.img)}" alt="TradingView chart" style="height:80px;border-radius:6px;border:1px solid var(--line)"></a>`).join('')
+    + (j.images||[]).map((im, i)=>`<span data-tradepic="${i}" style="position:relative;display:inline-block"><a href="${esc(invTradeImageUrl(im.path))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(invTradeImageUrl(im.path))}" alt="Trade screenshot" style="height:80px;border-radius:6px;border:1px solid var(--line)"></a>
+      <button class="btn del sm" style="position:absolute;top:2px;right:2px;padding:0 5px" title="Remove" onclick="invTradeRemoveImage(${i})">✕</button></span>`).join('');
+}
+// Shrinks a picture to at most 1600 px on its longer side, JPEG 0.8 (a phone screenshot ends up around 150-300 KB).
+async function invShrinkImage(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600/Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width*k); c.height = Math.round(bmp.height*k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res, rej)=>c.toBlob(b=>b? res(b) : rej(new Error('could not shrink the picture')), 'image/jpeg', 0.8));
+}
+async function invTradeUploadImage(tradeId, blob){
+  let url = '', key = '';
+  try{ url = (localStorage.getItem('sb_url')||'').replace(/\/+$/, ''); key = localStorage.getItem('sb_key')||''; }catch(e){}
+  if(!url || !key) throw new Error('not connected to Supabase on this device');
+  const path = String(tradeId).replace(/[^A-Za-z0-9_-]/g, '_')+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+  const r = await fetch(url+'/storage/v1/object/'+INV_TRADE_BUCKET+'/'+path, {method:'POST', headers:{Authorization:'Bearer '+key, apikey:key, 'Content-Type':'image/jpeg'}, body:blob});
+  if(!r.ok){ const d = await r.json().catch(()=>({})); throw new Error((d && (d.message||d.error)) || ('upload said '+r.status)); }
+  return {path};
+}
+async function invTradeAddFiles(files){
+  const box = document.getElementById('tradeJournal'); if(!box) return;
+  const id = box.getAttribute('data-tid');
+  for(const f of Array.from(files||[])){
+    try{
+      const im = await invTradeUploadImage(id, await invShrinkImage(f));
+      invTradeDraftImages.push(im);
+    }catch(e){ toast('Picture not saved: '+(e && e.message || e), true); }
+  }
+  const pics = document.getElementById('tjPics');
+  if(pics) pics.innerHTML = invTradePicsHTML({tv:invTradeReadTv(), images:invTradeDraftImages});
+}
+function invTradeReadTv(){ const el = document.getElementById('tj_tv'); return el? el.value.split(/\s+/).map(s=>s.trim()).filter(s=>/^https?:\/\//.test(s)) : []; }
+function invTradeRemoveImage(i){
+  invTradeDraftImages.splice(i, 1);   // the file stays in storage; only the link is removed (nothing is lost if this was a mistake)
+  const pics = document.getElementById('tjPics');
+  if(pics) pics.innerHTML = invTradePicsHTML({tv:invTradeReadTv(), images:invTradeDraftImages});
+}
+async function saveInvTradeJournal(){
+  const box = document.getElementById('tradeJournal'); if(!box) return;
+  const id = box.getAttribute('data-tid');
+  const v = k => { const el = document.getElementById('tj_'+k); return el? String(el.value).trim() : ''; };
+  const n = k => { const x = v(k); return x===''? null : Number(x); };
+  const j = {setup:v('setup'), stop:n('stop'), target:n('target'), risk:n('risk'), rating:n('rating'), mood:v('mood'), plan:v('plan'),
+    reason:v('reason'), lesson:v('lesson'), tags:v('tags'), notes:v('notes'), tv:invTradeReadTv(), images:invTradeDraftImages.slice()};
+  if(document.getElementById('tj_liqPct')) j.liqPct = n('liqPct');
+  Object.keys(j).forEach(k=>{ if(j[k]===null || j[k]==='' || (Array.isArray(j[k]) && !j[k].length)) delete j[k]; });
+  let t = invTradeById(id);
+  if(!t){
+    const p = invTradingPlatform(), open = invTradeOpenPosFor(id); if(!p || !open) return;
+    t = {id, platformId:p.id, kind:'open', posId:String(open.positionId), inst:open.instId, side:open.side, leverage:open.leverage, marginMode:open.marginMode, size:open.size,
+      entry:open.entry, exit:null, openedAt:open.opened||null, closedAt:null, date:null, pnl:0, fee:0, liquidated:false, journal:{}, updated_at:null};
+    D.invTrades = (D.invTrades||[]).concat([t]);
+  }
+  const base = t.updated_at||null;
+  t.journal = j;
+  persistLocal();
+  await syncWrite('pd_inv_trades', 'upsert', invTradeRow(t), base);
+  closeModal();
+  toast('Journal saved');
+  renderInvestmentsPage();
+}
+
 function renderInvestmentsPage(){
   invMaybeAutoRefresh();
   const nav = invNavHTML();
+  invTradingAutoSync();   // v5.39 (#172): live Blofin figures for the boxes and the Trading tab
+  if(invView==='trading'){ renderInvTradingView(nav); return; }
   if(invView==='recon'){ renderInvReconPage(nav + invMonthlyBackHTML() + invOwnerReconPanelHTML()); return; }
   if(invView==='snapshots'){ renderInvSnapshotsView(nav); return; }
   if(invView==='mine'){ renderInvMineView(nav); return; }
@@ -14636,7 +15184,7 @@ function openInvPlatformPicker(action){
 // v5.30 (#149): Needs you "cash waiting" → Buy: only platforms holding over $1 of cash, with the amount, most cash first.
 function invPlatformsWithCash(){
   const state = invCashState(null).state;
-  return (D.invPlatforms||[]).map(p=>({p, usd: Object.values(state[p.id]||{}).reduce((s,o)=>s+(Number((o||{}).usd)||0),0)}))
+  return (D.invPlatforms||[]).filter(p=>!invIsBlofin(p)).map(p=>({p, usd: Object.values(state[p.id]||{}).reduce((s,o)=>s+(Number((o||{}).usd)||0),0)}))
     .filter(x=>x.usd>1).sort((a,b)=>b.usd-a.usd);
 }
 function openInvCashBuyPicker(){
@@ -19817,7 +20365,7 @@ async function restoreFromBackup(parsed){
         customForecastCategories: parsed.customForecastCategories||[],
         invOwners: parsed.invOwners||[], invPlatforms: parsed.invPlatforms||[], invPositions: parsed.invPositions||[],
         invTransactions: parsed.invTransactions||[], invValuations: parsed.invValuations||[], invCashMovements: parsed.invCashMovements||[],
-        invSettings: parsed.invSettings||{}, uiPrefs: parsed.uiPrefs||{}, forecastSnapshots: parsed.forecastSnapshots||[], invRoboValueLog: parsed.invRoboValueLog||[], smsInbox: parsed.smsInbox||[], invSnapshots: parsed.invSnapshots||[], loans: parsed.loans||[] };
+        invSettings: parsed.invSettings||{}, uiPrefs: parsed.uiPrefs||{}, forecastSnapshots: parsed.forecastSnapshots||[], invRoboValueLog: parsed.invRoboValueLog||[], smsInbox: parsed.smsInbox||[], invSnapshots: parsed.invSnapshots||[], invTrades: parsed.invTrades||[], loans: parsed.loans||[] };
   // Backfills anything still missing (an older backup file predating a module, for instance) with
   // the same defaults the app boots with, rather than leaving it undefined — this is exactly the
   // normalization step that was missing here before, which crashed the cloud-restore path below
@@ -19866,6 +20414,7 @@ async function restoreFromBackup(parsed){
   await SB.from('pd_sms_inbox').delete().neq('id',-1); bump('Clearing old data');
   await SB.from('pd_loans').delete().neq('id',-1); bump('Clearing old data');
   await SB.from('pd_inv_snapshots').delete().neq('id',-1); bump('Clearing old data');
+  await SB.from('pd_inv_trades').delete().neq('id','~'); bump('Clearing old data');
   if(D.accounts.length) await insertWithRetry('pd_accounts', D.accounts.map(a=>({id:a.id,descr:a.descr,balance:a.balance,direction:a.direction,acc_type:a.acc_type,name:a.name,cf_type:a.cf_type,category:a.category,status:a.status,is_savings:!!a.is_savings,is_allocatable:!!a.is_allocatable,is_credit_card:!!a.is_credit_card,credit_limit:a.credit_limit,stmt_balance:a.stmt_balance,stmt_available:a.stmt_available,stmt_date:a.stmt_date,forecast_category:a.forecast_category||null})));
   bump('Restoring accounts');
   if(D.templates.length) await insertWithRetry('pd_templates', D.templates.map(t=>({id:t.id,name:t.name,lines:t.lines})));
@@ -19900,6 +20449,7 @@ async function restoreFromBackup(parsed){
   if((D.smsInbox||[]).length) await insertWithRetry('pd_sms_inbox', D.smsInbox.map(smsToRow));
   if((D.loans||[]).length) await insertWithRetry('pd_loans', D.loans.map(loanToRow));
   if((D.invSnapshots||[]).length) await insertWithRetry('pd_inv_snapshots', D.invSnapshots.map(invSnapshotRow));
+  if((D.invTrades||[]).length) await insertWithRetry('pd_inv_trades', D.invTrades.map(t=>invTradeRow(t)));
   bump('Restoring Investments');
   bump('Restoring Custom Categories');
   if(Object.keys(D.forecastPlans).length) await insertWithRetry('pd_forecast_plans', [{id:1, plans:D.forecastPlans}]);
@@ -20517,6 +21067,7 @@ async function clearEverything(){
     await SB.from('pd_sms_inbox').delete().neq('id',-1);
     await SB.from('pd_loans').delete().neq('id',-1);
     await SB.from('pd_inv_snapshots').delete().neq('id',-1);
+    await SB.from('pd_inv_trades').delete().neq('id','~');
   }
   go('dashboard');
 }

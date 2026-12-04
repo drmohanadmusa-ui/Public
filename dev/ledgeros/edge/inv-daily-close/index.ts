@@ -1,6 +1,7 @@
 // LedgerOS daily closing prices: a Supabase Edge Function, run once a day by pg_cron.
 // Setup and deployment: dev/ledgeros/edge/README.md. Tests: node dev/ledgeros/edge/test_edge.js
 //
+// Also reads Blofin (leverage trading, #172): the account value and recently closed trades (see dailyBlofin).
 // Reads the price links and keys LedgerOS keeps in pd_ui_prefs.dismissals.invPrices, fetches one price per
 // linked position, and writes it to pd_inv_valuations as the CLOSE of the previous UTC day.
 // A close's id is fixed by position and date (same formula as the app's invCloseValId), so a re-run or the
@@ -69,6 +70,40 @@ async function quoteStocks(items, key) {
   return out;
 }
 
+// #172: Blofin (leverage trading). Logs the account value (SAR) in pd_inv_robo_value_log and saves trades closed
+// in the last 3 days to pd_inv_trades (numbers only: the journal column is never sent, so it is never overwritten).
+// Skipped quietly when there is no platform named Blofin or its key isn't set up yet.
+async function dailyBlofin(url, h, date, now) {
+  const plats = await getJson(`${url}/rest/v1/pd_inv_platforms?select=id,name,is_robo`, { headers: h });
+  const p = (plats || []).find((x) => /blofin/i.test(x.name || "") && !x.is_robo);
+  if (!p) return { skipped: "no Blofin platform" };
+  const call = async (body) => {
+    const r = await fetch(`${url}/functions/v1/exchange-balances`, { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify(Object.assign({ exchange: "blofin" }, body)) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d || d.error) throw new Error((d && d.error) || `exchange-balances said ${r.status}`);
+    return d;
+  };
+  let acc;
+  try { acc = await call({}); } catch (e) { if (/not set up/.test(String(e && e.message))) return { skipped: "Blofin key not set up" }; throw e; }
+  const set = await getJson(`${url}/rest/v1/pd_inv_settings?select=fx_usd_sar&limit=1`, { headers: h });
+  const fx = Number(((set || [])[0] || {}).fx_usd_sar) > 0 ? Number(set[0].fx_usd_sar) : 3.75;
+  const save = async (table, rows) => {
+    if (!rows.length) return;
+    const r = await fetch(`${url}/rest/v1/${table}?on_conflict=id`, { method: "POST", headers: Object.assign({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, h), body: JSON.stringify(rows) });
+    if (!r.ok) throw new Error(`Saving ${table} failed: ${r.status} ${await r.text()}`);
+  };
+  const stamp = now.toISOString();
+  const equity = Number(acc.account && acc.account.equity) || 0;
+  await save("pd_inv_robo_value_log", [{ id: closeId(p.id, date), platform_id: Number(p.id), entry_date: date, value: Math.round(equity * fx * 100) / 100, updated_at: stamp }]);
+  const closed = await call({ action: "closed", startTime: now.getTime() - 3 * 864e5 });
+  const day = (ms) => (ms ? new Date(Number(ms)).toISOString().slice(0, 10) : null);
+  const trades = (closed.rows || []).map((r) => ({ id: "bf-" + r.historyId, platform_id: Number(p.id), kind: "trade", position_id: r.positionId ? String(r.positionId) : null,
+    inst_id: r.instId || null, side: r.side || null, leverage: r.leverage, margin_mode: r.marginMode || null, size: r.size, entry_price: r.entry, exit_price: r.exit,
+    opened_at: r.opened || null, closed_at: r.closed || null, entry_date: day(r.closed), pnl: Number(r.pnl) || 0, fee: Number(r.fee) || 0, liquidated: !!r.liquidated, updated_at: stamp }));
+  await save("pd_inv_trades", trades);
+  return { valueUsd: equity, trades: trades.length };
+}
+
 export async function runDailyClose(opts) {
   const url = String(opts.supabaseUrl || "").replace(/\/+$/, "");
   const key = opts.serviceKey;
@@ -104,8 +139,9 @@ export async function runDailyClose(opts) {
     });
     if (!r.ok) throw new Error(`Saving prices failed: ${r.status} ${await r.text()}`);
   }
+  const blofin = await safe(() => dailyBlofin(url, h, date, now), "Blofin");
   const linked = dex.length + cg.length + st.length;
-  return { date, linked, saved: rows.length, missing: linked - rows.length, errors };
+  return { date, linked, saved: rows.length, missing: linked - rows.length, errors, blofin };
 }
 
 // Supabase runs this; the tests call runDailyClose directly.
