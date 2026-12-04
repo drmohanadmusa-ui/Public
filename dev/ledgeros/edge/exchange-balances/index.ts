@@ -6,6 +6,9 @@
 // (these exchanges refuse US servers). Plain JavaScript on purpose (valid TypeScript), so the tests run it in Node.
 // Input {exchange, action?, symbol?, startTime?, endTime?}; output {balances:{COIN: units}} or {rows:[...]} as
 // binance-balances: trades {time, buy, qty, quoteQty, price, fee, feeAsset}; deposits/withdrawals {time, coin, amount, fee}.
+// Blofin (#172, v5.39): USDT perpetual futures, read only. No action = {balances:{USDT}, account:{equity, balance,
+// unrealised, available, funding}}; action 'positions' = open positions; 'closed' = closed positions (newest first,
+// back to startTime, at most 2000); deposits / withdrawals as above. Secrets BLOFIN_API_KEY/SECRET/PASSPHRASE.
 // Deploy: edge/README.md (verify_jwt true).
 const enc = (s) => new TextEncoder().encode(s);
 export async function hmac(secret, msg, subtle, out) {
@@ -38,8 +41,8 @@ export function md5(str) {
   }
   return [a0, b0, c0, d0].map(v => Array.from({ length: 4 }, (_, i) => ((v >>> (i * 8)) & 255).toString(16).padStart(2, "0")).join("")).join("");
 }
-const NAMES = { kucoin: "KuCoin", mexc: "MEXC", lbank: "LBank", poloniex: "Poloniex" };
-const SECRETS = { kucoin: ["KUCOIN_API_KEY", "KUCOIN_API_SECRET", "KUCOIN_API_PASSPHRASE"], mexc: ["MEXC_API_KEY", "MEXC_API_SECRET"], lbank: ["LBANK_API_KEY", "LBANK_API_SECRET"], poloniex: ["POLONIEX_API_KEY", "POLONIEX_API_SECRET"] };
+const NAMES = { kucoin: "KuCoin", mexc: "MEXC", lbank: "LBank", poloniex: "Poloniex", blofin: "Blofin" };
+const SECRETS = { kucoin: ["KUCOIN_API_KEY", "KUCOIN_API_SECRET", "KUCOIN_API_PASSPHRASE"], mexc: ["MEXC_API_KEY", "MEXC_API_SECRET"], lbank: ["LBANK_API_KEY", "LBANK_API_SECRET"], poloniex: ["POLONIEX_API_KEY", "POLONIEX_API_SECRET"], blofin: ["BLOFIN_API_KEY", "BLOFIN_API_SECRET", "BLOFIN_API_PASSPHRASE"] };
 const DAY = 86400000;
 const ok = (o) => ({ status: 200, body: JSON.stringify(o) });
 const bad = (status, error) => ({ status, body: JSON.stringify({ error }) });
@@ -173,7 +176,54 @@ async function poloniex(env, input, f, subtle, now) {
   const list = (g.data && g.data[a]) || [];
   return ok({ rows: list.filter(x => /^COMPLETE/i.test(String(x.status || ""))).map(x => ({ time: num(x.timestamp) * 1000, coin: String(x.currency || ""), amount: num(x.amount), fee: num(x.fee) })) });
 }
-const RUN = { kucoin, mexc, lbank, poloniex };
+// ---- Blofin: base64 of the hex HMAC-SHA256 of path?query + "GET" + timestamp + nonce (+ body, none for GET) ----
+async function blofin(env, input, f, subtle, now) {
+  const [key, secret, pass] = SECRETS.blofin.map(k => env[k]);
+  let n = 0;
+  const get = async (path, q) => {
+    const qs = q ? "?" + Object.keys(q).filter(k => q[k] !== undefined && q[k] !== "").map(k => `${k}=${encodeURIComponent(q[k])}`).join("&") : "";
+    const pathQ = path + (qs === "?" ? "" : qs), ts = String(now), nonce = "ledgeros-" + ts + "-" + (n++);
+    const sign = btoa(await hmac(secret, pathQ + "GET" + ts + nonce, subtle));
+    const g = await getJson(f, "https://openapi.blofin.com" + pathQ, { method: "GET", headers: { "ACCESS-KEY": key, "ACCESS-SIGN": sign, "ACCESS-TIMESTAMP": ts, "ACCESS-NONCE": nonce, "ACCESS-PASSPHRASE": pass, "Content-Type": "application/json" } }, "blofin");
+    if (!g.r.ok || !g.data || String(g.data.code) !== "0") return { fail: g.fail(g.data && g.data.msg) };
+    return { data: g.data.data };
+  };
+  const a = input.action;
+  if (!a) {
+    const g = await get("/api/v1/account/balance"); if (g.fail) return g.fail;
+    const d = Array.isArray(g.data) ? g.data[0] : g.data;
+    const usdt = ((d && d.details) || []).find(x => String(x.currency).toUpperCase() === "USDT") || {};
+    const fu = await get("/api/v1/asset/balances", { accountType: "funding" });
+    const funding = fu.fail ? 0 : (Array.isArray(fu.data) ? fu.data : []).filter(x => String(x.currency).toUpperCase() === "USDT").reduce((t, x) => t + num(x.balance), 0);
+    const balance = num(usdt.balance), equity = num(usdt.equity) || num(d && d.totalEquity);
+    return ok({ balances: { USDT: balance + funding }, account: { equity: equity + funding, balance, unrealised: equity - balance, available: num(usdt.available), funding } });
+  }
+  if (a === "positions") {
+    const g = await get("/api/v1/account/positions"); if (g.fail) return g.fail;
+    return ok({ rows: (Array.isArray(g.data) ? g.data : []).filter(p => num(p.positions) !== 0).map(p => ({
+      positionId: String(p.positionId), instId: String(p.instId), side: p.positionSide === "short" || (p.positionSide === "net" && num(p.positions) < 0) ? "short" : "long",
+      size: Math.abs(num(p.positions)), entry: num(p.averagePrice), mark: num(p.markPrice), margin: num(p.margin) || num(p.initialMargin), unrealised: num(p.unrealizedPnl),
+      liq: num(p.liquidationPrice), leverage: num(p.leverage), marginMode: String(p.marginMode || ""), opened: num(p.createTime) })) });
+  }
+  if (a === "closed") {
+    const rows = []; let after;
+    for (let page = 0; page < 20; page++) {
+      const g = await get("/api/v1/account/positions-history", { limit: 100, after }); if (g.fail) return g.fail;
+      const list = Array.isArray(g.data) ? g.data : [];
+      list.forEach(p => rows.push({ historyId: String(p.historyId), positionId: String(p.positionId), instId: String(p.instId),
+        side: p.positionSide === "short" || (p.positionSide === "net" && p.side === "sell") ? "short" : "long", size: num(p.closePositions) || num(p.maxPositions),
+        entry: num(p.openAveragePrice), exit: num(p.closeAveragePrice), leverage: num(p.leverage), marginMode: String(p.marginMode || ""),
+        opened: num(p.createTime), closed: num(p.updateTime), pnl: num(p.realizedPnl), fee: num(p.fee), liquidated: num(p.liquidationPositions) > 0 }));
+      if (list.length < 100 || (input.startTime && num(list[list.length - 1].updateTime) < input.startTime)) break;
+      after = list[list.length - 1].historyId;
+    }
+    return ok({ rows: input.startTime ? rows.filter(r => r.closed >= input.startTime) : rows });
+  }
+  const g = await get(a === "deposits" ? "/api/v1/asset/deposit-history" : "/api/v1/asset/withdrawal-history", { limit: 100, before: input.startTime, after: input.endTime }); if (g.fail) return g.fail;
+  return ok({ rows: (Array.isArray(g.data) ? g.data : []).filter(x => String(x.state) === (a === "deposits" ? "1" : "3"))
+    .map(x => ({ time: num(x.ts), coin: String(x.currency || ""), amount: num(x.amount), fee: num(x.fee) })) });
+}
+const RUN = { kucoin, mexc, lbank, poloniex, blofin };
 // Checks the input, then makes the exchange's fixed read call(s). Returns {status, body}.
 export async function exchangeCall(env, input, fetchFn, subtle, now) {
   const ex = String((input && input.exchange) || "").toLowerCase();
@@ -183,7 +233,11 @@ export async function exchangeCall(env, input, fetchFn, subtle, now) {
   const a = input.action;
   const q = { action: a };
   if (a) {
-    if (!["trades", "deposits", "withdrawals"].includes(a)) return bad(400, "Unknown action: " + a);
+    if (ex === "blofin" && (a === "positions" || a === "closed")) {   // #172: futures reads, no time window needed
+      if (a === "closed" && Number(input.startTime) > 0) q.startTime = Math.floor(Number(input.startTime));
+      return RUN[ex](env, q, fetchFn, subtle, now);
+    }
+    if (!["trades", "deposits", "withdrawals"].includes(a) || (ex === "blofin" && a === "trades")) return bad(400, "Unknown action: " + a);
     q.startTime = Math.floor(Number(input.startTime)); q.endTime = Math.floor(Number(input.endTime));
     if (!(q.startTime > 0) || !(q.endTime > q.startTime)) return bad(400, "startTime and endTime are needed");
     if (a === "trades") {
