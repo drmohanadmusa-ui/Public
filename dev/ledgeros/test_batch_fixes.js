@@ -8167,6 +8167,7 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV540Batch();
   await testV540BudgetActualsAndCompare();
   await testV540MonthChecklists();
+  await testV541DepositRatesAndVariance();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -9845,7 +9846,10 @@ async function testV56NeedsYouIsOnMineAndOpensAPrefilledDeposit(){
   assert(/id="invNeedsYou"/.test(html) && /Record deposit/.test(html), 'Needs you shows at the top of Mine');
   sb.openInvDepositFromLedger(1, '2026-11-02', 3750);
   const d = sb._invCashDraft;
-  assert(d && d.kind==='deposit' && d.date==='2026-11-02' && d.usdAmount===1000 && d.owners[0].usd===1000, 'The deposit opens with the ledger date and amount in USD, got ' + JSON.stringify(d));
+  assert(d && d.kind==='deposit' && d.date==='2026-11-02' && d.usdAmount==='' && d.owners[0].sar===3750, 'v5.41 (#182c): on a platform with an exchange key the USD starts blank and the ledger SAR is kept, got ' + JSON.stringify(d));
+  sb.openInvDepositFromLedger(2, '2026-11-02', 3750);
+  const d2 = sb._invCashDraft;
+  assert(d2 && d2.kind==='deposit' && d2.date==='2026-11-02' && d2.usdAmount===1000 && d2.owners[0].usd===1000 && d2.owners[0].sar===3750, 'Other platforms: the deposit opens with the ledger date and amount in USD (and the SAR), got ' + JSON.stringify(d2));
 }
 async function testV56WalletCheckReadsSolanaTokenBalances(){
   const sb = v56Sandbox({}, [
@@ -12999,4 +13003,68 @@ async function testV540MonthChecklists(){
   await sb.mcRename(1, '  Post all SMS and cards '); await sb.mcRemove(2);
   assert(sb.mcState().end.length===1 && sb.mcState().end[0].text==='Post all SMS and cards', '#176: rename and remove');
   assert(/data-mcopen/.test(sb.budgetPnlTabsHTML('grid')) , '#176: the Checklists button is on the Budget & P&L tabs');
+}
+// v5.41 (#182, #184): deposits keep the ledger SAR and always show a rate; one-click SAR from the ledger; blank-plan variance.
+async function testV541DepositRatesAndVariance(){
+  const sb = v56Sandbox({invPlatforms:[{id:1, name:'Binance'}, {id:2, name:'Phantom'}, {id:4, name:'Blofin'}],
+    invOwners:[{id:1, name:'Me', isSelf:true}], invSettings:{fxUsdSar:3.75, mgmtFeePct:0, reconStartDate:'2026-10-01'},
+    ledger:[{id:1, jv:7, date:'2026-12-04', acc:70201, amt:16000, descr:'invest'}, {id:2, jv:7, date:'2026-12-04', acc:10111, amt:-16000, descr:'invest'}]});
+  const D = vm.runInContext('D', sb);
+  D.invCashMovements = D.invCashMovements || [];
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  // prefill: Blofin has an exchange key: USD blank, SAR kept; typing the USD keeps the ledger SAR (a real rate, not the default)
+  sb.openInvDepositFromLedger(4, '2026-12-04', 16000);
+  const d = sb._invCashDraft;
+  assert(d.usdAmount==='' && d.owners[0].sar===16000 && d._fixedSar[1]===16000, '#182: from the ledger: USD blank on an exchange platform, SAR kept');
+  sb.setInvCashOwnerUsd(1, '4200'); d.usdAmount = '4200';
+  assert(d.owners[0].usd===4200 && d.owners[0].sar===16000, '#182: typing the USD keeps the ledger SAR, not usd × default rate, got ' + JSON.stringify(d.owners));
+  await sb.saveInvCashMovement();
+  const mv = D.invCashMovements.find(m=>m.platformId===4);
+  assert(mv && Math.abs(sb.invMovementRate(mv)-16000/4200)<1e-9, '#182: the saved deposit carries the real rate');
+  // typing the SAR himself replaces the ledger's
+  sb.openInvDepositFromLedger(2, '2026-12-04', 16000);
+  const d2 = sb._invCashDraft;
+  assert(d2.usdAmount===Math.round(16000/3.75*100)/100 && d2.owners[0].sar===16000, 'Other platforms still start at the default-rate USD, SAR kept');
+  sb.setInvCashOwnerSar(1, '19000'); sb.setInvCashOwnerUsd(1, '5000');
+  assert(d2.owners[0].sar===19000/5333.33*5000 || Math.abs(d2.owners[0].sar - 19000/d2.usdAmount*5000) < 0.01, '#182: a SAR typed by hand replaces the ledger one, got ' + JSON.stringify(d2.owners));
+  // rates always show
+  const noSar = {id:90, platformId:2, date:'2026-12-03', kind:'deposit', usdAmount:12.40, owners:[{ownerId:1, usd:12.40}], note:'From ledger'};
+  D.invCashMovements.push(noSar);
+  sb.openInvCashLog(2);
+  const txt = sb.document.getElementById('modalRoot').textContent;
+  assert(/From ledger · rate 3\.7500 \(default\)/.test(txt), '#182: a deposit with no SAR says rate (default), got ' + txt.replace(/\s+/g,' ').slice(0,300));
+  sb.openInvCashLog(4);
+  assert(/rate 3\.8095/.test(sb.document.getElementById('modalRoot').textContent) && !/\(default\)/.test(sb.document.getElementById('modalRoot').textContent), '#182: a deposit with SAR shows its real rate');
+  const rows = sb.invActivityRows();
+  const rNo = rows.find(r=>r.kind==='move' && r.id===90), rYes = rows.find(r=>r.kind==='move' && r.id===mv.id);
+  assert(rNo && /rate 3\.7500 \(default\)/.test(rNo.detail) && rYes && /rate 3\.8095$/.test(rYes.detail) && /rate 3\.7500 \(default\)/.test(sb.invActivityForOwner(rNo, 1).detail) && /rate 3\.8095$/.test(sb.invActivityForOwner(rYes, 1).detail), '#182: Activity shows the rate too, default marked, got ' + JSON.stringify([rNo && rNo.detail, rYes && rYes.detail]));
+  // one-click fix
+  D.invCashMovements.push({id:91, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:4200, owners:[{ownerId:1, usd:4200}], note:'From ledger'});
+  const c = sb.invLedgerSarCandidate(D.invCashMovements.find(m=>m.id===91));
+  assert(c && c.sar===16000 && c.jv===7 && Math.abs(c.rate-16000/4200)<1e-9, '#182: the one matching ledger line is found, got ' + JSON.stringify(c));
+  sb.openInvCashLog(4);
+  assert(sb.document.querySelector('[data-sarledger="91"]'), '#182: the line gets the SAR from ledger button');
+  assert(sb.invLedgerSarCandidate(mv)===null && sb.invLedgerSarCandidate(noSar)===null, '#182: no button when the SAR is there, or when no ledger line fits');
+  sb.confirm = ()=>false; await sb.invTakeSarFromLedger(91);
+  assert(!D.invCashMovements.find(m=>m.id===91).owners[0].sar, '#182: nothing changes if he says no');
+  sb.confirm = ()=>true; await sb.invTakeSarFromLedger(91);
+  assert(D.invCashMovements.find(m=>m.id===91).owners[0].sar===16000, '#182: after yes, the SAR is saved on the deposit');
+  D.ledger.push({id:3, jv:8, date:'2026-12-03', acc:70202, amt:16100, descr:'other'});
+  D.invCashMovements.push({id:92, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:4200, owners:[{ownerId:1, usd:4200}], note:''});
+  assert(sb.invLedgerSarCandidate(D.invCashMovements.find(m=>m.id===92))===null, '#182: two different matching amounts: no guess');
+  // window: a line too far in time, or too far off in amount, is not a match
+  const accOf = D.ledger.find(l=>l.jv===7).acc;
+  const probe = {id:93, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:1000, owners:[{ownerId:1, usd:1000}], note:''};
+  D.ledger.push({id:4, jv:9, date:'2026-11-01', acc:accOf, amt:3760, descr:'too old'});
+  assert(sb.invLedgerSarCandidate(probe)===null, '#182: a ledger line a month away is not taken');
+  D.ledger.pop(); D.ledger.push({id:4, jv:9, date:'2026-12-04', acc:accOf, amt:5000, descr:'too different'});
+  assert(sb.invLedgerSarCandidate(probe)===null, '#182: a ledger line 33% off is not taken');
+  D.ledger.pop(); D.ledger.push({id:4, jv:9, date:'2026-12-01', acc:accOf, amt:3800, descr:'close'});
+  assert(sb.invLedgerSarCandidate(probe) && sb.invLedgerSarCandidate(probe).sar===3800, '#182: 3 days and 1.3% off is taken');
+  D.ledger.pop();
+  // #184
+  const t = sb.fcPvaTds(null, -16000);
+  assert(/data-pvavar="1">[^<]*16,000/.test(t) && !/>—</.test(t.split('data-pvavar')[1]), '#184: blank plan with an actual: the variance shows the actual, got ' + t);
+  assert(/data-pvavar="1">—</.test(sb.fcPvaTds(null, 0)) && /data-pvavar="1">—</.test(sb.fcPvaTds(null, 0.001)), '#184: blank plan and no actual keeps the dash');
+  assert(/data-pvavar="1">[^<]*200</.test(sb.fcPvaTds(-200, 0)) && /data-pvavar="1">[^<]*0</.test(sb.fcPvaTds(0, 0)), '#184: with a plan the variance is unchanged');
 }
