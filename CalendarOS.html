@@ -639,6 +639,7 @@ select.filter-select, input.filter-date{
   background:var(--paper); color:var(--slate); font-size:11px; font-weight:500;
 }
 .quick-date-btn:hover{border-color:var(--brass); color:var(--brass-deep);}
+.mv-sheet .quick-date-btn:focus, .mv-sheet .btn:focus, .mv-sheet input:focus{ outline:2px solid var(--pb, var(--brass)); outline-offset:2px; }
 .field-row{display:flex; gap:10px;}
 .field-row > .field{flex:1;}
 .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:20px;}
@@ -2873,7 +2874,7 @@ if(!usingNativeAppStorage){
 }
 
 /* ---------- App Version (bump on every shipped change) ---------- */
-const APP_VERSION = '5.6.0';
+const APP_VERSION = '5.7.0';
 // v5.3.0: logo 4 (ticked page) and the drawn side-rail icons (one line style)
 const LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v3.5M16 3v3.5"/><path d="M8.6 13.2l2.3 2.3 4.6-4.9"/></svg>';
 const NAV_ICONS = {"dashboard": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M8 3v3.5M16 3v3.5\"/><path d=\"M8.5 14l2.3 2.3 4.7-4.8\"/></svg>", "overdue": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 21V4M5 4h11l-2 4 2 4H5\"/></svg>", "tasks": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M8 3v3.5M16 3v3.5\"/></svg>", "week": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15.5\" rx=\"3.5\"/><path d=\"M3.5 10h17M9.2 10v10.5M14.8 10v10.5\"/></svg>", "lists": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"4.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M4.8 7l.9.9 1.7-1.8\"/><rect x=\"3.5\" y=\"14.5\" width=\"5\" height=\"5\" rx=\"1.5\"/><path d=\"M12 7h8.5M12 17h8.5\"/></svg>", "health": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z\"/><path d=\"M7 12.5h2.5l1.3-2.5 2.2 4.5 1.3-2h2.7\"/></svg>", "training": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7.5 12h9\"/><rect x=\"4.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><rect x=\"16.5\" y=\"7.5\" width=\"3\" height=\"9\" rx=\"1.2\"/><path d=\"M2.5 10v4M21.5 10v4\"/></svg>", "recipes": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 11.5h15v3.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z\"/><path d=\"M2.5 11.5h19\"/><path d=\"M9 8.5c0-1.2 1-1.6 1-2.8M13.5 8.5c0-1.2 1-1.6 1-2.8\"/></svg>", "coffee": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 10h11v4.5A4.5 4.5 0 0 1 11.5 19h-2A4.5 4.5 0 0 1 5 14.5z\"/><path d=\"M16 11.5h1.3a2.3 2.3 0 0 1 0 4.6H16\"/><path d=\"M8.5 7c0-1 .8-1.3.8-2.3M12 7c0-1 .8-1.3.8-2.3\"/><path d=\"M4 21h13\"/></svg>", "progress": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "settings": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2.2\"/><circle cx=\"9\" cy=\"17\" r=\"2.2\"/></svg>"};
@@ -2973,6 +2974,15 @@ const APP_NAME = 'CalendarOS';
    here describing what shipped. Newest first. Rendered under
    Settings → Change Log. */
 const CHANGELOG = [
+  { v:'5.7.0', changes: [
+    'No SQL migration needed \u2014 front-end only.',
+    'NEW \u2014 Move pop-up works from the keyboard: on a computer Tomorrow is highlighted when it opens, Tab and Shift+Tab step through the choices (they stay inside the pop-up), Enter picks the highlighted one, Enter in the date box moves to that date, Esc cancels. Phones look as before.',
+    'NEW \u2014 Review Pack: rest times. For each exercise it now sends the timer\u2019s target rest, the actual rests grouped (under 75 s / 75 s and over) and what the next set did (reps, RIR, reps lost against the set before). The AI says plainly whether 60 vs 90 seconds made a difference, or \u201cnot enough data\u201d, and recommends a rest per exercise.',
+    'NEW \u2014 The plan can set the rest: the AI\u2019s plan may include a rest per exercise (30 to 600 seconds). Import shows the changes (old \u2192 new) before they apply, then the exercise\u2019s rest timer starts at that time on its own. You can still tap Start set early.',
+    'NEW \u2014 Review Pack: exercise order. Each past training day now shows the order the plan gave and the order you really did them in (by when each exercise\u2019s first set was ticked), and the AI is told to keep note of that order in its analysis.',
+    'CHANGED \u2014 Secondary muscles now count half a set each by default (switched on once on every device; you can still turn it off in Training and it stays off). The Review Pack tells the AI to re-check the weekly ranges with that counted.',
+    'NEW \u2014 Eight more rest tips in the rotating tips (check last set\u2019s reps and RIR, stay near your machine, phone down, be set 10 seconds early, no hard stretching mid-workout, breathing, weight pin and seat check, rest length for isolation vs heavy compounds).',
+  ]},
   { v:'5.6.0', changes: [
     'No SQL migration needed \u2014 front-end only.',
     'CHANGED \u2014 Every date in the app is written DD/MM/YYYY (for example 04/12/2026), with no weekday and no Today / Tomorrow / Yesterday. Sync and log times read DD/MM/YYYY HH:MM. Chart labels, where space is tight, show DD/MM.',
@@ -4059,6 +4069,7 @@ const DEFAULT_SETTINGS_EXTRAS = {
   collapsedMetricGroups: {}, // local-only: { groupId|'_none': true }
   hideMissedMoved: false, // local-only Dashboard toggle
   hydrationGoalMl: 2500,
+  secondaryOnSeeded: false, // v5.7.0: local-only flag; the first run of 5.7.0 switches secondary muscles (0.5 each) on once
   hydrationDefaultsSeeded: false, // local-only flag, same pattern as healthCoreMetricsSeeded
   // Named filter presets for Week/Calendar — also real data (not a display
   // preference), so these sync too. Each entry: {id, name, filter:{hideDaily,silo,location,priority}}.
@@ -8573,6 +8584,18 @@ function openTaskMove(kind, id, occurrenceDate){
       <button class="btn brass" onclick="doTaskMove(document.getElementById('mvDate').value)">Move</button>
     </div></div>`;
   document.body.appendChild(ov);
+  /* v5.7.0: keyboard. Tab stays inside the pop-up, Esc cancels, Enter in the date box moves; on a computer Tomorrow starts highlighted. */
+  ov.addEventListener('keydown', e=>{
+    if(e.key === 'Escape'){ e.preventDefault(); closeTaskMove(); return; }
+    if(e.key === 'Enter' && e.target.id === 'mvDate'){ e.preventDefault(); doTaskMove(e.target.value); return; }
+    if(e.key !== 'Tab') return;
+    const f = [...ov.querySelectorAll('button,input')].filter(x=>!x.disabled), i = f.indexOf(document.activeElement);
+    const to = e.shiftKey ? (i <= 0 ? f[f.length-1] : null) : (i < 0 || i === f.length-1 ? f[0] : null);
+    if(to){ e.preventDefault(); to.focus(); }
+  });
+  const computer = !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const first = ov.querySelector('.quick-date-btn');
+  if(computer && first) first.focus();
 }
 function closeTaskMove(){ const ov = document.getElementById('moveOverlay'); if(ov) ov.remove(); }
 async function doTaskMove(to, markDone){
@@ -10125,7 +10148,15 @@ function coreFieldFor(metricId){
 // ever, tracked by a persisted flag. Without this guard, deleting a core
 // metric would just get it silently re-added the next time this runs (e.g.
 // on the next page render), since it'd still look "missing".
+/* v5.7.0: secondary muscles count at half a set by default. Once per device (local flag); after that his own choice wins, on or off. */
+function seedSecondaryOn(){
+  if(state.settings.secondaryOnSeeded) return;
+  state.settings.secondaryOnSeeded = true;
+  state.settings.includeSecondaryMuscles = true;
+  saveSettings();
+}
 function ensureCoreMetricDefs(){
+  seedSecondaryOn();
   if(!state.settings.healthCoreMetricsSeeded){
     CORE_METRIC_DEFAULTS.forEach((def, i)=>{
       if(!state.healthMetricDefs.find(m=>m.id===def.id)){
@@ -11104,6 +11135,14 @@ const REST_TIPS=[
   'Reset your bar/handle grip evenly — an uneven grip skews the whole set',
   'Check the machine\'s range of motion setting matches your last good set',
   'One more slow breath before you commit to the next set',
+  'Look at your last set\'s reps and RIR, then decide what you are aiming for on the next one',
+  'Stay close to your machine so nobody takes it while you rest',
+  'Phone down \u2014 scrolling stretches the rest and breaks your focus',
+  'Be set on the machine about 10 seconds before the timer ends, not when it beeps',
+  'Gently shake out the muscle you just worked; save hard stretching for after the workout',
+  'Slow breath in through the nose, long breath out through the mouth, for the first 20\u201330 seconds',
+  'Check the weight pin, the seat and the pad before you sit down for the next set',
+  'Rest length: isolation machines are fine at 60\u201390 s; heavy compound lifts often need 2\u20133 minutes',
 ];
 /* v4.72.0: tips for the muscle just trained. While the rest timer runs, tips
    alternate: one for the exercise's PRIMARY muscle(s), then one general tip
@@ -17098,11 +17137,7 @@ function lowerThanLastTime(sinceDate){
     return { kind: w.length ? 'e1rm' : 'reps', score: score(top), set: top };
   };
   const avgRest = sets=>{ const r = sets.filter(s=>!setEnteredLater(s)).map(s=>s.restTakenSec).filter(x=>x > 0); return r.length ? Math.round(r.reduce((a,b)=>a+b,0)/r.length) : null; };
-  const order = date=>{ // exercise order that day, by first set marked done
-    const first = {};
-    (state.training.sets||[]).filter(s=>s.date===date && s.done && s.loggedAt).forEach(s=>{ const t = Date.parse(s.loggedAt); if(!(first[s.exerciseId] <= t)) first[s.exerciseId] = t; });
-    return Object.keys(first).sort((a,b)=>first[a]-first[b]);
-  };
+  const order = doneExerciseOrder;
   const vol = sets=> Math.round(sets.reduce((t,s)=>t + (Number(s.weightKg)||0)*(Number(s.reps)||0), 0));
   const out = [];
   Object.entries(byEx).forEach(([exId, days])=>{
@@ -17310,6 +17345,29 @@ function buildTrainingReviewPack(){
 }
 
 /* v4.75.0: extra Review Pack data (feedback item 23). */
+/* v5.7.0: the order the exercises were really done in on a date: by the time of each exercise's first ticked set (sets ticked on a later day carry no timing and are left out). */
+function doneExerciseOrder(date){
+  const first = {};
+  (state.training.sets||[]).filter(s=>s.date===date && s.done && s.loggedAt && !setEnteredLater(s)).forEach(s=>{ const t = Date.parse(s.loggedAt); if(!(first[s.exerciseId] <= t)) first[s.exerciseId] = t; });
+  return Object.keys(first).sort((a,b)=>first[a]-first[b]);
+}
+/* v5.7.0: rest against what the next set did. A set's restTakenSec is the rest BEFORE it; repChange = its reps minus the previous working set's reps (same weight only). */
+const REST_SPLIT_SEC = 75;
+function restAnalysis(sinceDate){
+  const r1 = v=>Math.round(v*10)/10, avg = a=>a.length ? r1(a.reduce((p,c)=>p+c,0)/a.length) : null;
+  const sets = (state.training.sets||[]).filter(x=>x.date>=sinceDate && x.done && !x.isWarmup);
+  const group = list=>({ sets:list.length, avgRestSec: avg(list.map(x=>x.rest)), avgReps: avg(list.map(x=>Number(x.reps)).filter(n=>n>=0)),
+    avgRir: avg(list.filter(x=>x.rir!=null && !x.toFailure).map(x=>x.rir)), avgRepChangeFromPreviousSet: avg(list.filter(x=>x.change!=null).map(x=>x.change)) });
+  const rows = sets.filter(x=>x.restTakenSec>0 && !setEnteredLater(x)).map(x=>{
+    const prev = sets.find(y=>y.date===x.date && y.exerciseId===x.exerciseId && y.setNo===x.setNo-1);
+    return { ex:x.exerciseId, rest:x.restTakenSec, reps:x.reps, rir:x.rir, toFailure:x.toFailure,
+      change: prev && prev.weightKg===x.weightKg && prev.reps!=null && x.reps!=null ? Number(x.reps)-Number(prev.reps) : null };
+  });
+  const split = list=>({ [`under${REST_SPLIT_SEC}s`]: group(list.filter(x=>x.rest<REST_SPLIT_SEC)), [`from${REST_SPLIT_SEC}s`]: group(list.filter(x=>x.rest>=REST_SPLIT_SEC)) });
+  const perExercise = [...new Set(rows.map(x=>x.ex))].map(id=>{ const ex = getTrainingExerciseById(id);
+    return { exercise: ex ? ex.name : id, targetRestSec: defaultRestSec(ex), ownRestSet: !!(ex && ex.restSec), ...split(rows.filter(x=>x.ex===id)) }; });
+  return { defaultRestSec: defaultRestSec(null), allExercises: split(rows), perExercise };
+}
 function buildReviewPackExtras(sinceDate, today){
   const r1 = v=>v==null ? null : Math.round(v*10)/10;
   const avg = a=>{ const v = a.filter(x=>x!=null); return v.length ? r1(v.reduce((p,c)=>p+c,0)/v.length) : null; };
@@ -17331,7 +17389,10 @@ function buildReviewPackExtras(sinceDate, today){
   const sessionLengthMin = days.map(d=>{ const w = workoutTimes(d); return w ? { date:d, minutes:w.minutes, start:fmtClockTime(w.start), end:fmtClockTime(w.end) } : null; }).filter(Boolean);
   const plannedVsDone = state.training.calendar.filter(c=>c.sessionId && c.date>=sinceDate && c.date<today).sort((a,b)=>a.date<b.date?-1:1).map(c=>{
     const sess = getTrainingSessionById(c.sessionId);
-    return { date:c.date, session: sess ? sess.name : c.sessionId, blocks: (sess && sess.blocks || []).map(b=>{
+    const nameOf = id=>{ const e = getTrainingExerciseById(id); return e ? e.name : id; };
+    return { date:c.date, session: sess ? sess.name : c.sessionId,
+      plannedOrder: (sess && sess.blocks || []).map(b=>nameOf(b.exerciseId)), orderDone: doneExerciseOrder(c.date).map(nameOf),
+      blocks: (sess && sess.blocks || []).map(b=>{
       const ex = getTrainingExerciseById(b.exerciseId);
       const done = (state.training.sets||[]).filter(x=>x.date===c.date && x.exerciseId===b.exerciseId && x.done && !x.isWarmup);
       const w = done.map(x=>x.weightKg).filter(x=>x!=null);
@@ -17340,7 +17401,7 @@ function buildReviewPackExtras(sinceDate, today){
         doneWeightKg: w.length ? Math.max(...w) : null, doneReps: done.map(x=>x.reps) };
     }) };
   });
-  return { weeklyHistory: weeks, skipReasons, sessionLengthMin, plannedVsDone };
+  return { weeklyHistory: weeks, skipReasons, sessionLengthMin, plannedVsDone, restAnalysis: restAnalysis(sinceDate) };
 }
 
 function openTrainingGoalsModal(){
@@ -17446,7 +17507,7 @@ function buildWeeklySetTargetsPromptBlock(trainingDays){
   const room = days*6*3;
   return `WEEKLY SET TARGETS PER MUSCLE (hard working sets per calendar week, Sunday to Saturday; warm-ups never count). I set these myself in the app, one range per muscle:
 ${lines}
-WHY THESE RANGES: more weekly sets build more muscle, but each extra set adds less than the one before (Pelland et al. 2024 dose-response meta-regression). I am in a calorie deficit to lose fat while keeping and building muscle; about 10 hard sets per muscle per week is enough to hold muscle in a deficit, and in one trial 20 weekly sets did no better than 12 (Roth et al.). So the MINs sit near 10 and the MAXs are moderate: going above a MAX mostly adds fatigue I cannot recover from while dieting. Muscles that get a lot of indirect work from compound lifts have lower numbers. Sets count the way my app counts them: 1 per set for an exercise's primary muscles${state.settings.includeSecondaryMuscles ? ', plus 0.5 per set for its secondary muscles' : ' only (secondary muscles are not counted at the moment)'}.
+WHY THESE RANGES: more weekly sets build more muscle, but each extra set adds less than the one before (Pelland et al. 2024 dose-response meta-regression). I am in a calorie deficit to lose fat while keeping and building muscle; about 10 hard sets per muscle per week is enough to hold muscle in a deficit, and in one trial 20 weekly sets did no better than 12 (Roth et al.). So the MINs sit near 10 and the MAXs are moderate: going above a MAX mostly adds fatigue I cannot recover from while dieting. Muscles that get a lot of indirect work from compound lifts have lower numbers. Sets count the way my app counts them: 1 per set for an exercise's primary muscles${state.settings.includeSecondaryMuscles ? ', plus 0.5 per set for its secondary muscles' : ' only (secondary muscles are not counted at the moment)'}.${state.settings.includeSecondaryMuscles ? " These MIN/MAX numbers were first written with primary-only counting, so now that secondary muscles count at 0.5, re-check each muscle's range against what its sets add up to and say if any range should move." : ''}
 CAPACITY CHECK: the MINs add up to ${sumMin} sets/week. With ${days} training days, at most 6 exercises a day and 3 working sets each, there is room for about ${room} sets/week. One set counts toward several muscles: 1 toward each of the exercise's primary muscles${state.settings.includeSecondaryMuscles ? ' and 0.5 toward each secondary muscle' : ''}, so a MIN total above that room is normal and not a problem on its own. Only say so plainly, and propose the least-bad compromise, if a specific muscle cannot reach its own MIN with the exercises in my library; never silently miss a floor.`;
 }
 function copyTrainingReviewPack(){
@@ -17491,7 +17552,7 @@ MY EXERCISE LIBRARY (use these IDs in the plan; weightIncrementKg is the smalles
 ${JSON.stringify(exerciseLibrary, null, 2)}
 \`\`\`
 
-MY DATA PACK (also: weeklyHistory = my last 4 full weeks of sets per muscle and average weight / waist / calories / protein / sleep minutes / sleep score / resting heart rate; skipReasons = why planned days were missed ("swapped days" = I moved that session to another day, not skipped it); workingSets[].restTakenSec = actual rest before that set; workingSets[].startedAt = local time the set started (when I tapped Start set, or else when the rest before it ended); lowerThanLastTime = sessions that did worse than the previous one (see item 2b); macrosDontAddUp = days where protein x4 + carbs x4 + fat x9 is more than 5% above the calories logged, so that day's food numbers are unreliable: do not draw conclusions from them; note = why a set beat an earlier failure set; dayNote = my note for that exercise that day; sessionLengthMin = each workout's length in minutes with its local start and end time; plannedVsDone = each block of the previous plan against what I did; bodyMetrics days marked partial = I did not confirm that day's log was complete; library notes = my permanent note on that exercise; notesMayBeOutOfDate = that note mentions a weight far from what I lift now, so trust my logged sets over it):
+MY DATA PACK (also: weeklyHistory = my last 4 full weeks of sets per muscle and average weight / waist / calories / protein / sleep minutes / sleep score / resting heart rate; skipReasons = why planned days were missed ("swapped days" = I moved that session to another day, not skipped it); workingSets[].restTakenSec = actual rest before that set; workingSets[].startedAt = local time the set started (when I tapped Start set, or else when the rest before it ended); lowerThanLastTime = sessions that did worse than the previous one (see item 2b); macrosDontAddUp = days where protein x4 + carbs x4 + fat x9 is more than 5% above the calories logged, so that day's food numbers are unreliable: do not draw conclusions from them; note = why a set beat an earlier failure set; dayNote = my note for that exercise that day; sessionLengthMin = each workout's length in minutes with its local start and end time; plannedVsDone = each block of the previous plan against what I did, with plannedOrder (the order the plan gave) and orderDone (the order I really did them in, by when each exercise's first set was ticked; I change the order when a machine is busy); restAnalysis = my rest times against what the next set did (see item 2d); bodyMetrics days marked partial = I did not confirm that day's log was complete; library notes = my permanent note on that exercise; notesMayBeOutOfDate = that note mentions a weight far from what I lift now, so trust my logged sets over it):
 \`\`\`json
 ${packJson}
 \`\`\`
@@ -17507,6 +17568,8 @@ WHAT I NEED FROM YOU:
 2b. **Lower than last time: find the reason.** \`lowerThanLastTime\` in the data pack lists every session in the review period where an exercise did at least 2% worse than its previous session (measured on the best working set's estimated 1RM, Epley; best reps for bodyweight moves; failure sets left out and reps capped at the top of the rep range on both sides, so a set taken past the range does not create a false drop). For each one: name it plainly (exercise, date, by how much, best set now vs before). Then look for the likely reason in everything I log: sleep minutes and sleep score the night before, resting heart rate, calories and protein that day and the days before, a partial health-log day, rest taken between sets (avgRestSec vs previousAvgRestSec), time of day, its position in the session, days since it was last trained, the location, missed-day reasons, set notes and day notes. Then look across ALL the drops (and the sessions that went well) for patterns, e.g. drops after short sleep, high resting heart rate, low calories, short rests or a late position in the session, and say how strong each link is (a one-off vs repeated) without inventing one: if the data shows no clear reason, say "no clear reason in the data". Finish each with one concrete thing to do about it, and reflect that in the plan where it applies (for example hold the weight instead of raising it, move the exercise earlier, or rest longer). If the list is empty, say so in one line.
 
 2c. **Session length.** \`sessionLengthMin\` in the data pack gives each training day's length in minutes (from the first set's start, or the first set ticked, to the last set ticked) with its start and end time. Review it: my typical session length, the longest and shortest sessions and what explains them (how many exercises and sets that day, from \`plannedVsDone\`), and whether sessions are getting longer or shorter. Then give 2\u20133 concrete suggestions to keep sessions to a sensible length without going below any muscle's weekly MIN (for example exercise order, pairing exercises for different muscles, or moving an exercise to a shorter day), and say in one line how the ${REVIEW_PLAN_DAYS}-day plan below reflects them. Review session length only: not the rest between sets or how long each set takes.
+2d. **Rest times (60 s vs 90 s).** \`restAnalysis\` groups my working sets by the rest taken before them: under ${REST_SPLIT_SEC} s against ${REST_SPLIT_SEC} s and over, for all exercises and for each exercise (\`targetRestSec\` is the timer's target; \`ownRestSet\` is true when I chose it for that exercise, otherwise it is the app's ${defaultRestSec(null)} s default). For each group it gives the sets, average rest, average reps, average RIR and \`avgRepChangeFromPreviousSet\` (how many reps the set lost or gained against the one before at the same weight). Say plainly whether the shorter and the longer rest made a difference for me, overall and for the exercises where it shows, in plain numbers. If a group has fewer than 5 sets, or the groups are not comparable (different exercises, different weights), say "not enough data" for that comparison instead of guessing. Then recommend the best rest for each exercise (isolation machines usually 60-90 s; heavy compound lifts often 2-3 minutes; whatever my own data supports) and write it into the plan with the "exerciseRest" list described below, only for exercises where it should change.
+2e. **Exercise order.** \`plannedVsDone\` gives, for each past training day, \`plannedOrder\` and \`orderDone\`. Keep note of the order I really trained in and use it in every part of your analysis (drops, fatigue, volume, session length): an exercise done later than planned was done more tired and one done earlier was done fresher, so judge it against its real position, not the planned one. Do not treat an order change as a fault and do not ask me why; just account for it, and mention it only when it explains a result.
 
 3. **Failure-test calibration.** My app automatically schedules one ${failureOnCompound() ? 'exercise\'s (isolation, or a compound machine \u2014 I have allowed compound failure tests)' : 'isolation exercise\'s'} last set as a true push-to-failure test roughly every 12 days — see \`failureTests\` in the data pack. This is the strongest signal available for whether an exercise's working weight is right: if a failure set logged well above its \`currentTargetRepRange\`, the working weight is too light and should increase; well below it, ease back. Call out any exercise where this happened, and reflect it directly in the weights/rep ranges you recommend for that exercise below. (The app keeps scheduling these failure tests on its own in future sessions regardless of what's in the imported plan — you don't need to add anything to make that happen, just use the results already collected.)
 
@@ -17533,9 +17596,13 @@ The JSON must follow this exact schema (the same format the app already accepts 
   ],
   "exerciseSuggestions": [
     { "exerciseId": "...", "suggestedWeightKg": 40, "reps": "8-12" }
+  ],
+  "exerciseRest": [
+    { "exerciseId": "...", "restSec": 90 }
   ]
 }
 \`\`\`
+"exerciseRest" sets the rest timer for an exercise: whole seconds, 30 to 600, only for exercises whose rest you recommend changing (see item 2d); the app uses it for every set of that exercise from then on. Leave the list empty if nothing should change.
 "exercises" is always an empty array in what you send me — see the rule below, this isn't a placeholder to fill in.
 "exerciseSuggestions" is a fallback, not part of the plan itself — the app already computes a live suggested weight for any exercise with real logged history, and only falls back to this list for an exercise with NO logged history yet (freshly added, or one I might swap into a day later that isn't in this plan at all). Give your best-estimate starting weight and rep range for every exercise in my library above, even ones that aren't part of this plan, based on my overall data — so I always have something to start from instead of a blank field, the moment I stage or swap in that exercise.
 
@@ -17725,7 +17792,10 @@ function buildImportResolution(data){
     // exerciseId and a weight are actually present; a malformed entry is
     // just dropped rather than blocking the rest of the import.
     exerciseSuggestions: (Array.isArray(data.exerciseSuggestions) ? data.exerciseSuggestions : [])
-      .filter(s=> s && s.exerciseId && s.suggestedWeightKg!=null) };
+      .filter(s=> s && s.exerciseId && s.suggestedWeightKg!=null),
+    // v5.7.0: rest per exercise, whole seconds 30-600 (same limits as the exercise form)
+    exerciseRest: (Array.isArray(data.exerciseRest) ? data.exerciseRest : [])
+      .filter(r=> r && r.exerciseId && Number.isInteger(Number(r.restSec)) && Number(r.restSec) >= 30 && Number(r.restSec) <= 600) };
 
   (Array.isArray(data.exercises)?data.exercises:[]).forEach(ex=>{
     if(!ex || !ex.name){ res.skipped++; return; }
@@ -18075,6 +18145,9 @@ function computeImportWeightCorrections(res){
    exercise's FIRST planned date in the imported plan. Later dates depend on
    sets not done yet, so they are not compared. Display only: the AI's weight
    is what gets imported. */
+function computeImportRestChanges(res){
+  return (res.exerciseRest||[]).map(r=>{ const ex = getTrainingExerciseById(r.exerciseId); return ex && defaultRestSec(ex) !== Number(r.restSec) ? { exId:ex.id, from:defaultRestSec(ex), to:Number(r.restSec) } : null; }).filter(Boolean);
+}
 function computeImportRuleDifferences(res){
   const sessIdx = {};
   (res.sessions||[]).forEach((item,i)=>{ sessIdx[item.importedId] = i; });
@@ -18136,6 +18209,8 @@ function openImportWeightCorrectionsModal(res, result){
       ${regress.length ? `<div style="font-weight:700; color:var(--flag,#D95B5B); margin:10px 0 2px;">⚠ Below your last completed weight (${regress.length})</div>${regress.map(line).join('')}` : ''}
       ${snapOnly.length ? `<div style="font-weight:700; margin:12px 0 2px;">Not on the machine's increment (${snapOnly.length})</div>${snapOnly.map(line).join('')}` : ''}
       ${result.fallbackChanges.length ? `<div style="font-weight:700; margin:12px 0 2px;">Starting-point suggestions snapped (${result.fallbackChanges.length})</div>${result.fallbackChanges.map(f=>`<div style="padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px;"><b>${escapeHtml(exName(f.exId))}</b> <span style="font-family:var(--font-mono,monospace);">${f.from} → <b>${f.to} kg</b></span> <span class="page-sub">(${f.inc} kg step)</span></div>`).join('')}` : ''}
+      ${(result.restChanges||[]).length ? `<div style="font-weight:700; margin:12px 0 2px;">Rest times set by the plan (${result.restChanges.length})</div>
+        ${result.restChanges.map(r=>`<div style="padding:5px 0; border-bottom:1px solid var(--line); font-size:12.5px;"><b>${escapeHtml(exName(r.exId))}</b> <span style="font-family:var(--font-mono,monospace);">${r.from} s \u2192 <b>${r.to} s</b></span></div>`).join('')}` : ''}
       ${diffs.length ? `<div style="font-weight:700; margin:12px 0 2px;">AI vs the app\u2019s rule (${diffs.length})</div>
         <div class="page-sub" style="font-size:12px;">The AI\u2019s weight is the one imported. Shown for the first planned day of each exercise.</div>
         ${diffs.map(d=>`<div class="rule-diff-row" style="padding:5px 0; border-bottom:1px solid var(--line); font-size:12.5px;">
@@ -18163,7 +18238,8 @@ function resolveImportWeightCorrections(choice){
 function proceedWithImportApply(res){
   const result = computeImportWeightCorrections(res);
   result.ruleDiffs = computeImportRuleDifferences(res);
-  if(result.changes.length || result.fallbackChanges.length || result.ruleDiffs.length){
+  result.restChanges = computeImportRestChanges(res);
+  if(result.changes.length || result.fallbackChanges.length || result.ruleDiffs.length || result.restChanges.length){
     openImportWeightCorrectionsModal(res, result);
     return;
   }
@@ -18432,6 +18508,12 @@ function applyTrainingImportResolution(res, opts){
     });
     saveSettings();
   }
+
+  // v5.7.0: rest per exercise from the plan; the timer then starts at it by itself
+  (res.exerciseRest||[]).forEach(r=>{
+    const ex = getTrainingExerciseById(exIdMap[r.exerciseId] || r.exerciseId);
+    if(ex && Number(ex.restSec) !== Number(r.restSec)) ex.restSec = Number(r.restSec);
+  });
 
   // v4.79.0: location + settings blocks, and Undo for a setup import
   const setupChanged = applyImportSetup(res);
