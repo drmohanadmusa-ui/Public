@@ -154,7 +154,7 @@ const mk = (o) => Object.assign({ reps: 10, weightKg: 40, done: false, rir: null
     const p = prompt() || '';
     check('111 prompt asks for a session length review', /2c\. \*\*Session length\.\*\* `sessionLengthMin`/.test(p));
     check('111 session length only (not rest or set length)', /Review session length only: not the rest between sets or how long each set takes\./.test(p));
-    check('111 blank line kept before item 3', /takes\.\n\n3\. \*\*Failure-test calibration/.test(p));
+    check('111 blank line kept before item 3', /\n\n3\. \*\*Failure-test calibration/.test(p) && /takes\.\n2d\. /.test(p)); // v5.7.0: 2d and 2e follow 2c
   }
   // ---- 113 failure tests on compound exercises (switch, off by default, no SQL)
   { const { win, t, today, prompt } = setup();
