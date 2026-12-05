@@ -8164,6 +8164,10 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testEdgeBlofin();
   await testV539Trading();
   await testV539DailyJobReadsBlofin();
+  await testV540Batch();
+  await testV540BudgetActualsAndCompare();
+  await testV540MonthChecklists();
+  await testV541DepositRatesAndVariance();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -9842,7 +9846,10 @@ async function testV56NeedsYouIsOnMineAndOpensAPrefilledDeposit(){
   assert(/id="invNeedsYou"/.test(html) && /Record deposit/.test(html), 'Needs you shows at the top of Mine');
   sb.openInvDepositFromLedger(1, '2026-11-02', 3750);
   const d = sb._invCashDraft;
-  assert(d && d.kind==='deposit' && d.date==='2026-11-02' && d.usdAmount===1000 && d.owners[0].usd===1000, 'The deposit opens with the ledger date and amount in USD, got ' + JSON.stringify(d));
+  assert(d && d.kind==='deposit' && d.date==='2026-11-02' && d.usdAmount==='' && d.owners[0].sar===3750, 'v5.41 (#182c): on a platform with an exchange key the USD starts blank and the ledger SAR is kept, got ' + JSON.stringify(d));
+  sb.openInvDepositFromLedger(2, '2026-11-02', 3750);
+  const d2 = sb._invCashDraft;
+  assert(d2 && d2.kind==='deposit' && d2.date==='2026-11-02' && d2.usdAmount===1000 && d2.owners[0].usd===1000 && d2.owners[0].sar===3750, 'Other platforms: the deposit opens with the ledger date and amount in USD (and the SAR), got ' + JSON.stringify(d2));
 }
 async function testV56WalletCheckReadsSolanaTokenBalances(){
   const sb = v56Sandbox({}, [
@@ -12672,7 +12679,7 @@ async function testEdgeBlofin(){
   assert(calls[0].url==='https://openapi.blofin.com/api/v1/account/balance' && h['ACCESS-SIGN']===sign && h['ACCESS-KEY']==='bk' && h['ACCESS-PASSPHRASE']==='bpp' && h['ACCESS-TIMESTAMP']==='1700000000000' && nonce, 'edge #172: Blofin request signed as documented (base64 of the hex HMAC)');
   assert(/accountType=funding/.test(calls[1].url) && calls[1].opt.headers['ACCESS-SIGN']===Buffer.from(nc.createHmac('sha256', 'bsec').update('/api/v1/asset/balances?accountType=funding' + 'GET' + '1700000000000' + calls[1].opt.headers['ACCESS-NONCE']).digest('hex')).toString('base64'), 'edge #172: the query string is part of what is signed');
   let b = JSON.parse(r.body);
-  assert(b.balances.USDT===1025 && b.account.equity===1065 && b.account.balance===1000 && b.account.unrealised===40 && b.account.available===700 && b.account.funding===25, 'edge #172: Blofin futures + funding USDT, equity and free margin, got ' + r.body);
+  assert(b.balances.USDT===1025 && b.account.equity===1065 && b.account.balance===1000 && !('unrealised' in b.account) && b.account.available===700 && b.account.funding===25, 'edge #172: Blofin futures + funding USDT, equity and free margin, got ' + r.body);
   calls = [];
   r = await fn.exchangeCall(env, {exchange:'blofin', action:'positions'}, fake({'/api/v1/account/positions': {code:'0', data:[
     {positionId:'7', instId:'BTC-USDT', positionSide:'net', positions:'-0.5', averagePrice:'60000', markPrice:'61000', margin:'300', unrealizedPnl:'-500', liquidationPrice:'90000', leverage:'10', marginMode:'cross', createTime:'1700000000001'},
@@ -12697,7 +12704,7 @@ async function testEdgeBlofin(){
 async function testV539Trading(){
   const T = (d, h) => Date.UTC(2026, 10, d, h||12);
   const state = {
-    account: {equity:1080, balance:1030, unrealised:50, available:600, funding:0},
+    account: {equity:1080, balance:830, available:600, funding:0},   // balance leaves out isolated margin (as Blofin does)
     positions: [
       {positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, mark:100, margin:100, unrealised:60, liq:95, leverage:10, marginMode:'isolated', opened:T(9)},
       {positionId:'p2', instId:'ETH-USDT', side:'short', size:1, entry:3000, mark:100, margin:150, unrealised:-10, liq:150, leverage:5, marginMode:'cross', opened:T(10)}],
@@ -12758,7 +12765,7 @@ async function testV539Trading(){
   // ... moves onto the closed trade once Blofin closes it
   state.positions = [state.positions[1]];
   state.closed = state.closed.concat([{historyId:'h3', positionId:'p1', instId:'BTC-USDT', side:'long', size:0.01, entry:100000, exit:101000, leverage:10, marginMode:'isolated', opened:T(9), closed:T(11), pnl:10, fee:0.4, liquidated:false}]);
-  state.account = {equity:1035, balance:1045, unrealised:-10, available:800, funding:0};
+  state.account = {equity:1035, balance:900, available:800, funding:0};
   sb._writes.length = 0;
   await sb.invTradingSync(4, true);
   const h3 = D.invTrades.find(t=>t.id==='bf-h3');
@@ -12845,4 +12852,219 @@ async function testV539DailyJobReadsBlofin(){
   keySet = false; calls.length = 0;
   const r2 = await ctx.runDailyClose({supabaseUrl:'https://test.example.co/', serviceKey:'svc', now:'2026-11-12T00:05:00Z'});
   assert(r2.blofin && /not set up/.test(r2.blofin.skipped) && !r2.errors.length && !calls.some(c=>/pd_inv_trades|robo_value_log/.test(c.url)), '#172: with no Blofin key yet, the job skips it quietly');
+}
+// v5.40 (#173-#180): Balances button, check times, Dashboard after posting, month checklists, unchanged-figure Enter,
+// budget grid actuals + compare, tab icon, select-on-Enter. All figures invented.
+async function testV540Batch(){
+  // ---- #174: check time ----
+  const sb = v56Sandbox();
+  const D = vm.runInContext('D', sb);
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  const local = new Date(2026, 11, 4, 14, 32);
+  assert(sb.invFmtChecked(local.toISOString())==='04/12/2026 14:32' && sb.invFmtChecked('')==='' && sb.invFmtChecked('nope')==='', '#174: DD/MM/YYYY HH:mm');
+  vm.runInContext('D.uiPrefs.dismissals.invChecked = {prices:' + JSON.stringify(local.toISOString()) + ', bal:{}}', sb);
+  assert(/Prices checked 04\/12\/2026 14:32/.test(sb.invPricesBarHTML()), '#174: the prices bar shows the synced check time, got ' + sb.invPricesBarHTML().replace(/<[^>]+>/g,' ').slice(0,200));
+  sb._writes.length = 0;
+  await sb.invStampChecked({prices:true, bal:[1]});
+  const w = sb._writes.filter(x=>x.t==='pd_ui_prefs').pop();
+  assert(w && w.row.dismissals.invChecked.bal[1] && w.row.dismissals.invChecked.prices && w.row.dismissals.invChecked.bal[1]===w.row.dismissals.invChecked.prices, '#174: the stamp is saved with the synced settings (all devices see it)');
+  // ---- #173: Update balances ----
+  await sb.saveInvPriceCfg({wallets:{2:[{chain:'solana', address:'So1anaWa11et111111111111111111111111111111'}]}});
+  D.invPlatforms.push({id:9, name:'KuCoin'}, {id:10, name:'Blofin'});
+  assert(sb.invAutoBalancePlatforms().map(p=>p.id).join()==='1,2,9,10', '#173: automated platforms = exchange keys, wallets, Blofin (not the robo)');
+  assert(/invUpdateAllBalances\(\)/.test(sb.invPricesBarHTML()), '#173: the prices bar has a Balances button');
+  sb.__set('invBinanceBalances', async ex=>({ETH:1.5, USDT:20, USDC:7}));
+  sb.__set('invReadPlatformWallet', async pid=>{ const r = {rows:[], untracked:0, error:'Solana: down', at:'x'}; vm.runInContext('invWalletResults['+pid+'] = '+JSON.stringify(r), sb); return r; });
+  let bf = 0; sb.__set('invTradingSync', async ()=>{ bf++; return {error:null}; });
+  sb._writes.length = 0;
+  const res = await sb.invUpdateAllBalances();
+  const by = id => res.find(x=>x.p.id===id);
+  assert(res.length===4 && by(1).ok && /changed/.test(by(1).note) && !by(2).ok && by(2).note==='Solana: down' && by(9).ok && by(10).ok && bf===1, '#173: every platform gets a line; one failing does not stop the rest, got ' + JSON.stringify(res.map(x=>[x.p.id, x.ok, x.note])));
+  const eth = D.invPositions.find(p=>p.ticker==='ETH' && p.platformId===1);
+  assert(eth.stmtUnits===1.5 && eth.stmtDate==='2026-11-12' && sb.invPlatformById(1).stmtCashUsd===7, '#173: units and cash are saved as the checked figures (USDT is a position here, USDC the cash)');
+  assert(sb.invPlatformById(9).stmtCashUsd===27 && sb.invPlatformById(9).stmtDate==='2026-11-12', '#173: an exchange holding only cash (no positions) is saved too');
+  assert(!D.invTransactions.some(t=>t.date==='2026-11-12'), '#173: no transactions are logged');
+  const ch = sb.invChecked();
+  assert(ch.bal[1] && ch.bal[9] && ch.bal[10] && !ch.bal[2], '#174: failed platforms are not stamped as checked, got ' + JSON.stringify(ch.bal));
+  vm.runInContext('D.uiPrefs.dismissals.invChecked.bal = {}; invWalletResults[1] = {rows:[{pos:D.invPositions[0], tracker:1, wallet:1}]}', sb);
+  await sb.saveInvWalletUnits(1, {quiet:true});
+  assert(sb.invChecked().bal[1] && /checked \d\d\/\d\d\/\d{4}/.test(sb.invCheckedSpan(1)), '#174: a single platform check stamps its own time, shown beside it');
+  assert(sb.document.querySelectorAll('#modalRoot [data-balres]').length===4 && /Solana: down/.test(sb.document.getElementById('modalRoot').textContent), '#173: the result window lists each platform');
+  assert(/Balances checked \d\d\/\d\d\/\d{4} \d\d:\d\d/.test(sb.invPricesBarHTML()), '#174: the bar shows when balances were checked');
+  // ---- #175: Dashboard after posting ----
+  const pj = sb.postJV.toString();
+  assert(/else go\('dashboard'\)/.test(pj) && !/go\('ledger'\)/.test(pj), '#175: posting a JV goes to the Dashboard');
+  // ---- #180: Enter selects the next field ----
+  const sb2 = makeSandbox();
+  sb2.document.body.insertAdjacentHTML('afterbegin', '<nav id="nav"></nav><div id="modalRoot"></div>');
+  sb2.renderNewJV();
+  const jd = vm.runInContext('jvDraft', sb2);
+  jd.lines[0].descr = 'Groceries'; jd.lines[0].amt = '123.45'; jd.lines[1].acc = ''; jd.lines[1].descr = 'Fuel';
+  sb2.renderNewJV();
+  const el = id => sb2.document.getElementById(id), sel = e => e.selectionStart===0 && e.selectionEnd===e.value.length && e.value.length>0;
+  sb2.jvAccKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvDescr_0') && sel(el('jvDescr_0')), '#180: Enter in Account selects the Description text');
+  sb2.jvDescrKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvAmt_0') && sel(el('jvAmt_0')), '#180: Enter in Description selects the Amount');
+  sb2.jvAmtKey({key:'Enter', preventDefault(){}}, 0);
+  assert(sb2.document.activeElement===el('jvAcc_1'), '#180: Enter in Amount still moves to the next line\'s Account');
+  assert(/onmousedown="this\._m=1"/.test(el('jvAmt_0').outerHTML) && /this\.select\(\)/.test(el('jvAmt_0').getAttribute('onfocus')), '#180: Tab into the Amount selects it (a mouse click keeps the cursor)');
+  // ---- #177: Enter on an unchanged figure ----
+  const sb3 = invCashSandbox({
+    invPlatforms:[{id:1, name:'Raseed', stmtCashUsd:50, stmtDate:'2026-10-01'}],
+    invPositions:[{id:1, platformId:1, name:'Bitcoin', ticker:'BTC', currency:'USD', assetClass:'Crypto', status:'Active', stmtUnits:2, stmtDate:'2026-10-01'}],
+  });
+  freezeDate(sb3, '2026-11-12T10:00:00Z');
+  sb3.__set('persistInvPosition', async()=>{}); sb3.__set('persistInvPlatform', async()=>{}); sb3.__set('renderInvestmentsPage', ()=>{}); sb3.__set('toast', ()=>{});
+  const mk = (key, val, orig) => { const i = sb3.document.createElement('input'); i.className='recon-input'; i.dataset.reconkey = key; i.value = val; if(orig!==null) i.setAttribute('data-orig', orig); sb3.document.body.appendChild(i); return i; };
+  const u = mk('pos-1', '2', '2'), c = mk('cash-1', '50', '50');
+  sb3.invReconEnterNext(u, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPositionById(1).stmtDate==='2026-11-12' && vm.runInContext('_invReconFocusKey', sb3)==='cash-1', '#177: Enter on an unchanged quantity sets today as its checked date and moves on, got ' + sb3.invPositionById(1).stmtDate);
+  sb3.invReconEnterNext(c, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPlatformById(1).stmtDate==='2026-11-12', '#177: the same for the cash figure');
+  sb3.invPlatformById(1).stmtDate = '2026-10-01';
+  const blank = mk('cash-1', '', ''); sb3.invReconEnterNext(blank, {key:'Enter', preventDefault(){}});
+  await new Promise(r=>setTimeout(r, 5));
+  assert(sb3.invPlatformById(1).stmtDate==='2026-10-01', '#177: a blank figure gets no date');
+  // ---- #179: tab icon ----
+  const sb4 = makeSandbox();
+  sb4.document.head.insertAdjacentHTML('beforeend', '<link rel="icon" type="image/png" href="data:image/png;base64,AAAA">');
+  sb4.applyFavicon('palm');
+  const ic = sb4.document.querySelector('link[rel="icon"]');
+  assert(ic.type==='image/svg+xml' && /^data:image\/svg\+xml,/.test(ic.href) && decodeURIComponent(ic.href).includes('viewBox="0 0 48 48"') && decodeURIComponent(ic.href).includes(vm.runInContext("APP_LOGOS.palm.svg", sb4).slice(0, 60)), '#179: the tab icon is the chosen logo');
+  sb4.applyFavicon('ring'); sb4.applyFavicon('ring');
+  assert(decodeURIComponent(ic.href).includes(vm.runInContext("APP_LOGOS.ring.svg", sb4).slice(0, 60)), '#179: it follows a changed choice');
+}
+async function testV540BudgetActualsAndCompare(){
+  const sb = dashSandbox({today:'2026-12-04T10:00:00Z'});
+  const D = vm.runInContext('D', sb);
+  D.ledger.push({id:90, jv:90, date:'2026-11-10', acc:60101, amt:123, descr:'x'});
+  D.budget = [{id:1, acc:60101, date:'2026-11-01', amt:300}, {id:2, acc:60101, date:'2026-12-01', amt:450}];
+  sb.rebuildIndex();
+  sb.__set('budgetWindowStart', '2026-11');
+  sb.go('budget');
+  const cell = sb.document.getElementById('budgetGrid');
+  const cells = [...cell.querySelectorAll('tbody tr')].find(tr=>/Acc 60101|Living/.test(tr.textContent));
+  assert(cells && /123\.00/.test(cells.textContent) && /budget[^0-9]*300\.00/.test(cells.textContent) && !cells.querySelector('#budgetCell_60101_2026-11'), '#178: a past month shows the actual with the budget small underneath, read-only, got ' + (cells && cells.textContent.replace(/\s+/g,' ')));
+  assert(cells.querySelector('#budgetCell_60101_2026-12'), '#178: the current month is still an editable budget');
+  const foot = [...cell.querySelectorAll('tfoot tr')].find(tr=>/Total/.test(tr.textContent));
+  assert(foot && /123\.00/.test(foot.textContent) && /budget[^0-9]*300\.00/.test(foot.textContent), '#178: the Total row follows (actual, budget small)');
+  assert(/actual/.test(cell.querySelector('thead').textContent), '#178: past month headings say actual');
+  // compare
+  sb.__set('budgetCmp', {a:'2026-11', b:'2026-12'});
+  sb.openBudgetCompare();
+  const root = sb.document.getElementById('modalRoot');
+  const row = root.querySelector('[data-cmpacc="60101"]');
+  assert(row && /300\.00/.test(row.textContent) && /450\.00/.test(row.textContent) && /\+SAR 150\.00|\+150\.00/.test(row.textContent) && /\+50\.0%/.test(row.textContent), '#178: Nov vs Dec budget with the difference and %, got ' + (row && row.textContent.replace(/\s+/g,' ')));
+  const tot = root.querySelector('tfoot').textContent;
+  assert(/450\.00/.test(tot) && /300\.00/.test(tot), '#178: totals row');
+  sb.setBudgetCompare('b', '2026-11');
+  assert(/0\.0%|—/.test(sb.document.getElementById('modalRoot').querySelector('[data-cmpacc="60101"]').textContent.replace(/\s+/g,' ')) && sb.budgetCmpPct(0, 5)==='—', '#178: same month twice shows no difference; no % when the first month is 0');
+  // inactive accounts and provisions-sourced plans follow the grid's rules
+  vm.runInContext('ACC_BY_ID[60101].status="Inactive"; D.accounts.find(a=>a.id===60101).status="Inactive"', sb);
+  assert(!sb.budgetCompareData('2026-11', '2026-12').cats.some(c=>c.rows.some(r=>r.a.id===60101)), '#178: inactive accounts are left out, as in the grid totals');
+}
+async function testV540MonthChecklists(){
+  const sb = dashSandbox({today:'2026-11-27T10:00:00Z'});
+  const D = vm.runInContext('D', sb);
+  assert(sb.mcDue('2026-11-27').length===0 && sb.mcState().end.length===0, '#176: starts empty, nothing shows');
+  sb.openMonthChecklist('end', null);
+  assert(/No items yet/.test(sb.document.getElementById('modalRoot').textContent), '#176: an empty list says so');
+  vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  const add = async t => { sb.document.getElementById('mcNew').value = t; await sb.mcAdd(); };
+  await add('Post all SMS'); await add('Reconcile banks');
+  sb.openMonthChecklist('start', null); vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  await add('Check the budget');
+  const st = sb.mcState();
+  assert(st.end.length===2 && st.end[1].id===2 && st.start.length===1, '#176: items are added to the right list');
+  const p = sb.__prefs();
+  assert(p && p.row.dismissals.monthChecklist.end.length===2 && p.row.dismissals.monthChecklist.start[0].text==='Check the budget', '#176: saved with the synced settings');
+  const due = d => sb.mcDue(d).map(x=>x.kind+':'+x.mk).join();
+  assert(due('2026-11-27')==='start:2026-11', '#176: day 27 of 30: only the Month start list (still unticked)');
+  assert(due('2026-11-29')==='end:2026-11' && due('2026-11-30')==='end:2026-11', '#176: the last 2 days show the Month end list, not the start list');
+  assert(due('2026-12-01')==='end:2026-11,start:2026-12' && due('2026-12-02')==='end:2026-11,start:2026-12', '#176: the 1st and 2nd still show last month\'s end list, plus the new Month start list');
+  assert(due('2026-12-03')==='start:2026-12', '#176: from the 3rd only the start list');
+  assert(due('2027-02-27')==='end:2027-02' && due('2027-02-26')==='start:2027-02' && due('2028-02-28')==='end:2028-02' && due('2028-02-27')==='start:2028-02', '#176: real month length (28 and 29 days)');
+  // ticks belong to the month the list is about
+  freezeDate(sb, '2026-12-01T10:00:00Z');
+  sb.openMonthChecklist('end', null);
+  assert(vm.runInContext('mcUi.mk', sb)==='2026-11', '#176: on the 1st the Month end list is last month\'s');
+  await sb.mcTick(1, true);
+  assert(sb.mcTicked('end','2026-11').join()==='1' && sb.mcTicked('end','2026-12').length===0, '#176: the tick is kept for November, not December');
+  assert(sb.dashboardTodoItems().some(i=>/Month end checklist: 1 of 2 ticked/.test(i.title) && /openMonthChecklist\('end','2026-11'\)/.test(i.onclick)), '#176: Dashboard to-do shows the progress and opens the list');
+  await sb.mcTick(2, true);
+  assert(due('2026-12-01')==='start:2026-12' && !sb.dashboardTodoItems().some(i=>/Month end/.test(i.title)), '#176: all ticked: the Month end item goes away');
+  await sb.mcTick(2, false);
+  assert(sb.mcProgress('end','2026-11').done===1, 'Unticking works');
+  // edit: rename and remove
+  vm.runInContext('mcUi.edit = true', sb); sb.renderMonthChecklist();
+  await sb.mcRename(1, '  Post all SMS and cards '); await sb.mcRemove(2);
+  assert(sb.mcState().end.length===1 && sb.mcState().end[0].text==='Post all SMS and cards', '#176: rename and remove');
+  assert(/data-mcopen/.test(sb.budgetPnlTabsHTML('grid')) , '#176: the Checklists button is on the Budget & P&L tabs');
+}
+// v5.41 (#182, #184): deposits keep the ledger SAR and always show a rate; one-click SAR from the ledger; blank-plan variance.
+async function testV541DepositRatesAndVariance(){
+  const sb = v56Sandbox({invPlatforms:[{id:1, name:'Binance'}, {id:2, name:'Phantom'}, {id:4, name:'Blofin'}],
+    invOwners:[{id:1, name:'Me', isSelf:true}], invSettings:{fxUsdSar:3.75, mgmtFeePct:0, reconStartDate:'2026-10-01'},
+    ledger:[{id:1, jv:7, date:'2026-12-04', acc:70201, amt:16000, descr:'invest'}, {id:2, jv:7, date:'2026-12-04', acc:10111, amt:-16000, descr:'invest'}]});
+  const D = vm.runInContext('D', sb);
+  D.invCashMovements = D.invCashMovements || [];
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  // prefill: Blofin has an exchange key: USD blank, SAR kept; typing the USD keeps the ledger SAR (a real rate, not the default)
+  sb.openInvDepositFromLedger(4, '2026-12-04', 16000);
+  const d = sb._invCashDraft;
+  assert(d.usdAmount==='' && d.owners[0].sar===16000 && d._fixedSar[1]===16000, '#182: from the ledger: USD blank on an exchange platform, SAR kept');
+  sb.setInvCashOwnerUsd(1, '4200'); d.usdAmount = '4200';
+  assert(d.owners[0].usd===4200 && d.owners[0].sar===16000, '#182: typing the USD keeps the ledger SAR, not usd × default rate, got ' + JSON.stringify(d.owners));
+  await sb.saveInvCashMovement();
+  const mv = D.invCashMovements.find(m=>m.platformId===4);
+  assert(mv && Math.abs(sb.invMovementRate(mv)-16000/4200)<1e-9, '#182: the saved deposit carries the real rate');
+  // typing the SAR himself replaces the ledger's
+  sb.openInvDepositFromLedger(2, '2026-12-04', 16000);
+  const d2 = sb._invCashDraft;
+  assert(d2.usdAmount===Math.round(16000/3.75*100)/100 && d2.owners[0].sar===16000, 'Other platforms still start at the default-rate USD, SAR kept');
+  sb.setInvCashOwnerSar(1, '19000'); sb.setInvCashOwnerUsd(1, '5000');
+  assert(d2.owners[0].sar===19000/5333.33*5000 || Math.abs(d2.owners[0].sar - 19000/d2.usdAmount*5000) < 0.01, '#182: a SAR typed by hand replaces the ledger one, got ' + JSON.stringify(d2.owners));
+  // rates always show
+  const noSar = {id:90, platformId:2, date:'2026-12-03', kind:'deposit', usdAmount:12.40, owners:[{ownerId:1, usd:12.40}], note:'From ledger'};
+  D.invCashMovements.push(noSar);
+  sb.openInvCashLog(2);
+  const txt = sb.document.getElementById('modalRoot').textContent;
+  assert(/From ledger · rate 3\.7500 \(default\)/.test(txt), '#182: a deposit with no SAR says rate (default), got ' + txt.replace(/\s+/g,' ').slice(0,300));
+  sb.openInvCashLog(4);
+  assert(/rate 3\.8095/.test(sb.document.getElementById('modalRoot').textContent) && !/\(default\)/.test(sb.document.getElementById('modalRoot').textContent), '#182: a deposit with SAR shows its real rate');
+  const rows = sb.invActivityRows();
+  const rNo = rows.find(r=>r.kind==='move' && r.id===90), rYes = rows.find(r=>r.kind==='move' && r.id===mv.id);
+  assert(rNo && /rate 3\.7500 \(default\)/.test(rNo.detail) && rYes && /rate 3\.8095$/.test(rYes.detail) && /rate 3\.7500 \(default\)/.test(sb.invActivityForOwner(rNo, 1).detail) && /rate 3\.8095$/.test(sb.invActivityForOwner(rYes, 1).detail), '#182: Activity shows the rate too, default marked, got ' + JSON.stringify([rNo && rNo.detail, rYes && rYes.detail]));
+  // one-click fix
+  D.invCashMovements.push({id:91, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:4200, owners:[{ownerId:1, usd:4200}], note:'From ledger'});
+  const c = sb.invLedgerSarCandidate(D.invCashMovements.find(m=>m.id===91));
+  assert(c && c.sar===16000 && c.jv===7 && Math.abs(c.rate-16000/4200)<1e-9, '#182: the one matching ledger line is found, got ' + JSON.stringify(c));
+  sb.openInvCashLog(4);
+  assert(sb.document.querySelector('[data-sarledger="91"]'), '#182: the line gets the SAR from ledger button');
+  assert(sb.invLedgerSarCandidate(mv)===null && sb.invLedgerSarCandidate(noSar)===null, '#182: no button when the SAR is there, or when no ledger line fits');
+  sb.confirm = ()=>false; await sb.invTakeSarFromLedger(91);
+  assert(!D.invCashMovements.find(m=>m.id===91).owners[0].sar, '#182: nothing changes if he says no');
+  sb.confirm = ()=>true; await sb.invTakeSarFromLedger(91);
+  assert(D.invCashMovements.find(m=>m.id===91).owners[0].sar===16000, '#182: after yes, the SAR is saved on the deposit');
+  D.ledger.push({id:3, jv:8, date:'2026-12-03', acc:70202, amt:16100, descr:'other'});
+  D.invCashMovements.push({id:92, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:4200, owners:[{ownerId:1, usd:4200}], note:''});
+  assert(sb.invLedgerSarCandidate(D.invCashMovements.find(m=>m.id===92))===null, '#182: two different matching amounts: no guess');
+  // window: a line too far in time, or too far off in amount, is not a match
+  const accOf = D.ledger.find(l=>l.jv===7).acc;
+  const probe = {id:93, platformId:4, date:'2026-12-04', kind:'deposit', usdAmount:1000, owners:[{ownerId:1, usd:1000}], note:''};
+  D.ledger.push({id:4, jv:9, date:'2026-11-01', acc:accOf, amt:3760, descr:'too old'});
+  assert(sb.invLedgerSarCandidate(probe)===null, '#182: a ledger line a month away is not taken');
+  D.ledger.pop(); D.ledger.push({id:4, jv:9, date:'2026-12-04', acc:accOf, amt:5000, descr:'too different'});
+  assert(sb.invLedgerSarCandidate(probe)===null, '#182: a ledger line 33% off is not taken');
+  D.ledger.pop(); D.ledger.push({id:4, jv:9, date:'2026-12-01', acc:accOf, amt:3800, descr:'close'});
+  assert(sb.invLedgerSarCandidate(probe) && sb.invLedgerSarCandidate(probe).sar===3800, '#182: 3 days and 1.3% off is taken');
+  D.ledger.pop();
+  // #184
+  const t = sb.fcPvaTds(null, -16000);
+  assert(/data-pvavar="1">[^<]*16,000/.test(t) && !/>—</.test(t.split('data-pvavar')[1]), '#184: blank plan with an actual: the variance shows the actual, got ' + t);
+  assert(/data-pvavar="1">—</.test(sb.fcPvaTds(null, 0)) && /data-pvavar="1">—</.test(sb.fcPvaTds(null, 0.001)), '#184: blank plan and no actual keeps the dash');
+  assert(/data-pvavar="1">[^<]*200</.test(sb.fcPvaTds(-200, 0)) && /data-pvavar="1">[^<]*0</.test(sb.fcPvaTds(0, 0)), '#184: with a plan the variance is unchanged');
 }
