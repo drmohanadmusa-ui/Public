@@ -639,12 +639,17 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.40.0';
+const APP_VERSION = '5.41.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.41.0', date:'2026-12-05', changes:[
+    'Investments: a deposit recorded from the ledger (Needs you \u2192 Record deposit) now keeps the SAR of the ledger line, so the real rate is used (Net money in, the reconciliation) instead of the default rate. On a platform with an exchange key (Binance, KuCoin, MEXC, LBank, Poloniex, Blofin) the USD amount starts blank for you to type from the exchange, and the SAR stays at the ledger figure (#182).',
+    'Investments: every deposit in Cash movements and Activity shows its rate; a deposit with no SAR on record says \u201crate 3.7500 (default)\u201d instead of nothing. Such a deposit gets a \u21c6 SAR from ledger button that takes the SAR from the one matching ledger line (same people\u2019s accounts or any account within 5 days and 5% of the amount), with a confirmation (#182).',
+    'Forecast: when an account\u2019s plan is blank and there is an actual, the Variance now shows that actual instead of a dash (a dash stays only when both are empty), in every Plan / Actual / Variance column (#184).',
+  ]},
   {version:'5.40.0', date:'2026-12-04', changes:[
     'Investments: a new \u27f3 Balances button on the prices bar reads every automated platform (exchanges with a read-only key, wallets, Blofin), saves what it finds as the checked units and cash, and lists each platform with what changed (#173). It never logs transactions.',
     'Investments: the prices bar and each platform now show when they were last checked, as DD/MM/YYYY HH:mm, the same on every device (#174).',
@@ -13767,8 +13772,12 @@ function openInvDepositFromLedger(platformId, date, sar){
   openInvCashModal(platformId, 'deposit');
   const d = window._invCashDraft; if(!d) return;
   d.date = date;
-  d.usdAmount = Math.round(sar/getInvFxRate()*100)/100;
-  if(d.owners && d.owners[0]) d.owners[0].usd = d.usdAmount;
+  // v5.41 (#182): keep the ledger line's SAR (the real rate); on a platform with an exchange key the USD starts blank
+  // (he types it from the exchange), otherwise it starts at the default rate as before.
+  const p = invPlatformById(platformId);
+  d.usdAmount = (p && (invIsBlofin(p) || invExchange(p)))? '' : Math.round(sar/getInvFxRate()*100)/100;
+  const o = d.owners && d.owners[0];
+  if(o){ o.usd = d.usdAmount; o.sar = roundCents(sar); d._fixedSar = {[o.ownerId]: o.sar}; }
   d.note = d.note || 'From ledger';
   renderInvCashModal();
 }
@@ -14181,7 +14190,7 @@ function invActivityRows(){
     const rate = invMovementRate(m);
     rows.push({key:'m'+m.id, kind:'move', id:m.id, date:m.date||'', seq:1, type:m.kind,
       label: m.kind==='deposit'? 'Deposit' : m.kind==='withdrawal'? 'Withdrawal' : 'Transfer', platformId:m.platformId,
-      detail: (m.kind==='transfer'? 'to '+(other? other.name : '?') : (m.note||'')) + (rate? ' · rate '+rate.toFixed(4) : ''),
+      detail: (m.kind==='transfer'? 'to '+(other? other.name : '?') : (m.note||'')) + invRateText(m, rate),
       ownerIds:(m.owners||[]).map(o=>o.ownerId), people:(m.owners||[]).map(o=>name(o.ownerId)).join(', '),
       usd: Number(m.usdAmount)||0, sar: sar>0? sar : null,
       edit:`openInvCashModal(${m.platformId}, '${m.kind}', ${m.id})`, canDelete:true});
@@ -14253,7 +14262,7 @@ function invActivityForOwner(r, ownerId){
     return Object.assign({}, r, {detail:(pos? pos.name : '?')+' · '+(o? nm+' '+money(o.before)+' → '+money(o.after) : 'no change'), people:nm, usd:0, sar: Math.abs(own.sar)>0.005? own.sar : null});
   }
   const other = m.kind==='transfer'? invPlatformById(m.toPlatformId) : null;
-  return Object.assign({}, r, {detail:(m.kind==='transfer'? 'to '+(other? other.name : '?') : (m.note||'')) + (own.rate? ' · rate '+own.rate.toFixed(4) : ''),
+  return Object.assign({}, r, {detail:(m.kind==='transfer'? 'to '+(other? other.name : '?') : (m.note||'')) + invRateText(m, own.rate||null),
     people:nm, usd: own.usd, sar: own.sar>0? own.sar : null});
 }
 function invActivityCsv(){
@@ -16547,7 +16556,8 @@ function setInvCashOwnerUsd(ownerId, val){
   }
   d.owners = (d.owners||[]).filter(o=>o.ownerId!==ownerId);
   const rate = d.kind==='deposit'? d._rates[ownerId] : null;
-  if(String(val).trim()!=='') d.owners.push(Object.assign({ownerId, usd:Number(val)||0}, rate? {sar:roundCents((Number(val)||0)*rate)} : {}));
+  const fixed = d._fixedSar && d._fixedSar[ownerId];   // v5.41 (#182): a deposit from the ledger keeps the ledger's SAR
+  if(String(val).trim()!=='') d.owners.push(Object.assign({ownerId, usd:Number(val)||0}, fixed? {sar:fixed} : (rate? {sar:roundCents((Number(val)||0)*rate)} : {})));
   const cell = document.getElementById('invCashSar_'+ownerId);
   if(cell){ const o = d.owners.find(x=>x.ownerId===ownerId); cell.value = o && o.sar!==undefined? o.sar : ''; }
   invCashRefreshDerived();
@@ -16557,6 +16567,7 @@ function setInvCashOwnerSar(ownerId, val){
   const d = window._invCashDraft; if(!d) return;
   const o = (d.owners||[]).find(x=>x.ownerId===ownerId);
   if(!o){ toast('Enter the USD amount for this person first', true); const c = document.getElementById('invCashSar_'+ownerId); if(c) c.value = ''; return; }
+  if(d._fixedSar) delete d._fixedSar[ownerId];   // typing the SAR himself replaces the ledger's
   if(String(val).trim()===''){ delete o.sar; if(d._rates) delete d._rates[ownerId]; }
   else { o.sar = roundCents(Number(val)||0); if(Number(o.usd)>0){ d._rates = d._rates || {}; d._rates[ownerId] = o.sar/Number(o.usd); } }
   invCashRefreshDerived();
@@ -16583,6 +16594,34 @@ function invWithdrawalSplit(d){
   return {profitUsd: prof, capitalUsd: amt-prof, availProfit, auto:true};
 }
 // For information: the rate on a deposit that carries each person's SAR (Collect Contributions).
+// v5.41 (#182): a deposit always shows its rate; with no SAR on record it says so ("default").
+function invRateText(m, rate){
+  const r = rate===undefined? invMovementRate(m) : rate;
+  if(r) return ' \u00b7 rate '+r.toFixed(4);
+  return m.kind==='deposit'? ' \u00b7 rate '+Number(getInvFxRate()).toFixed(4)+' (default)' : '';
+}
+// The one ledger line that holds the SAR of a deposit stored without it: positive, within 5 days, within 5% of the USD at the
+// default rate, on the platform's or the person's own accounts when those are set. Null unless exactly one amount fits.
+function invLedgerSarCandidate(m){
+  if(!m || m.kind!=='deposit' || (m.owners||[]).length!==1 || invMovementRate(m)) return null;
+  const owner = m.owners[0], usd = Number(owner.usd)||0; if(!(usd>0)) return null;
+  const p = invPlatformById(m.platformId) || {};
+  const accs = new Set([p.outAcc, (invOwnerById(owner.ownerId)||{}).outAcc].filter(Boolean).map(Number));
+  const exp = usd*getInvFxRate();
+  const near = (D.ledger||[]).filter(l=>Number(l.amt)>0 && Math.abs(daysBetweenDates(l.date, m.date))<=5 && Math.abs(Number(l.amt)-exp)<=exp*0.05 && (!accs.size || accs.has(Number(l.acc))));
+  const sars = [...new Set(near.map(l=>roundCents(Number(l.amt))))];
+  if(sars.length!==1 || Math.abs(sars[0]-exp)<0.005) return null;
+  return {sar:sars[0], jv:near[0].jv, date:near[0].date, rate:sars[0]/usd};
+}
+async function invTakeSarFromLedger(id){
+  const m = (D.invCashMovements||[]).find(x=>x.id===id), c = invLedgerSarCandidate(m);
+  if(!c){ toast('No single ledger line matches this deposit: use \u270e and type the SAR', true); return; }
+  if(!confirm('Set the SAR of this deposit to '+money(c.sar)+' (rate '+c.rate.toFixed(4)+') from JV '+c.jv+' on '+c.date+'?')) return;
+  m.owners = m.owners.map(o=>Object.assign({}, o, {sar:c.sar}));
+  await persistInvCashMovement(m);
+  toast('SAR saved from the ledger \u2713');
+  openInvCashLog(m.platformId); renderInvestmentsPage();
+}
 function invMovementRate(m){
   const rows = (m.owners||[]).filter(o=>o.sar!==undefined && o.sar!==null && o.sar!=='');
   const usd = rows.reduce((s,o)=>s+(Number(o.usd)||0),0), sar = rows.reduce((s,o)=>s+(Number(o.sar)||0),0);
@@ -16907,11 +16946,11 @@ function openInvCashLog(platformId){
       const label = m.kind==='transfer'? (incoming? 'Transfer in':'Transfer out') : (m.kind==='deposit'?'Deposit':'Withdrawal');
       const detail = m.kind==='transfer'
         ? (other? (incoming?'from ':'to ')+esc(other.name):'—') + (m.feeUsd>0&&!incoming? ' · fee $'+fmt2(m.feeUsd):'')
-        : m.kind==='withdrawal'? ('capital $'+fmt2(m.capitalUsd)+' · profit $'+fmt2(m.profitUsd)+(invMovementRate(m)? ' · '+money((m.owners||[]).reduce((s,o)=>s+(Number(o.sar)||0),0))+' SAR at '+invMovementRate(m).toFixed(4) : '')) : esc(m.note||'—')+(invMovementRate(m)? ' · rate '+invMovementRate(m).toFixed(4) : '');
+        : m.kind==='withdrawal'? ('capital $'+fmt2(m.capitalUsd)+' · profit $'+fmt2(m.profitUsd)+(invMovementRate(m)? ' · '+money((m.owners||[]).reduce((s,o)=>s+(Number(o.sar)||0),0))+' SAR at '+invMovementRate(m).toFixed(4) : '')) : esc(m.note||'—')+esc(invRateText(m));
       return `<tr><td class="mono">${esc(m.date)}</td><td>${label}</td>
         <td class="num mono ${(m.kind==='deposit'||incoming)?'g':'r'}">${(m.kind==='deposit'||incoming)?'':'-'}$${fmt2(m.usdAmount)}</td>
         <td class="mut" style="font-size:11.5px">${detail}</td>
-        <td class="noprint">${incoming?'':`<button class="btn ghost sm" onclick="openInvCashModal(${m.platformId},'${m.kind}',${m.id})">✎</button>`}</td></tr>`;
+        <td class="noprint">${incoming?'':`${invLedgerSarCandidate(m)? `<button class="btn ghost sm" data-sarledger="${m.id}" title="Take the SAR from the matching ledger line" onclick="invTakeSarFromLedger(${m.id})">\u21c6 SAR from ledger</button> ` : ''}<button class="btn ghost sm" onclick="openInvCashModal(${m.platformId},'${m.kind}',${m.id})">✎</button>`}</td></tr>`;
     }).join('') || '<tr><td colspan="5" class="empty">No cash movements yet</td></tr>'}</tbody></table></div>
     <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" onclick="closeModal()">Close</button></div>`, true);
 }
@@ -19518,7 +19557,8 @@ function fcMonthHeads(months, currentMonth){
 }
 // Variance = actual − plan, the same as the cell's hover text; no plan → "—".
 function fcPvaTds(plan, actual){
-  const v = (plan===null || plan===undefined)? null : actual - plan;
+  // v5.41 (#184): a blank plan counts as 0 when there is an actual; a dash only when both are empty
+  const v = (plan===null || plan===undefined)? (Math.abs(actual)>=0.005? actual : null) : actual - plan;
   return `<td class="num mono" style="background:var(--chip)" data-pvaact="1">${money0(actual)}</td><td class="num mono ${v===null? 'mut' : moneyClass(v)}" style="background:var(--chip)" data-pvavar="1">${v===null? '—' : money0(v)}</td>`;
 }
 // Actual counterpart of categoryMonthFlow (same accounts, same sign convention).
