@@ -35,6 +35,7 @@ function configured(win) {
   // but it is first-run noise: these scenarios are about an established device
   // that has been in use for months.
   win.__t.state.settings.healthCoreMetricsSeeded = true;
+  win.__t.state.settings.secondaryOnSeeded = true; // v5.7.0: same one-time seed for secondary muscles
 }
 function seedTask(win, done) {
   win.__t.state.tasks.oneTime = [{
