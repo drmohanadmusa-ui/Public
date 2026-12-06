@@ -639,12 +639,17 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.41.0';
+const APP_VERSION = '5.42.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.42.0', date:'2026-12-06', changes:[
+    'Investments: a price that is more than double or less than half of the last saved price is no longer saved. Needs you says what the price was, what the sources now say and offers Use this price (if the move is real). It covers every price source. When DexScreener has nothing and the backup picks a pool, it now takes the pool closest to the last saved price instead of the biggest one (#185).',
+    'Investments: every row under Recent prices in a position window has a Remove button, so a wrong price can be cleaned up without touching anything else (#185).',
+    'Investments: Crypto plan check. When the forecast of Selling Crypto (what has been sold since your start month plus what is planned) is more than your own portfolio plus the Buying Crypto still planned, a red item shows in Needs you and on the Dashboard, naming the amounts and the first month it runs out. A line on Mine always shows the state and lets you choose the start month. Dismiss hides it for a week (#186).',
+  ]},
   {version:'5.41.0', date:'2026-12-05', changes:[
     'Investments: a deposit recorded from the ledger (Needs you \u2192 Record deposit) now keeps the SAR of the ledger line, so the real rate is used (Net money in, the reconciliation) instead of the default rate. On a platform with an exchange key (Binance, KuCoin, MEXC, LBank, Poloniex, Blofin) the USD amount starts blank for you to type from the exchange, and the SAR stays at the ledger figure (#182).',
     'Investments: every deposit in Cash movements and Activity shows its rate; a deposit with no SAR on record says \u201crate 3.7500 (default)\u201d instead of nothing. Such a deposit gets a \u21c6 SAR from ledger button that takes the SAR from the one matching ledger line (same people\u2019s accounts or any account within 5 days and 5% of the amount), with a confirmation (#182).',
@@ -5517,6 +5522,8 @@ function dashboardTodoItems(){
     sub:'Owed '+money(c.owed)+' of a '+money(c.limit)+' limit. Top it up to bring it to '+ccSt.pct+'% or less', label:'Open', onclick:`openStatement(${c.id})`},
     ccSt.dismissable? {dismiss:`dismissCcUtil(${c.id})`, dismissTitle:'Hide it; it comes back '+CC_UTIL_BACK[ccSt.back]} : {})));
   // v5.17 (#68): the month just closed waits for its review from the 1st until marked reviewed
+  { const cg = cryptoGuardAlert();   // v5.42 (#186)
+    if(cg && !cryptoGuardHidden()) items.push({tone:'neg', title:'Planned crypto selling is more than your portfolio', sub:cryptoGuardText(cg).replace(/^Crypto plan: /,''), label:'Open', onclick:"go('investments')", dismiss:'dismissCryptoGuard()', dismissTitle:'Hide for a week'}); }
   const mrMk = mrDueMonth();
   if(!mrIsDone(mrMk) && !mrTodoHidden('review') && (D.ledger||[]).length) items.push({tone:'warn', title:'Review '+monthLabel(mrMk), sub:'Month review: actual vs plan, suggested budgets, provisions', label:'Review', onclick:"mrMonth=null; go('monthreview')", dismiss:"mrDismissTodo('review')", dismissTitle:'Hide until next month'});
   mcDue().forEach(d=>items.push({tone:'warn', title:(d.kind==='end'? 'Month end' : 'Month start')+' checklist: '+d.done+' of '+d.total+' ticked', sub:monthLabel(d.mk), label:'Open', onclick:`openMonthChecklist('${d.kind}','${d.mk}')`}));   // v5.40 (#176)
@@ -12528,7 +12535,7 @@ async function invQuoteDex(items){       // items: [{posId, chain, address}]
         missing.forEach(it=>{ const p = Number(lower[String(it.address).toLowerCase()]); if(p>0) out[it.posId] = {price:p, note:''}; });
       }catch(e){}
       for(const it of chunk.filter(x=>!out[x.posId])){   // #88: last resort, the deepest GeckoTerminal pool
-        try{ const pl = await invGtTopPool(chain, it.address); if(pl) out[it.posId] = {price:pl.price, note: pl.liq<1000? 'thin pool ($'+fmt2(pl.liq)+')' : ''}; }catch(e){}
+        try{ const pl = await invGtTopPool(chain, it.address, it.lastPrice); if(pl) out[it.posId] = {price:pl.price, note: pl.liq<1000? 'thin pool ($'+fmt2(pl.liq)+')' : ''}; }catch(e){}
       }
     }
   }
@@ -12559,7 +12566,7 @@ async function invQuoteAll(positions){
   const dex=[], cg=[], st=[];
   positions.forEach(p=>{
     const l = cfg.links[p.id]; if(!l || !l.kind) return;
-    if(l.kind==='dex') dex.push({posId:p.id, chain:l.chain, address:l.address});
+    if(l.kind==='dex') dex.push({posId:p.id, chain:l.chain, address:l.address, lastPrice:invLastPriceBefore(p.id, todayStr())});
     else if(l.kind==='cg') cg.push({posId:p.id, id:l.id});
     else if(l.kind==='stock') st.push({posId:p.id, id:l.id});
   });
@@ -12574,7 +12581,30 @@ async function invQuoteAll(positions){
 }
 
 // ---------- refresh (one price per position per day) ----------
-let invPriceState = {running:false, failed:{}, notes:{}, errors:[], lastAt:null};
+let invPriceState = {running:false, failed:{}, notes:{}, errors:[], lastAt:null, jumps:{}};
+// v5.42 (#185): the last price saved before today (today's row is the one being refreshed), for the 2x guard.
+function invLastPriceBefore(posId, date){
+  const ids = invCoinPosIds(posId);
+  const vals = (D.invValuations||[]).filter(v=>ids.has(v.positionId) && v.date<date && Number(v.price)>0).slice().sort(invValCmp);
+  return vals.length? Number(vals[vals.length-1].price) : 0;
+}
+function invPriceJumped(last, price){ return last>0 && (price > last*2 || price < last/2); }
+async function invAcceptJump(posId){
+  const j = (invPriceState.jumps||{})[posId]; if(!j) return;
+  const rec = invTodayLiveRow(posId, j.price, todayStr());
+  const base = rec.updated_at||null; rec.updated_at = nowISO();
+  await syncWrite('pd_inv_valuations','upsert',{id:rec.id, position_id:rec.positionId, entry_date:rec.date, price:rec.price}, base);
+  delete invPriceState.jumps[posId]; persistLocal(); toast('Price saved');
+  if(typeof screen!=='undefined' && screen==='investments') renderInvestmentsPage();
+  renderNav();
+}
+async function removeInvPrice(id, posId){
+  const v = (D.invValuations||[]).find(x=>x.id===id); if(!v) return;
+  if(!confirm('Remove the price of '+v.date+'?')) return;
+  D.invValuations = D.invValuations.filter(x=>x.id!==id);
+  await syncWrite('pd_inv_valuations','delete',{id}, v.updated_at||null);
+  persistLocal(); openInvPosition(posId); renderInvestmentsPage(); toast('Price removed');
+}
 function invLastRefreshAt(){ try{ return localStorage.getItem('invPricesFetchedAt')||null; }catch(e){ return null; } }
 // v5.40 (#174): when prices / balances were last checked, DD/MM/YYYY HH:mm. Synced in dismissals.invChecked
 // {prices: ISO, bal: {platformId: ISO}}; display only (the 6-hour auto refresh still reads this device's invPricesFetchedAt).
@@ -12610,18 +12640,20 @@ async function refreshInvPrices(opts){
     const {quotes, errors} = await invQuoteAll(positions);
     const date = todayStr();
     const ops = [];
-    const failed = {}, notes = {};
+    const failed = {}, notes = {}, jumps = {};
     positions.forEach(p=>{
       if(!invPriceLink(p.id)) return;
       const q = quotes[p.id];
       if(!q){ failed[p.id] = 'no price found'; return; }
+      const last = invLastPriceBefore(p.id, date);
+      if(invPriceJumped(last, q.price)){ jumps[p.id] = {price:q.price, last}; failed[p.id] = 'price moved more than 2x: not saved'; return; }   // v5.42 (#185)
       if(q.note) notes[p.id] = q.note;
       const rec = invTodayLiveRow(p.id, q.price, date);
       const base = rec.updated_at||null; rec.updated_at = nowISO();
       ops.push({table:'pd_inv_valuations', kind:'upsert', row:{id:rec.id, position_id:rec.positionId, entry_date:rec.date, price:rec.price}, base});
     });
     if(ops.length){ await syncWriteMany(ops); persistLocal(); }
-    invPriceState.failed = failed; invPriceState.notes = notes; invPriceState.errors = errors;
+    invPriceState.failed = failed; invPriceState.notes = notes; invPriceState.errors = errors; invPriceState.jumps = jumps;
     invPriceState.lastAt = nowISO();
     try{ localStorage.setItem('invPricesFetchedAt', invPriceState.lastAt); }catch(e){}
     await invStampChecked({prices:true});
@@ -12823,7 +12855,7 @@ function invLinkAddressHTML(l){
     ${INV_EXPLORER[l.chain]? `<a href="${INV_EXPLORER[l.chain]}${esc(l.address)}" target="_blank" rel="noopener">${l.chain==='solana'? 'Solscan' : 'Explorer'} \u2197</a>` : ''}</div>`;
 }
 // v5.16 (#88): GeckoTerminal's deepest pool for a token: some tokens (tiny pools) are on neither CoinGecko nor DexScreener.
-async function invGtTopPool(chain, address){
+async function invGtTopPool(chain, address, lastPrice){
   const net = INV_CHAINS[chain].gt;
   const r = await invFetchJson(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${encodeURIComponent(address)}/pools?page=1`);
   const same = a => chain==='solana'? a===address : String(a).toLowerCase()===String(address).toLowerCase();
@@ -12831,6 +12863,8 @@ async function invGtTopPool(chain, address){
     const a = pl.attributes||{}, base = String((((pl.relationships||{}).base_token||{}).data||{}).id||'').replace(/^[^_]+_/, '');
     return {price:Number(same(base)? a.base_token_price_usd : a.quote_token_price_usd), liq:Number(a.reserve_in_usd)||0, name:a.name||''};
   }).filter(x=>x.price>0).sort((a,b)=>b.liq-a.liq);
+  // v5.42 (#185): with a last saved price, the pool that quotes closest to it, not just the biggest one
+  if(lastPrice>0) pools.sort((a,b)=>Math.abs(Math.log(a.price/lastPrice)) - Math.abs(Math.log(b.price/lastPrice)));
   return pools[0]||null;
 }
 async function invLookupAddress(chain, address){
@@ -13690,6 +13724,70 @@ function invUnmatchedPlatformDeposits(){
   }
   return out;
 }
+// ---------- v5.42 (#186): Crypto plan check ----------
+// Selling Crypto planned (sold since the start month + the rest of the forecast) must not be more than your own portfolio
+// (value + cash) plus the Buying Crypto still planned. Settings in dismissals.cryptoGuard = {start:'YYYY-MM', until:'YYYY-MM-DD'}.
+// shortcut: the accounts are found by name (Buying Crypto / Selling Crypto), selling is counted as a size (sign ignored), months run to the grid's end month.
+function cryptoGuardCfg(){ const c = getUiDismissals().cryptoGuard; return (c && typeof c==='object' && !Array.isArray(c))? c : {}; }
+function cryptoGuardAccounts(){
+  const f = re => (D.accounts||[]).find(a=>a.status!=='Deleted' && re.test(String(a.name||'')));
+  return {buy:f(/buying crypto/i), sell:f(/selling crypto/i)};
+}
+function cryptoGuardCalc(){
+  const {buy, sell} = cryptoGuardAccounts(); if(!buy || !sell) return null;
+  const self = (D.invOwners||[]).find(o=>o.isSelf); if(!self) return null;
+  const cfg = cryptoGuardCfg(), cur = todayStr().slice(0,7), start = /^\d{4}-\d{2}$/.test(cfg.start||'')? cfg.start : null;
+  const t = invHoldingsTotals(invOwnerHoldings(self.id, invCashState(null).state));
+  const portfolio = t.valueSar + t.cashSar;
+  const actualSum = a => (D.ledger||[]).filter(l=>l.acc===a.id && (!start || String(l.date).slice(0,7)>=start)).reduce((x,l)=>x+Number(l.amt),0);
+  const soldActual = Math.abs(actualSum(sell));
+  let soldAhead = 0, buyAhead = 0, firstMonth = null, cumSold = soldActual, cumBuy = 0;
+  const end = getGridEndMonth();
+  beginForecastFastPath();
+  try{
+    for(let mk = cur; mk<=end; mk = nextMonthKeyPlain(mk)){
+      const planOf = a => { const c = computeForecastCell(a, mk, cur); return c.plan===null || c.plan===undefined? 0 : Number(c.plan); };
+      let sellM = Math.abs(planOf(sell)), buyM = planOf(buy);
+      if(mk===cur){ sellM = Math.max(0, sellM - Math.abs(forecastActual(sell.id, mk))); buyM = Math.max(0, buyM - forecastActual(buy.id, mk)); }   // the part of this month already posted is counted above
+      soldAhead += sellM; buyAhead += buyM; cumSold += sellM; cumBuy += buyM;
+      if(!firstMonth && cumSold > portfolio + Math.max(0, cumBuy) + 0.5) firstMonth = mk;
+    }
+  } finally { endForecastFastPath(); }
+  buyAhead = Math.max(0, buyAhead);
+  const sold = soldActual + soldAhead;
+  return {start, sold, soldActual, soldAhead, buyAhead, portfolio, short: sold - (portfolio + buyAhead), firstMonth};
+}
+function cryptoGuardAlert(){ try{ const c = cryptoGuardCalc(); return c && c.short>=1? c : null; }catch(e){ return null; } }
+function cryptoGuardHidden(){ const u = cryptoGuardCfg().until; return !!u && todayStr()<u; }
+function cryptoGuardText(c){
+  return `Crypto plan: selling ${money(c.sold)} SAR${c.start? ' since '+esc(monthLabel(c.start)) : ''} (${money(c.soldActual)} sold, ${money(c.soldAhead)} planned) is more than your portfolio ${money(c.portfolio)} plus ${money(c.buyAhead)} still to buy: short by ${money(c.short)}${c.firstMonth? ', runs out in '+esc(monthLabel(c.firstMonth)) : ''}`;
+}
+async function saveCryptoGuardCfg(patch){
+  await saveUiDismissals(Object.assign({}, getUiDismissals(), {cryptoGuard:Object.assign({}, cryptoGuardCfg(), patch)}));
+  if(typeof screen!=='undefined' && screen==='investments') renderInvestmentsPage(); else if(typeof screen!=='undefined' && screen==='dashboard') renderDashboard();
+  renderNav();
+}
+async function dismissCryptoGuard(){ await saveCryptoGuardCfg({until: shiftDate(todayStr(), 7)}); toast('Hidden for a week'); }
+function openCryptoGuardStart(){
+  showModal(`<h3 style="margin-top:0">Crypto plan: start month</h3>
+    <div class="mut" style="font-size:12.5px;margin-bottom:10px">Selling Crypto is counted from this month (what was posted since, plus the forecast to come). Leave empty for the whole history.</div>
+    <input type="month" id="cgStart" value="${esc(cryptoGuardCfg().start||'')}">
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" data-cgsave="1" onclick="saveCryptoGuardStart()">Save</button></div>`, true);
+}
+async function saveCryptoGuardStart(){
+  const v = (document.getElementById('cgStart')||{}).value||'';
+  closeModal(); await saveCryptoGuardCfg({start: v||null, until: null});
+}
+function cryptoGuardBarHTML(){
+  let c = null; try{ c = cryptoGuardCalc(); }catch(e){}
+  if(!c) return '';
+  const bad = c.short>=1, hidden = cryptoGuardHidden();
+  const txt = bad? (hidden? 'Crypto plan alert hidden until '+esc(cryptoGuardCfg().until)+': short by '+money(c.short)+' SAR' : '\u26a0 Crypto plan: short by '+money(c.short)+' SAR (see Needs you)')
+    : 'Crypto plan check: OK, selling '+money(c.sold)+' vs portfolio plus still to buy '+money(c.portfolio+c.buyAhead);
+  return `<div class="row mut" data-cryptobar="${bad?'bad':'ok'}" style="gap:10px;align-items:center;font-size:12px;margin:0 0 8px;${bad&&!hidden?'color:var(--red)':''}"><span>${txt}${c.start? ' \u00b7 from '+esc(monthLabel(c.start)) : ''}</span>
+    <button class="btn ghost sm noprint" onclick="openCryptoGuardStart()">\ud83d\udcc5 Start month</button></div>`;
+}
 function invNeedsYouItems(){
   const items = [];
   try{
@@ -13738,6 +13836,12 @@ function invNeedsYouItems(){
       const diff = (r.rows||[]).filter(invWalletDiffers);
       if(diff.length) items.push({key:'wal'+pid, icon:'\ud83d\udc5b', text:`${esc(plat.name)}: the wallet differs from LedgerOS for ${diff.map(x=>esc(x.pos.ticker||x.pos.name)+' ('+(x.wallet-x.tracker>0?'+':'')+invFmtUnits(x.wallet-x.tracker)+')').join(', ')}`, btn:'\ud83d\udc5b Show', act:`invShowWalletDiff(${pid})`});
     });
+    Object.entries(invPriceState.jumps||{}).forEach(([pid, j])=>{   // v5.42 (#185)
+      const pos = invPositionById(Number(pid)); if(!pos) return;
+      items.push({key:'jump'+pid, icon:'\u26a0\ufe0f', text:`${esc(pos.ticker||pos.name)}: the price now says ${esc(invFmtPrice(j.price))}, the last saved one was ${esc(invFmtPrice(j.last))} (${j.price>j.last? '\u00d7'+(j.price/j.last).toFixed(1) : '\u00f7'+(j.last/j.price).toFixed(1)}). Not saved: check the price link`, btn:'Use this price', act:`invAcceptJump(${pid})`});
+    });
+    { const cg = cryptoGuardAlert();   // v5.42 (#186)
+      if(cg && !cryptoGuardHidden()) items.push({key:'cryptoplan', icon:'\ud83d\udea8', text:cryptoGuardText(cg), btn:'\ud83d\udcc5 Start month', act:'openCryptoGuardStart()', dismiss:'dismissCryptoGuard()'}); }
     const recon = invReconIssueCount();
     if(recon) items.push({key:'recon', icon:'✅', text:`${recon} ${recon===1?'person\'s':'people\'s'} ledger and tracker don't agree`, btn:'✅ Reconcile', act:"setInvView('recon')"});
     invActionablePlatformsSorted().forEach(p=>{
@@ -13763,6 +13867,7 @@ function invNeedsYouHTML(){
   const main = items.filter(i=>!i.minor), minor = items.filter(i=>i.minor);
   const row = i => `<div class="row inv-need" data-need="${esc(i.key)}" style="gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)">
       <div style="width:22px;text-align:center">${i.icon}</div><div style="flex:1;font-size:12.5px">${i.text}</div>
+      ${i.dismiss? `<button class="btn ghost sm noprint" data-needdismiss="${esc(i.key)}" title="Hide for a week" onclick="${i.dismiss}">Dismiss</button>` : ''}
       <button class="btn ghost sm noprint" onclick="${i.act}">${i.btn}</button></div>`;
   return `<div class="panel inv-needs" id="invNeedsYou"><h3 style="margin:0 0 4px">Needs you <span class="mut" style="font-weight:400;font-size:12px">${main.length} item${main.length===1?'':'s'}</span></h3>
     ${main.map(row).join('')}
@@ -13839,7 +13944,7 @@ function renderInvMineView(nav){
   if(invPlatformPageId!==null){ renderInvPlatformPage(nav, holdings); return; }
   const t = invHoldingsTotals(holdings);
   const mine = holdings.filter(h=>h.hasAnything), empty = holdings.filter(h=>!h.hasAnything);
-  app.innerHTML = nav + invNeedsYouHTML() + invTotalsCardsHTML(t, {value:'My Value', cost:'My Cost', costSub:'what it cost you', cash:'My Cash'}, 'mine') +
+  app.innerHTML = nav + invNeedsYouHTML() + cryptoGuardBarHTML() + invTotalsCardsHTML(t, {value:'My Value', cost:'My Cost', costSub:'what it cost you', cash:'My Cash'}, 'mine') +
     invPricesBarHTML() +
     (holdings.length? invBoxesHTML(mine.concat(empty)) : `<div class="panel empty">You don't hold anything yet — use + Add.</div>`);
 }
@@ -15915,8 +16020,8 @@ function openInvPosition(posId){
       <td class="noprint"><button class="btn ghost sm" onclick="openInvTxModal(${posId}, ${t.id})">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty">No transactions yet</td></tr>'}</tbody></table></div>
     <h3 style="font-size:14px;margin-top:16px">Recent prices</h3>
-    <table><thead><tr><th>Date</th><th class="num">Price (${esc(pos.currency)})</th></tr></thead>
-    <tbody>${vals.map(v2=>`<tr><td class="mono">${esc(v2.date)}</td><td class="num mono">${invFmtPrice(v2.price)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">No prices logged</td></tr>'}</tbody></table>
+    <table><thead><tr><th>Date</th><th class="num">Price (${esc(pos.currency)})</th><th class="noprint"></th></tr></thead>
+    <tbody>${vals.map(v2=>`<tr><td class="mono">${esc(v2.date)}</td><td class="num mono">${invFmtPrice(v2.price)}</td><td class="noprint"><button class="btn ghost sm" data-rmprice="${v2.id}" onclick="removeInvPrice(${v2.id}, ${posId})">Remove</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">No prices logged</td></tr>'}</tbody></table>
     <div class="row noprint" style="justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn ghost" onclick="openInvPositionModal(invPositionById(${posId}))">✎ Edit position</button>
       <button class="btn pri" onclick="closeModal()">Done</button>

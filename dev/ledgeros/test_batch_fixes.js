@@ -8168,6 +8168,8 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV540BudgetActualsAndCompare();
   await testV540MonthChecklists();
   await testV541DepositRatesAndVariance();
+  await testV542PriceGuardAndRemove();
+  await testV542CryptoPlanCheck();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -13067,4 +13069,82 @@ async function testV541DepositRatesAndVariance(){
   assert(/data-pvavar="1">[^<]*16,000/.test(t) && !/>—</.test(t.split('data-pvavar')[1]), '#184: blank plan with an actual: the variance shows the actual, got ' + t);
   assert(/data-pvavar="1">—</.test(sb.fcPvaTds(null, 0)) && /data-pvavar="1">—</.test(sb.fcPvaTds(null, 0.001)), '#184: blank plan and no actual keeps the dash');
   assert(/data-pvavar="1">[^<]*200</.test(sb.fcPvaTds(-200, 0)) && /data-pvavar="1">[^<]*0</.test(sb.fcPvaTds(0, 0)), '#184: with a plan the variance is unchanged');
+}
+
+// ---------- v5.42.0 (#185 price guard + Remove price, #186 crypto plan check) ----------
+async function testV542PriceGuardAndRemove(){
+  const poolRoute = (list) => [/geckoterminal\.com\/api\/v2\/networks\/solana\/tokens\/[^/]+\/pools/, {data:list.map(([px, liq])=>({attributes:{base_token_price_usd:String(px), reserve_in_usd:String(liq), name:'X / SOL'}, relationships:{base_token:{data:{id:'solana_'+FROG}}}}))}];
+  // the pool picker follows the last saved price; without one it takes the deepest pool
+  const sbP = v56Sandbox({}, [poolRoute([[0.9, 498000], [0.00031, 15000], [0.05, 16000]])]);
+  const near = await sbP.invGtTopPool('solana', FROG, 0.0003), deep = await sbP.invGtTopPool('solana', FROG);
+  assert(near && near.price===0.00031 && deep && deep.price===0.9, '#185: with a last price the closest pool wins, without one the deepest, got ' + JSON.stringify([near, deep]));
+  // a price that moved more than 2x is not saved, shows in Needs you and can be accepted
+  const sb = v56Sandbox({invValuations:[{id:1, positionId:1, date:'2026-11-10', price:2000}, {id:7, positionId:3, date:'2026-11-10', price:0.0001}]}, v56PriceRoutes());
+  await v56Link(sb, V56_LINKS);
+  sb._writes.length = 0;
+  const r = await sb.refreshInvPrices({quiet:true});
+  const rows = sb._writes.filter(x=>x.t==='pd_inv_valuations').map(x=>x.row);
+  assert(!rows.some(x=>x.position_id===3) && rows.some(x=>x.position_id===1 && x.price===3000), '#185: the 25x price is not saved, the 1.5x one is, got ' + JSON.stringify(rows));
+  assert(r.failed[3] && /2x/.test(r.failed[3]), '#185: the refresh says why, got ' + JSON.stringify(r.failed));
+  const need = sb.invNeedsYouItems().find(i=>i.key==='jump3');
+  assert(need && /Use this price/.test(need.btn) && /FROG/.test(need.text), '#185: Needs you offers Use this price, got ' + JSON.stringify(need));
+  assert(sb.invPriceJumped(1, 2.01) && sb.invPriceJumped(1, 0.49) && !sb.invPriceJumped(1, 2) && !sb.invPriceJumped(1, 0.5) && !sb.invPriceJumped(0, 99), '#185: the limit is exactly double / half, and no last price means no guard');
+  await sb.invAcceptJump(3);
+  assert(sb._writes.some(x=>x.t==='pd_inv_valuations' && x.row.position_id===3 && x.row.price===0.0025) && !sb.invNeedsYouItems().some(i=>i.key==='jump3'), '#185: Use this price saves it and clears the item');
+  // Remove this price
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  // the test sandbox stubs openInvPosition, so the row's button is checked in the app source
+  assert(/data-rmprice="\$\{v2\.id\}" onclick="removeInvPrice\(\$\{v2\.id\}, \$\{posId\}\)"/.test(fs.readFileSync(APP_JS, 'utf8')), '#185: each Recent prices row has a Remove button');
+  sb.confirm = ()=>false; await sb.removeInvPrice(7, 3);
+  assert(sb._D.invValuations.some(v=>v.id===7), '#185: nothing is removed if he says no');
+  sb.confirm = ()=>true; await sb.removeInvPrice(7, 3);
+  assert(!sb._D.invValuations.some(v=>v.id===7) && sb._writes.some(x=>x.t==='pd_inv_valuations' && x.op==='delete' && x.row.id===7), '#185: after yes the price is gone locally and on the server');
+}
+async function testV542CryptoPlanCheck(){
+  const sb = v56Sandbox({
+    accounts:[{id:70201, name:'70201 - Buying Crypto', status:'Active'}, {id:70202, name:'70202 - Selling Crypto', status:'Active'}, {id:10111, name:'Bank', status:'Active'}],
+    invOwners:[{id:1, name:'Me', isSelf:true}],
+    ledger:[{id:1, jv:1, date:'2026-08-05', acc:70202, amt:-30000, descr:'sold'}, {id:2, jv:2, date:'2026-10-05', acc:70202, amt:-10000, descr:'sold'}, {id:3, jv:3, date:'2026-10-06', acc:70201, amt:99999, descr:'bought (not counted)'}]});
+  sb.localStorage.setItem('gridEndMonth', '2027-02');
+  sb.__set('invOwnerHoldings', ()=>[]);
+  sb.__set('invHoldingsTotals', ()=>({valueSar:110000, cashSar:20000}));
+  const plan = {70202:{'2026-12':-50000, '2027-01':50000, '2027-02':50000}, 70201:{'2026-12':20000}};
+  sb.__set('computeForecastCell', (a, mk)=>({plan: (plan[a.id]||{})[mk]===undefined? null : plan[a.id][mk]}));
+  let c = sb.cryptoGuardCalc();
+  assert(c && c.soldActual===40000 && c.soldAhead===150000 && c.buyAhead===20000 && c.portfolio===130000 && c.short===40000 && c.firstMonth==='2027-02', '#186: sold 40k + 150k planned vs 130k + 20k still to buy, first short in Feb, got ' + JSON.stringify(c));
+  assert(sb.cryptoGuardAlert(), '#186: the alert is on');
+  const need = sb.invNeedsYouItems().find(i=>i.key==='cryptoplan');
+  assert(need && /short by/.test(need.text) && need.dismiss && /openCryptoGuardStart/.test(need.act), '#186: Needs you shows it with Dismiss and Start month, got ' + JSON.stringify(need));
+  assert(sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title) && i.dismiss), '#186: the Dashboard to-do shows it with Dismiss');
+  assert(/data-cryptobar="bad"/.test(sb.cryptoGuardBarHTML()), '#186: the line on Mine shows the state');
+  // the start month changes the count: from Oct only 10k was sold, from Nov nothing
+  await sb.saveCryptoGuardCfg({start:'2026-10'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===10000 && c.short===10000, '#186: from October only the October sale counts, got ' + JSON.stringify(c));
+  await sb.saveCryptoGuardCfg({start:'2026-11'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===0 && c.short===0 && !sb.cryptoGuardAlert() && /data-cryptobar="ok"/.test(sb.cryptoGuardBarHTML()), '#186: from November nothing is short and the line says OK, got ' + JSON.stringify(c));
+  assert(!sb.invNeedsYouItems().some(i=>i.key==='cryptoplan') && !sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title)), '#186: no alert items when it is fine');
+  await sb.saveCryptoGuardCfg({start:null});
+  assert(/data-needdismiss="cryptoplan"[^>]*dismissCryptoGuard\(\)/.test(sb.invNeedsYouHTML()), '#186: the Needs you row has a Dismiss button');
+  // this month: the part already posted counts once, the rest of the plan is added
+  plan[70202]['2026-11'] = -5000; sb._D.ledger.push({id:9, jv:9, date:'2026-11-03', acc:70202, amt:-2000, descr:'sold now'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===42000 && c.soldAhead===153000 && c.sold===195000, '#186: this month counts the posted 2,000 once and the 3,000 still planned, got ' + JSON.stringify(c));
+  plan[70202]['2026-11'] = undefined; sb._D.ledger.pop();
+  // the start month window saves what he picks
+  await sb.saveCryptoGuardCfg({start:null});
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  sb.openCryptoGuardStart();
+  sb.document.getElementById('cgStart').value = '2026-10';
+  await sb.saveCryptoGuardStart();
+  assert(sb.cryptoGuardCfg().start==='2026-10', '#186: the Start month window saves the month');
+  // dismiss hides for a week, then it comes back
+  await sb.saveCryptoGuardCfg({start:null});
+  await sb.dismissCryptoGuard();
+  assert(sb.cryptoGuardHidden() && !sb.invNeedsYouItems().some(i=>i.key==='cryptoplan') && !sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title)), '#186: dismissed: hidden in Needs you and on the Dashboard');
+  freezeDate(sb, '2026-11-18T10:00:00Z');
+  assert(sb.cryptoGuardHidden(), '#186: still hidden after six days');
+  freezeDate(sb, '2026-11-19T10:00:00Z');
+  assert(!sb.cryptoGuardHidden() && sb.invNeedsYouItems().some(i=>i.key==='cryptoplan'), '#186: back after a week');
 }
