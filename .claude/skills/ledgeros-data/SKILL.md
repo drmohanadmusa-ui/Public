@@ -17,12 +17,17 @@ Question: $ARGUMENTS
 ## Steps
 
 1. **Confirm the connection is read-only.** Run `show transaction_read_only;`, which should return `on`. If it returns `off`, tell him, and carry on with SELECTs only.
-2. **Understand the meaning before querying.** Check how the app computes the figure in `LedgerOS.html` (grep the relevant function), and answer the way the app would.
+2. **Fast path first (#187).** Don't grep the app for common questions; use what is already worked out:
+   - Read `REFERENCE.md` in this folder. It has the app's rules, table columns, the `ledger_qa` functions and tested recipes R1–R11.
+   - Read the memory note `ledgeros-account-glossary`. It maps his words ("groceries", "the car", "Binance", a family member) to account codes, platform ids and owner ids.
+   - Answer with a `ledger_qa` function or a recipe when one fits. Balance, P&L, budget vs actual, trends and accruals all come from `ledger_qa.*`, which follows the app's rules.
+   - If `ledger_qa` is missing (an error says the schema doesn't exist), use the raw rules in `REFERENCE.md` section 1 and tell him the functions need reinstalling from `dev/ledgeros/data/qa_functions.sql`.
+3. **Only when the fast path doesn't cover it,** check how the app computes the figure in `LedgerOS.html` (grep the relevant function), and answer the way the app would. If the answer reveals a new rule or a handy query, offer to add it to `REFERENCE.md`.
    - Ledger balances and the P&L read `pd_ledger` together with `pd_accounts`, and actuals keep the ledger's raw sign. Check the app's convention for the account type.
    - Investments use `pd_inv_platforms`, `pd_inv_positions`, `pd_inv_transactions` (per-owner units, and `sar`/`usd` in the owners array when stored), `pd_inv_cash_movements` (rows with `kind = 'costadj'` are cost corrections and are not cash), `pd_inv_valuations` and `pd_inv_owners`.
    - Budgets and forecasts use `pd_budget`, `pd_provisions`, `pd_forecast_account_rules`, `pd_forecast_plans` and `pd_accrual_mappings`. The Jamiah module uses `pd_jamiahs`.
    - Other tables: `pd_categories`, `pd_subcategories`, `pd_templates`, `pd_drafts`, `pd_ui_prefs`, `pd_inv_settings`, `pd_inv_robo_value_log`, `pd_real_estate_buildings`, the translation tables, and `pd_sync_meta`.
    - Check actual column names with the connector's table listing before writing SQL.
-3. **Query, then cross-check.** Run small, specific queries. Re-derive any total a second way (for example, the sum of lines vs a running balance). Say if the two disagree.
-4. **Answer plainly.** Lead with the number or finding. Use SAR, or USD for platform cash, with thousands separators. Then give a short note on how you got it (the tables and the filter), so he can check it in the app.
-5. If the data looks wrong (a missing buy, an unbalanced JV, a stale price), point it out and say where in the app he can fix it. **Don't fix it yourself.**
+4. **Query, then cross-check.** Run small, specific queries. Re-derive any total a second way (for example, the sum of lines vs a running balance). Say if the two disagree.
+5. **Answer plainly.** Lead with the number or finding. Use SAR, or USD for platform cash, with thousands separators. Then give a short note on how you got it (the tables and the filter), so he can check it in the app.
+6. If the data looks wrong (a missing buy, an unbalanced JV, a stale price), point it out and say where in the app he can fix it. **Don't fix it yourself.**
