@@ -2518,8 +2518,9 @@ async function testForecastSnapshotCaptureUsesAnchoredChainAndFastPath(){
 
 async function testSnapshotComparisonNowFigureUsesAnchoredChain(){
   const src = fs.readFileSync(APP_HTML, 'utf8');
-  const compareFn = src.slice(src.indexOf('function renderForecastSnapshotComparison'), src.indexOf('function renderForecastSnapshotComparison')+2000);
-  assert(/computeMonthlyCashFlow\(\[targetMonth\]/.test(compareFn), 'The comparison\'s live "now" figure must use the anchored chain');
+  // v5.43 (#188): the live "now" side is built in forecastCompareModel (one month or every captured month)
+  const compareFn = (src.match(/function forecastCompareModel\([\s\S]*?\n\}/)||[''])[0];
+  assert(/computeMonthlyCashFlow\(months, cur\)/.test(compareFn) && !/computeMonthlyCashFlowPure/.test(compareFn) && /beginForecastFastPath/.test(compareFn) && /endForecastFastPath/.test(compareFn), 'The comparison\'s live "now" figure must use the anchored chain, fast-path wrapped');
   const chartFn = src.match(/function renderForecastSnapshotTrendChart\([\s\S]*?\n\}/)[0];
   assert(/computeMonthlyCashFlow\(\[targetMonth\]/.test(chartFn), 'The trend chart\'s "Now" point must use the anchored chain');
 }
@@ -8170,6 +8171,10 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV541DepositRatesAndVariance();
   await testV542PriceGuardAndRemove();
   await testV542CryptoPlanCheck();
+  await testV543SnapshotSavesAccounts();
+  await testV543SnapshotViewAndCsv();
+  await testV543CompareByAccount();
+  await testV543CompareOldSnapshotAndSnapshotVsSnapshot();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -13147,4 +13152,110 @@ async function testV542CryptoPlanCheck(){
   assert(sb.cryptoGuardHidden(), '#186: still hidden after six days');
   freezeDate(sb, '2026-11-19T10:00:00Z');
   assert(!sb.cryptoGuardHidden() && sb.invNeedsYouItems().some(i=>i.key==='cryptoplan'), '#186: back after a week');
+}
+
+// ================= v5.43.0 (#188): Forecast snapshot view, CSV, compare by account =================
+function v543Sandbox(extraSnaps){
+  const sb = fcSnapSandbox({
+    accounts: [
+      {id:10101, category:'Bank Accounts', acc_type:'Individual Account', status:'Active'},
+      {id:30101, name:'30101 - Pay Alpha', category:'Regular Income', acc_type:'Individual Account', status:'Active', forecast_category:'income'},
+      {id:30102, name:'30102 - Pay Beta', category:'Regular Income', acc_type:'Individual Account', status:'Active', forecast_category:'income'}
+    ],
+    forecastPlans: {30101:{'2026-09':1000, '2026-10':1000}, 30102:{'2026-09':500, '2026-10':200}},
+    forecastSnapshots: extraSnaps||[]
+  });
+  sb.__set('todayStr', ()=>'2026-09-05');
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  return sb;
+}
+async function testV543SnapshotSavesAccounts(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  const sep = rec.months.find(m=>m.month==='2026-09'), oct = rec.months.find(m=>m.month==='2026-10');
+  assert(sep && sep.accounts && sep.accounts.income && sep.accounts.income[30101]===1000 && sep.accounts.income[30102]===500, '#188: each month saves every account per category, got ' + JSON.stringify(sep && sep.accounts));
+  assert(oct && oct.accounts.income[30102]===200, '#188: October has its own account figures, got ' + JSON.stringify(oct && oct.accounts));
+  rec.months.forEach(m=>{ const tot = Object.values(m.accounts.income||{}).reduce((s,v)=>s+v,0);
+    assert(Math.abs(tot - (m.subrows.income||0))<0.01, '#188: a category\'s accounts add up to its row in ' + m.month + ', got ' + tot + ' vs ' + m.subrows.income); });
+  assert(sb.categoryMonthFlow('income', '2026-09', '2026-09')===1500, '#188: categoryMonthFlow still adds the accounts up the same way');
+}
+async function testV543SnapshotViewAndCsv(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb._D.forecastSnapshots.push({id:99, anchorMonth:'2026-08', takenAt:'2026-08-01', kind:'auto', months:[{month:'2026-09', starting:10, closing:1510, subrows:{income:1500}}]});
+  assert(/data-fcsnapopen="99"/.test(sb.renderForecastSnapshotList()) && /forecastSnapshotCsv\(99\)/.test(sb.renderForecastSnapshotList()), '#188: every snapshot in the list has Open and CSV');
+  sb.openForecastSnapshotView(rec.id);
+  let root = sb.document.getElementById('modalRoot');
+  assert(root.querySelector('[data-fcsnapview]') && root.querySelector('[data-fcsnapcat="income"]') && !root.querySelector('[data-fcsnapacc]'), '#188: the view shows category rows, accounts closed');
+  assert((root.querySelectorAll('thead th')||[]).length===3, '#188: one column per captured month (plus the label column)');
+  sb.toggleForecastSnapViewCat('income');
+  root = sb.document.getElementById('modalRoot');
+  const acc = root.querySelector('[data-fcsnapacc="30102"]');
+  assert(acc && /500/.test(acc.textContent) && /200/.test(acc.textContent), '#188: ▸ opens the accounts with their month figures, got ' + (acc && acc.textContent));
+  const csv = sb.forecastSnapshotCsvRows(rec);
+  assert(csv[0].join('|')==='Row|Category|Account #|Account|2026-09|2026-10', '#188: CSV header has one column per month, got ' + csv[0].join('|'));
+  const accRow = csv.find(r=>r[0]==='Account' && r[2]===30101);
+  assert(accRow && accRow[4]===1000 && accRow[5]===1000, '#188: CSV has the account rows, got ' + JSON.stringify(accRow));
+  assert(csv.some(r=>r[0]==='Category' && r[4]===1500) && csv[csv.length-1][0]==='Closing balance', '#188: CSV has category rows and the closing balance');
+  // an old snapshot (no accounts) still opens, says so, and has no ▸
+  sb.openForecastSnapshotView(99);
+  root = sb.document.getElementById('modalRoot');
+  const note = root.querySelector('[data-fcsnapnote]');
+  assert(note && note.getAttribute('data-fcsnapnote')==='none' && !root.querySelector('[data-fcsnapcat] button'), '#188: an old snapshot says accounts were not captured and has no ▸');
+  assert(!sb.forecastSnapshotCsvRows(sb._D.forecastSnapshots.find(s=>s.id===99)).some(r=>r[0]==='Account'), '#188: an old snapshot exports category rows only');
+}
+async function testV543CompareByAccount(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb._D.forecastPlans[30102]['2026-09'] = 800;   // the plan changed after the snapshot
+  sb.__set('forecastSnapCompareId', rec.id); sb.__set('forecastSnapCompareMonth', '2026-09'); sb.__set('forecastSnapCompareAgainst', 'now');
+  let st = sb.forecastCompareState();
+  assert(st.model && st.model.then.subrows.income===1500 && st.model.now.subrows.income===1800, '#188: category then / now, got ' + JSON.stringify(st.model && [st.model.then.subrows, st.model.now.subrows]));
+  let rows = sb.forecastCompareAccountRows(st.model, 'income');
+  const b = rows.find(r=>r.id===30102), a = rows.find(r=>r.id===30101);
+  assert(b && b.then===500 && b.now===800 && b.diff===300 && a && a.diff===0, '#188: account then / now / diff, got ' + JSON.stringify(rows));
+  sb.setForecastCmpChangedOnly(true);
+  rows = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(rows.length===1 && rows[0].id===30102, '#188: Changed only hides accounts that did not move, got ' + JSON.stringify(rows));
+  sb.setForecastCmpChangedOnly(false);
+  sb.toggleForecastCmpCat('income');
+  let html = sb.renderForecastSnapshotComparison();
+  assert(/data-fccmpacc="30102"/.test(html) && /data-fccmpacc="30101"/.test(html) && /option value="__all"/.test(html) && /forecastCompareCsv\(\)/.test(html), '#188: compare shows account rows, All captured months and CSV');
+  const csv = sb.forecastCompareCsvRows(st.model, st.thenLabel, st.nowLabel);
+  const csvB = csv.find(r=>r[0]==='Account' && r[2]===30102);
+  assert(csvB && csvB[4]===500 && csvB[5]===800 && csvB[6]===300, '#188: compare CSV has the account rows, got ' + JSON.stringify(csvB));
+  // all captured months: flows added up, starting = first month, closing = last month
+  sb.__set('forecastSnapCompareMonth', '__all');
+  st = sb.forecastCompareState();
+  assert(st.model && st.model.months.length===2 && st.model.then.subrows.income===2700 && st.model.now.subrows.income===3000, '#188: All captured months adds both months up, got ' + JSON.stringify(st.model && [st.model.months, st.model.then.subrows, st.model.now.subrows]));
+  const sep = rec.months[0], oct = rec.months[1];
+  assert(st.model.then.starting===sep.starting && st.model.then.closing===oct.closing, '#188: starting is the first month\'s, closing the last month\'s');
+  assert(sb.forecastCompareAccountRows(st.model, 'income').find(r=>r.id===30102).then===700, '#188: account figures add up across months too');
+  html = sb.renderForecastSnapshotComparison();
+  assert(/2 months added up/.test(html) && !/<polyline/.test(html), '#188: All captured months says what it added and shows no single-month trend chart');
+}
+async function testV543CompareOldSnapshotAndSnapshotVsSnapshot(){
+  const old = {id:99, anchorMonth:'2026-08', takenAt:'2026-08-01', kind:'auto', signFlips:{}, months:[{month:'2026-09', starting:10, closing:1510, subrows:{income:1500}}, {month:'2026-10', starting:1510, closing:2710, subrows:{income:1200}}]};
+  const sb = v543Sandbox([old]);
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb.__set('forecastSnapCompareId', 99); sb.__set('forecastSnapCompareMonth', '2026-09'); sb.__set('forecastSnapCompareAgainst', 'now');
+  let st = sb.forecastCompareState();
+  const rows = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(st.model.then.accounts===null && rows.length===2 && rows.every(r=>r.then===null && r.diff===null && r.now!==null), '#188: an old snapshot\'s accounts are "not captured", got ' + JSON.stringify(rows));
+  sb.toggleForecastCmpCat('income');
+  const html = sb.renderForecastSnapshotComparison();
+  assert(/data-fccmpnoacc="1"/.test(html) && /not captured/.test(html), '#188: the compare says the old snapshot has no accounts');
+  // snapshot vs snapshot, all months: only the months both captured
+  sb._D.forecastSnapshots.push({id:98, anchorMonth:'2026-10', takenAt:'2026-10-01', kind:'auto', signFlips:{}, months:[{month:'2026-10', starting:0, closing:999, subrows:{income:900}, accounts:{income:{30101:900}}}]});
+  sb.__set('forecastSnapCompareId', rec.id); sb.__set('forecastSnapCompareMonth', '__all'); sb.__set('forecastSnapCompareAgainst', 'snapshot'); sb.__set('forecastSnapCompareOtherId', 98);
+  st = sb.forecastCompareState();
+  assert(st.model && st.model.months.join()==='2026-10' && st.model.then.subrows.income===1200 && st.model.now.subrows.income===900, '#188: snapshot vs snapshot uses the months both captured, got ' + JSON.stringify(st.model && [st.model.months, st.model.then.subrows, st.model.now.subrows]));
+  const r2 = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(r2.find(r=>r.id===30102).now===0 && r2.find(r=>r.id===30102).diff===-200, '#188: an account missing on one side counts as 0 there');
+  sb.__set('forecastSnapCompareOtherId', 99); sb.__set('forecastSnapCompareId', 98); sb.__set('forecastSnapCompareMonth', '2026-10');
+  assert(sb.forecastCompareState().model.now.accounts===null, '#188: compared with an old snapshot, its side has no accounts');
 }

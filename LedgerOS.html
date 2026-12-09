@@ -639,12 +639,17 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.42.0';
+const APP_VERSION = '5.43.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.43.0', date:'2026-12-09', changes:[
+    'Forecast \u2192 Settings \u2192 Forecast Snapshots: each snapshot has \ud83d\udc41 to open it like the Cash Position panel (starting balance, each category, closing, one column per month; \u25b8 opens a category\'s accounts) and \u2b07 CSV to export it (#188).',
+    'Compare a Snapshot: \u25b8 on a category shows its accounts with then / now / difference, Changed only hides accounts that did not move, \u2b07 CSV exports the comparison, and the month picker has All captured months (every month both sides captured, added up) (#188).',
+    'Snapshots now save each account\'s figure per month. Snapshots taken before this version only have category totals, so their accounts show \u201cnot captured\u201d: press \ud83d\udcf8 Take Snapshot Now once to get an account-level starting point (#188).'
+  ]},
   {version:'5.42.0', date:'2026-12-06', changes:[
     'Investments: a price that is more than double or less than half of the last saved price is no longer saved. Needs you says what the price was, what the sources now say and offers Use this price (if the move is real). It covers every price source. When DexScreener has nothing and the backup picks a pool, it now takes the pool closest to the last saved price instead of the biggest one (#185).',
     'Investments: every row under Recent prices in a position window has a Remove button, so a wrong price can be cleaned up without touching anything else (#185).',
@@ -19081,7 +19086,7 @@ function renderForecastSnapshotList(){
       <td>${esc(monthLabel(s.anchorMonth))}</td>
       <td>${s.kind==='auto'? '<span class="badge">auto</span>' : '<span class="badge pos">manual</span>'}</td>
       <td class="num mono">${(s.months||[]).length}</td>
-      <td><button class="btn del sm" onclick="deleteForecastSnapshot(${s.id})">🗑</button></td>
+      <td style="white-space:nowrap"><button class="btn ghost sm" title="Open" data-fcsnapopen="${s.id}" onclick="openForecastSnapshotView(${s.id})">\ud83d\udc41</button> <button class="btn ghost sm" title="Export CSV" onclick="forecastSnapshotCsv(${s.id})">\u2b07 CSV</button> <button class="btn del sm" onclick="deleteForecastSnapshot(${s.id})">🗑</button></td>
     </tr>`).join('')}</tbody></table>`;
 }
 let forecastSnapCompareId = null;
@@ -19128,48 +19133,145 @@ function forecastCompareSignFlipWarning(thenFlips, nowFlips){
   }
   return `<div class="mut" style="font-size:11.5px;margin:8px 0;color:var(--red)">⚠ The sign convention for ${changed.map(esc).join(', ')} has changed since the earlier point being compared — part of the difference below may be caused by that alone, not by any real change to your data.</div>`;
 }
-function renderForecastSnapshotComparison(){
+// v5.43 (#188): open a snapshot like the Cash Position panel (rows = starting, categories ▸ accounts, closing;
+// columns = the months it captured), and export it.
+let fcSnapViewId = null;
+const fcSnapViewOpen = new Set();
+function forecastCatLabel(c){ return FORECAST_CATEGORIES[c]? FORECAST_CATEGORIES[c].label : c; }
+function forecastSnapshotTable(s){
+  const rows = s.months||[];
+  const cats = [...FORECAST_INFLOW_CATS, ...FORECAST_OUTFLOW_CATS].filter(c=>rows.some(r=>Math.abs((r.subrows||{})[c]||0)>0.005 || Object.keys((r.accounts||{})[c]||{}).length));
+  const accIds = c => [...new Set(rows.flatMap(r=>Object.keys((r.accounts||{})[c]||{})))].map(Number).sort((a,b)=>a-b);
+  return {months: rows.map(r=>r.month), rows, cats, accIds, hasAccounts: rows.length>0 && rows.every(r=>!!r.accounts)};
+}
+function openForecastSnapshotView(id){ fcSnapViewId = Number(id); fcSnapViewOpen.clear(); renderForecastSnapshotView(); }
+function toggleForecastSnapViewCat(c){ if(fcSnapViewOpen.has(c)) fcSnapViewOpen.delete(c); else fcSnapViewOpen.add(c); renderForecastSnapshotView(); }
+function renderForecastSnapshotView(){
+  const s = (D.forecastSnapshots||[]).find(x=>x.id===fcSnapViewId); if(!s) return;
+  const t = forecastSnapshotTable(s);
+  const tds = vals => vals.map(v=>`<td class="num mono">${money0(v)}</td>`).join('');
+  const body = `<tr style="background:var(--chip)"><td>Month Cash Starting Balance</td>${tds(t.rows.map(r=>r.starting))}</tr>` +
+    t.cats.map(c=>{
+      const open = fcSnapViewOpen.has(c);
+      return `<tr data-fcsnapcat="${c}"><td style="white-space:nowrap">${t.hasAccounts? `<button class="btn ghost sm" style="padding:0 6px" aria-expanded="${open}" onclick="toggleForecastSnapViewCat('${c}')">${open? '▾' : '▸'}</button> ` : ''}<b>${esc(forecastCatLabel(c))}</b></td>${tds(t.rows.map(r=>(r.subrows||{})[c]||0))}</tr>` +
+        (open? t.accIds(c).map(id=>`<tr data-fcsnapacc="${id}" class="mut"><td style="padding-left:34px;white-space:nowrap">${esc(accShort(id))}</td>${tds(t.rows.map(r=>((r.accounts||{})[c]||{})[id]||0))}</tr>`).join('') : '');
+    }).join('') +
+    `<tr style="font-weight:700"><td>Closing Balance</td>${tds(t.rows.map(r=>r.closing))}</tr>`;
+  showModal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">📸 Snapshot ${esc(s.takenAt)} <span class="mut" style="font-weight:400;font-size:12px">· ${esc(s.kind)} · from ${esc(monthLabel(s.anchorMonth))}</span></h3><div><button class="btn ghost sm" onclick="forecastSnapshotCsv(${s.id})">⬇ CSV</button> <button class="x noprint" onclick="closeModal()">✕</button></div></div>
+    <div class="mut" style="font-size:11.5px;margin:4px 0 8px" data-fcsnapnote="${t.hasAccounts? 'accounts' : 'none'}">${t.hasAccounts? '▸ opens a category\'s accounts.' : 'Accounts not captured: this snapshot was taken before v5.43, so it only has category totals.'}</div>
+    <div style="overflow-x:auto" data-fcsnapview="${s.id}"><table style="font-size:12.5px"><thead><tr><th>Category</th>${t.months.map(m=>`<th class="num" style="white-space:nowrap">${esc(monthLabel(m))}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`, true);
+}
+function forecastSnapshotCsvRows(s){
+  const t = forecastSnapshotTable(s);
+  const out = [['Row','Category','Account #','Account', ...t.months]];
+  out.push(['Starting balance','','','', ...t.rows.map(r=>r.starting||0)]);
+  t.cats.forEach(c=>{
+    out.push(['Category', forecastCatLabel(c), '', '', ...t.rows.map(r=>(r.subrows||{})[c]||0)]);
+    t.accIds(c).forEach(id=>out.push(['Account', forecastCatLabel(c), id, accShort(id), ...t.rows.map(r=>((r.accounts||{})[c]||{})[id]||0)]));
+  });
+  out.push(['Closing balance','','','', ...t.rows.map(r=>r.closing||0)]);
+  return out;
+}
+function forecastSnapshotCsv(id){ const s = (D.forecastSnapshots||[]).find(x=>x.id===Number(id)); if(s) invCsvDownload('Forecast snapshot '+s.takenAt, forecastSnapshotCsvRows(s)); }
+
+// v5.43 (#188): compare by account, Changed only, CSV, and "All captured months".
+let fcCmpChangedOnly = false;
+const fcCmpOpen = new Set();
+function toggleForecastCmpCat(c){ if(fcCmpOpen.has(c)) fcCmpOpen.delete(c); else fcCmpOpen.add(c); renderForecastSettingsPage(); }
+function setForecastCmpChangedOnly(on){ fcCmpChangedOnly = !!on; renderForecastSettingsPage(); }
+// Adds month rows up: starting = the first month's, closing = the last month's, flows summed. accounts is null when
+// any month lacks them (a snapshot from before v5.43).
+function forecastSnapAgg(rows){
+  const subrows = {}; let accounts = {};
+  rows.forEach(r=>{
+    Object.entries(r.subrows||{}).forEach(([c,v])=>{ subrows[c] = (subrows[c]||0) + (Number(v)||0); });
+    if(!r.accounts){ accounts = null; return; }
+    if(accounts) Object.entries(r.accounts).forEach(([c,o])=>{ const t = accounts[c] = accounts[c]||{}; Object.entries(o).forEach(([id,v])=>{ t[id] = (t[id]||0) + (Number(v)||0); }); });
+  });
+  return {starting: rows.length? Number(rows[0].starting)||0 : 0, closing: rows.length? Number(rows[rows.length-1].closing)||0 : 0, subrows, accounts};
+}
+// The two sides for one month, or for '__all' = every month the snapshot captured (and the other snapshot too, if any).
+function forecastCompareModel(snap, monthSel, otherSnap){
+  let months = monthSel==='__all'? (snap.months||[]).map(m=>m.month) : [monthSel];
+  if(otherSnap){ const has = new Set((otherSnap.months||[]).map(m=>m.month)); months = months.filter(m=>has.has(m)); }
+  if(!months.length) return null;
+  const pick = sn => months.map(m=>(sn.months||[]).find(r=>r.month===m)).filter(Boolean);
+  let nowRows;
+  if(otherSnap) nowRows = pick(otherSnap);
+  else {
+    const cur = todayStr().slice(0,7);
+    try{ beginForecastFastPath(); nowRows = computeMonthlyCashFlow(months, cur).map((r,i)=>Object.assign({}, r, {accounts: forecastSnapshotAccounts(months[i], cur)})); }
+    finally{ endForecastFastPath(); }
+  }
+  return {months, then: forecastSnapAgg(pick(snap)), now: forecastSnapAgg(nowRows)};
+}
+function forecastCompareAccountRows(model, c){
+  const th = model.then.accounts, nw = model.now.accounts;
+  const ids = [...new Set([...Object.keys((th||{})[c]||{}), ...Object.keys((nw||{})[c]||{})])].map(Number).sort((a,b)=>a-b);
+  return ids.map(id=>{
+    const then = th? ((th[c]||{})[id]||0) : null, now = nw? ((nw[c]||{})[id]||0) : null;
+    return {id, name: accShort(id), then, now, diff: (then===null||now===null)? null : now-then};
+  }).filter(r=>!fcCmpChangedOnly || r.diff===null || Math.abs(r.diff)>=0.5);
+}
+function forecastCompareState(){
   const snaps = (D.forecastSnapshots||[]).slice().sort((a,b)=> b.takenAt<a.takenAt?-1:(b.takenAt>a.takenAt?1:0));
-  if(!snaps.length) return '<div class="mut" style="font-size:12px">Take a snapshot first — there\'s nothing to compare yet.</div>';
   const snap = forecastSnapCompareId? snaps.find(s=>s.id===forecastSnapCompareId) : null;
   const monthOptions = snap? (snap.months||[]).map(m=>m.month) : [];
-  const targetMonth = forecastSnapCompareMonth && monthOptions.includes(forecastSnapCompareMonth)? forecastSnapCompareMonth : (monthOptions[0]||null);
-  const otherSnaps = snaps.filter(s=>s.id!==(snap&&snap.id));
+  const targetMonth = !snap? null : forecastSnapCompareMonth==='__all'? '__all' : (forecastSnapCompareMonth && monthOptions.includes(forecastSnapCompareMonth)? forecastSnapCompareMonth : (monthOptions[0]||null));
   const otherSnap = forecastSnapCompareAgainst==='snapshot' && forecastSnapCompareOtherId? snaps.find(s=>s.id===forecastSnapCompareOtherId) : null;
-
+  const model = snap && targetMonth? forecastCompareModel(snap, targetMonth, otherSnap) : null;
+  return {snaps, snap, monthOptions, targetMonth, otherSnap, model,
+    thenLabel: snap? 'Projected on '+snap.takenAt : '', nowLabel: otherSnap? 'Projected on '+otherSnap.takenAt : 'Projected now'};
+}
+function forecastCompareCsvRows(model, thenLabel, nowLabel){
+  const out = [['Row','Category','Account #','Account', thenLabel, nowLabel, 'Diff']];
+  out.push(['Starting balance','','','', model.then.starting, model.now.starting, model.now.starting-model.then.starting]);
+  forecastCompareCategoryRows(model.then.subrows, model.now.subrows).forEach(r=>{
+    out.push(['Category', r.label, '', '', r.then, r.now, r.diff]);
+    forecastCompareAccountRows(model, r.catKey).forEach(a=>out.push(['Account', r.label, a.id, a.name, a.then===null? 'not captured' : a.then, a.now===null? 'not captured' : a.now, a.diff===null? '' : a.diff]));
+  });
+  out.push(['Closing balance','','','', model.then.closing, model.now.closing, model.now.closing-model.then.closing]);
+  return out;
+}
+function forecastCompareCsv(){
+  const st = forecastCompareState(); if(!st.model) return;
+  invCsvDownload('Forecast compare '+st.snap.takenAt+' '+(st.targetMonth==='__all'? 'all months' : st.targetMonth), forecastCompareCsvRows(st.model, st.thenLabel, st.nowLabel));
+}
+function renderForecastSnapshotComparison(){
+  const st = forecastCompareState();
+  const {snaps, snap, monthOptions, targetMonth, otherSnap} = st;
+  if(!snaps.length) return '<div class="mut" style="font-size:12px">Take a snapshot first — there\'s nothing to compare yet.</div>';
+  const otherSnaps = snaps.filter(s=>s.id!==(snap&&snap.id));
+  const dcell = d => d===null? '<td class="num mono mut">—</td>' : `<td class="num mono ${Math.abs(d)>0.5? moneyClass(-d) : 'mut'}">${Math.abs(d)>0.005? money0(d) : '—'}</td>`;
   let body = '';
   if(snap && targetMonth){
-    const thenRow = (snap.months||[]).find(m=>m.month===targetMonth) || {closing:0, subrows:{}};
-    const then = thenRow.closing;
-    let nowLabel, now, nowSubrows, nowSignFlips, nowStarting, sourceLabel;
-    if(forecastSnapCompareAgainst==='snapshot' && otherSnap){
-      const otherRow = (otherSnap.months||[]).find(m=>m.month===targetMonth);
-      if(!otherRow){
-        body = `<div class="mut" style="font-size:12px;margin-top:10px">${esc(otherSnap.takenAt)}'s snapshot didn't capture ${esc(monthLabel(targetMonth))} — its horizon didn't reach that far.</div>`;
-      } else {
-        now = otherRow.closing; nowSubrows = otherRow.subrows||{}; nowSignFlips = otherSnap.signFlips||{}; nowStarting = otherRow.starting;
-        nowLabel = 'Projected on '+esc(otherSnap.takenAt);
-      }
-    } else {
-      try{ beginForecastFastPath(); const r = computeMonthlyCashFlow([targetMonth], todayStr().slice(0,7))[0]; now = r.closing; nowSubrows = r.subrows; nowStarting = r.starting; }
-      finally{ endForecastFastPath(); }
-      nowSignFlips = getForecastSignFlips();
-      nowLabel = 'Projected now';
-    }
-    if(now!==undefined){
-      const diff = now - then;
-      const catRows = forecastCompareCategoryRows(thenRow.subrows||{}, nowSubrows||{});
-      const startingDiff = (nowStarting||0) - (thenRow.starting||0);
-      body = `<div class="mut" style="font-size:11px;margin-top:10px">Source: 💰 Bank Accounts — Projected Cash Position, Closing Balance row.</div>
-      ${forecastCompareSignFlipWarning(snap.signFlips||{}, nowSignFlips)}
-      <div style="overflow-x:auto"><table style="margin-top:6px;min-width:420px"><thead><tr><th>Category</th><th class="num">Projected on ${esc(snap.takenAt)}</th><th class="num">${nowLabel}</th><th class="num">Diff</th></tr></thead>
+    const m = st.model;
+    if(!m && otherSnap){
+      body = `<div class="mut" style="font-size:12px;margin-top:10px">${esc(otherSnap.takenAt)}'s snapshot didn't capture ${targetMonth==='__all'? 'any of the same months' : esc(monthLabel(targetMonth))} — its horizon didn't reach that far.</div>`;
+    } else if(m){
+      const diff = m.now.closing - m.then.closing;
+      const startingDiff = m.now.starting - m.then.starting;
+      const catRows = forecastCompareCategoryRows(m.then.subrows, m.now.subrows);
+      const all = targetMonth==='__all';
+      body = `<div class="mut" style="font-size:11px;margin-top:10px">Source: 💰 Bank Accounts — Projected Cash Position${all? `, ${m.months.length} month${m.months.length===1?'':'s'} added up (${esc(monthLabel(m.months[0]))} – ${esc(monthLabel(m.months[m.months.length-1]))}): starting balance = the first month's, closing balance = the last month's` : ', Closing Balance row'}.</div>
+      ${forecastCompareSignFlipWarning(snap.signFlips||{}, otherSnap? (otherSnap.signFlips||{}) : getForecastSignFlips())}
+      <div class="row" style="gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" class="chk" style="width:auto" data-fccmpchanged="1" ${fcCmpChangedOnly?'checked':''} onchange="setForecastCmpChangedOnly(this.checked)"> Changed only</label>
+        ${m.then.accounts? '' : `<span class="mut" style="font-size:11.5px" data-fccmpnoacc="1">Accounts not captured in the ${esc(snap.takenAt)} snapshot (taken before v5.43).</span>`}
+        <button class="btn ghost sm" style="margin-left:auto" onclick="forecastCompareCsv()">⬇ CSV</button>
+      </div>
+      <div style="overflow-x:auto"><table data-fccompare="${esc(targetMonth)}" style="margin-top:6px;min-width:420px"><thead><tr><th>Category</th><th class="num">${esc(st.thenLabel)}</th><th class="num">${esc(st.nowLabel)}</th><th class="num">Diff</th></tr></thead>
       <tbody>
-      <tr style="background:var(--chip)"><td>Month Cash Starting Balance</td><td class="num mono">${money0(thenRow.starting||0)}</td><td class="num mono">${money0(nowStarting||0)}</td><td class="num mono ${Math.abs(startingDiff)>0.5?moneyClass(startingDiff):'mut'}">${Math.abs(startingDiff)>0.005?money0(startingDiff):'—'}</td></tr>
-      ${catRows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num mono">${money0(r.then)}</td><td class="num mono">${money0(r.now)}</td><td class="num mono ${Math.abs(r.diff)>0.5?moneyClass(-r.diff):'mut'}">${Math.abs(r.diff)>0.005?money0(r.diff):'—'}</td></tr>`).join('') || ''}</tbody>
+      <tr style="background:var(--chip)"><td>Month Cash Starting Balance</td><td class="num mono">${money0(m.then.starting)}</td><td class="num mono">${money0(m.now.starting)}</td><td class="num mono ${Math.abs(startingDiff)>0.5?moneyClass(startingDiff):'mut'}">${Math.abs(startingDiff)>0.005?money0(startingDiff):'—'}</td></tr>
+      ${catRows.map(r=>{
+        const open = fcCmpOpen.has(r.catKey);
+        return `<tr data-fccmpcat="${r.catKey}"><td style="white-space:nowrap"><button class="btn ghost sm" style="padding:0 6px" aria-expanded="${open}" onclick="toggleForecastCmpCat('${r.catKey}')">${open? '▾' : '▸'}</button> ${esc(r.label)}</td><td class="num mono">${money0(r.then)}</td><td class="num mono">${money0(r.now)}</td>${dcell(r.diff)}</tr>` +
+          (open? forecastCompareAccountRows(m, r.catKey).map(a=>`<tr data-fccmpacc="${a.id}" class="mut"><td style="padding-left:34px;white-space:nowrap">${esc(a.name)}</td><td class="num mono">${a.then===null? 'not captured' : money0(a.then)}</td><td class="num mono">${a.now===null? 'not captured' : money0(a.now)}</td>${dcell(a.diff)}</tr>`).join('') : '');
+      }).join('')}</tbody>
       <tfoot>
-        <tr style="font-weight:700"><td>Closing Balance</td><td class="num mono">${money(then)}</td><td class="num mono">${money(now)}</td><td class="num mono ${moneyClass(diff)}">${money(diff)}</td></tr>
+        <tr style="font-weight:700"><td>Closing Balance</td><td class="num mono">${money(m.then.closing)}</td><td class="num mono">${money(m.now.closing)}</td><td class="num mono ${moneyClass(diff)}">${money(diff)}</td></tr>
       </tfoot></table></div>
-      ${renderForecastSnapshotTrendChart(targetMonth)}`;
+      ${all? '' : renderForecastSnapshotTrendChart(targetMonth)}`;
     }
   }
   return `<div class="row" style="gap:10px;flex-wrap:wrap">
@@ -19179,6 +19281,7 @@ function renderForecastSnapshotComparison(){
     </select></div>
     <div style="flex:1;min-width:180px"><label class="fl">Month to compare</label><select ${!snap?'disabled':''} onchange="setForecastSnapCompare(undefined, this.value, undefined, undefined)">
       ${monthOptions.map(m=>`<option value="${m}" ${targetMonth===m?'selected':''}>${esc(monthLabel(m))}</option>`).join('')}
+      ${snap? `<option value="__all" ${targetMonth==='__all'?'selected':''}>All captured months</option>` : ''}
     </select></div>
     <div style="flex:1;min-width:180px"><label class="fl">Compare against</label><select ${!snap?'disabled':''} onchange="setForecastSnapCompare(undefined, undefined, this.value, null)">
       <option value="now" ${forecastSnapCompareAgainst==='now'?'selected':''}>Current forecast</option>
@@ -19431,18 +19534,30 @@ function forecastCategoryAccounts(catKey){
 // plan/actual fallback used everywhere else on the Forecast page. Sign-flip applies to the WHOLE
 // row (historical, current month, and future) uniformly, per explicit instruction — not just the
 // future portion.
+// v5.43 (#188): one account's plan-or-actual flow for a month: the figure categoryMonthFlow adds up.
+function forecastAccountFlow(a, monthKey, currentMonth){
+  // Inactive accounts are hidden from the Forecast page and don't contribute to current/future
+  // totals — but their real historical activity (before they went inactive) stays counted in
+  // past totals for accuracy.
+  if(monthKey>=currentMonth && a.status==='Inactive') return 0;
+  const c = computeForecastCell(a, monthKey, currentMonth);
+  return Number(c.plan!==null? c.plan : (monthKey<currentMonth? c.actual : 0))||0;
+}
 function categoryMonthFlow(catKey, monthKey, currentMonth){
   let sum = 0;
-  forecastCategoryAccounts(catKey).forEach(a=>{
-    // Inactive accounts are hidden from the Forecast page and don't contribute to current/future
-    // totals — but their real historical activity (before they went inactive) stays counted in
-    // past totals for accuracy.
-    if(monthKey>=currentMonth && a.status==='Inactive') return;
-    const c = computeForecastCell(a, monthKey, currentMonth);
-    const val = c.plan!==null? c.plan : (monthKey<currentMonth? c.actual : 0);
-    sum += Number(val)||0;
-  });
+  forecastCategoryAccounts(catKey).forEach(a=>{ sum += forecastAccountFlow(a, monthKey, currentMonth); });
   return sum * categorySignMultiplier(catKey);
+}
+// v5.43 (#188): every account's flow for one month, per Forecast category, with the row's sign flip, so a
+// category's accounts add up to its row. Zeros left out to keep snapshots small.
+function forecastSnapshotAccounts(monthKey, currentMonth){
+  const out = {};
+  [...FORECAST_INFLOW_CATS, ...FORECAST_OUTFLOW_CATS].forEach(c=>{
+    const m = categorySignMultiplier(c), row = {};
+    forecastCategoryAccounts(c).forEach(a=>{ const v = forecastAccountFlow(a, monthKey, currentMonth)*m; if(Math.abs(v)>=0.005) row[a.id] = roundCents(v); });
+    if(Object.keys(row).length) out[c] = row;
+  });
+  return out;
 }
 function exportAccountCurrentBalancesCSV(){
   const accs = allExportableAccounts();
@@ -19521,7 +19636,8 @@ function buildForecastSnapshotMonths(anchorMonth, horizon){
   for(let i=0;i<horizon;i++){ months.push(mk); mk = nextMonthKeyPlain(mk); }
   // Same fix as the Closing Balance Watch widget: use the anchored chain (what the grid actually
   // shows), and wrap in the fast path so a snapshot doesn't re-scan the whole ledger per month.
-  try{ beginForecastFastPath(); return computeMonthlyCashFlow(months, todayStr().slice(0,7)); }
+  try{ beginForecastFastPath(); const cur = todayStr().slice(0,7);
+    return computeMonthlyCashFlow(months, cur).map((r,i)=>Object.assign({}, r, {accounts: forecastSnapshotAccounts(months[i], cur)})); }   // v5.43 (#188)
   finally{ endForecastFastPath(); }
 }
 async function takeForecastSnapshot(kind){
