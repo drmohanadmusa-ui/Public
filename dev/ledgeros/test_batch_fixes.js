@@ -8175,6 +8175,10 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV543SnapshotViewAndCsv();
   await testV543CompareByAccount();
   await testV543CompareOldSnapshotAndSnapshotVsSnapshot();
+  await testV544MonthsOrEndMonth();
+  await testV544BudgetQuickCopy();
+  await testV544AcceptSuggestion();
+  await testV544RowHighlight();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -10750,9 +10754,9 @@ async function testV513SuggestionIsAmberUntilChanged(){
   const idx = (id, n) => jv.lines.map((l,i)=>[l,i]).filter(([l])=>l.smsId===id)[n][1];
   const html = i => sb.jvLineRow(jv.lines[i], i);
   const i1 = idx(1,1), i2 = idx(2,1), own = idx(1,0);
-  assert(/class="jv-sug-exact"/.test(html(i1)) && /var\(--yellow\) 22%/.test(html(i1)) && />suggested</.test(html(i1)), 'Exact shop: amber with a suggested tag');
+  assert(/class="jv-sug-exact"/.test(html(i1)) && /var\(--yellow\) 22%/.test(html(i1)) && />suggested[ <]/.test(html(i1)), 'Exact shop: amber with a suggested tag');   // v5.44 (#190): the ✓ follows the word
   assert(/class="jv-sug-word"/.test(html(i2)) && /var\(--yellow\) 10%/.test(html(i2)), 'Similar name: paler amber');
-  assert(!/jv-sug-/.test(html(own)) && !/>suggested</.test(html(own)), 'The card/bank line is never coloured');
+  assert(!/jv-sug-/.test(html(own)) && !/>suggested[ <]/.test(html(own)), 'The card/bank line is never coloured');
   jv.lines[i1].acc = 60104;
   assert(!/jv-sug-/.test(html(i1)), 'Another account in the line: no colour');
   const pick = String(vm.runInContext('pickJVAcc', sb)), typed = String(vm.runInContext('jvAccInput', sb));
@@ -13258,4 +13262,88 @@ async function testV543CompareOldSnapshotAndSnapshotVsSnapshot(){
   assert(r2.find(r=>r.id===30102).now===0 && r2.find(r=>r.id===30102).diff===-200, '#188: an account missing on one side counts as 0 there');
   sb.__set('forecastSnapCompareOtherId', 99); sb.__set('forecastSnapCompareId', 98); sb.__set('forecastSnapCompareMonth', '2026-10');
   assert(sb.forecastCompareState().model.now.accounts===null, '#188: compared with an old snapshot, its side has no accounts');
+}
+// v5.44 (#189): Budget quick copy asks months or an end month; (#190) accept suggested accounts; (#191) row highlight. Invented figures only.
+async function testV544MonthsOrEndMonth(){
+  const sb = makeSandbox();
+  sb.__set('toast', ()=>{});
+  const p = sb.parseMonthInput;
+  assert(p('2027-06')==='2027-06' && p('6/2027')==='2027-06' && p('Jun 2027')==='2027-06' && p('june 2027')==='2027-06' && p('6')===null && p('Foo 2027')===null && p('2027-13')===null, '#189: an end month is read as 2027-06, 6/2027 or Jun 2027; a plain number is not a month');
+  const shown = ['2027-02','2027-03','2027-04','2027-05'];
+  const ask = v => { sb.prompt = ()=>v; return sb.askMonthsAhead('2027-01', shown); };
+  let r = ask('2');
+  assert(r && JSON.stringify(r.months)==='["2027-02","2027-03"]' && r.cut===false, 'A number still means months ahead, got ' + JSON.stringify(r));
+  r = ask('Apr 2027');
+  assert(r && JSON.stringify(r.months)==='["2027-02","2027-03","2027-04"]' && r.cut===false, '#189: an end month copies up to and including it, got ' + JSON.stringify(r));
+  r = ask('2027-09');
+  assert(r && r.months.length===4 && r.cut===true, '#189: an end month past the grid stops at the grid end and says so, got ' + JSON.stringify(r));
+  assert(ask('2027-01')===null && ask('Dec 2026')===null && ask('abc')===null && ask('')===null && ask(null)===null, 'The same month, an earlier month, nonsense, empty and Cancel do nothing');
+}
+async function testV544BudgetQuickCopy(){
+  const sb = makeSandbox();
+  const D = vm.runInContext('D', sb);
+  const cm = sb.todayStr().slice(0,7), m1 = sb.nextMonthKeyPlain(cm), m2 = sb.nextMonthKeyPlain(m1), m3 = sb.nextMonthKeyPlain(m2), m4 = sb.nextMonthKeyPlain(m3);
+  D.accounts = [{id:60101, name:'Test Groceries', acc_type:'Individual Account', status:'Active', category:'Expenses'}];
+  D.budget = [
+    {id:5, date:m2+'-01', acc:60101, descr:'old', amt:300, updated_at:'t5'},
+    {id:6, date:m2+'-01', acc:60101, descr:'dup', amt:20, updated_at:'t6'},
+    {id:7, date:m4+'-01', acc:60101, descr:'old', amt:900}];
+  sb.__set('budgetWindowStart', cm);
+  sb.__set('getGridEndMonth', ()=>m4);
+  sb.__set('blockIfSyncing', ()=>false);
+  sb.__set('renderBudgetGrid', ()=>{});
+  sb.__set('toast', ()=>{});
+  const realResolve = sb.resolvedBudgetCell;
+  sb.__set('resolvedBudgetCell', (acc, mk)=> mk===m3? {plan:50, source:'provisions', editable:false} : realResolve(acc, mk));
+  const td = sb.document.createElement('table');
+  td.innerHTML = '<tr>' + sb.renderBudgetCell(D.accounts[0], m1, false) + '</tr>';
+  const btn = td.querySelector('.fc-copy');
+  assert(btn && /budgetCopyForward\(60101,'[0-9-]+'\)/.test(btn.getAttribute('onmousedown')||'') && td.querySelector('#budgetCell_60101_'+m1), '#189: each typed Budget cell has a copy button');
+  sb.document.body.appendChild(td);
+  td.querySelector('input').value = '1,250';
+  let ops = []; sb.__set('syncWriteMany', async o=>{ ops = o; });
+  let msg = ''; sb.confirm = t=>{ msg = t; return true; };
+  sb.prompt = ()=>'3';
+  await sb.budgetCopyForward(60101, m1);
+  const amt = mk => D.budget.filter(b=>b.acc===60101 && sb.monthOf(b.date)===mk).map(b=>b.amt);
+  assert(JSON.stringify(amt(m1))==='[1250]' && JSON.stringify(amt(m2))==='[1250]' && JSON.stringify(amt(m4))==='[1250]', '#189: this month and the next ones get 1,250, the duplicate row goes, got ' + JSON.stringify(D.budget));
+  assert(amt(m3).length===0 && /1 month is planned by Provisions/.test(msg) && /2 already have a different figure/.test(msg), '#189: a Provisions month is skipped and counted; the overwrite count is in the question, got ' + msg);
+  const kinds = ops.map(o=>o.table+':'+o.kind+':'+o.row.id).sort().join(',');
+  assert(ops.length===4 && /pd_budget:delete:6/.test(kinds) && /pd_budget:upsert:5/.test(kinds) && /pd_budget:upsert:7/.test(kinds) && ops.every(o=>o.table==='pd_budget' && (o.kind==='delete' || o.row.amt===1250)), 'One batch: the new row, two updates and the duplicate delete, got ' + kinds);
+  assert(ops.find(o=>o.row.id===5).base==='t5', 'Updates send the row\'s base for conflict checks');
+  sb.prompt = ()=>'Dec 2099'; td.querySelector('input').value = '40';
+  await sb.budgetCopyForward(60101, m1);
+  assert(/stops there/.test(msg) && JSON.stringify(amt(m4))==='[40]', '#189: an end month past the grid stops at the grid end, got ' + msg);
+  sb.confirm = ()=>false; td.querySelector('input').value = '7'; ops = [];
+  await sb.budgetCopyForward(60101, m1);
+  assert(JSON.stringify(amt(m2))==='[40]' && ops.length===0, 'Cancelled = nothing changes');
+}
+async function testV544AcceptSuggestion(){
+  const {sb, D, R} = v513Sandbox();
+  await sb.__map({'1111':10101});
+  D.smsInbox.push(R(1, {descr:'GREEN MART 12', amt:33}), R(2, {descr:'GREEN MART 9', amt:8}));
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  sb.__set('screen', 'newjv');
+  await sb.smsCreateJVs('a:10101', true);
+  const jv = vm.runInContext('jvDraft', sb);
+  const idx = (id, n) => jv.lines.map((l,i)=>[l,i]).filter(([l])=>l.smsId===id)[n][1];
+  const i1 = idx(1,1), i2 = idx(2,1), own = idx(1,0);
+  const html = i => sb.jvLineRow(jv.lines[i], i);
+  assert(/data-jvsugok="\d+"[^>]*onclick="jvSugAccept\(\d+\)"/.test(html(i1)) && !/data-jvsugok/.test(html(own)), '#190: a suggested line has a ✓ button; the card line does not');
+  assert(sb.jvSugCount()===2, 'Two suggestions waiting, got ' + sb.jvSugCount());
+  if(!sb.document.getElementById('jvSugAll')) sb.document.body.insertAdjacentHTML('beforeend', '<div id="jvSugAll"></div>');
+  sb.jvSugAccept(i1);
+  assert(jv.lines[i1]._sugOk===true && String(jv.lines[i1].acc)==='60103' && !/jv-sug-|>suggested[ <]|data-jvsugok/.test(html(i1)), '#190: ✓ keeps the account and drops the colour and tag, even after a redraw');
+  assert(!sb.document.getElementById('jvSugAll') && /jv-sug-/.test(html(i2)), 'Accept all goes once one suggestion is left; the other line keeps its colour');
+  sb.jvSugAcceptAll();
+  assert(sb.jvSugCount()===0 && !/jv-sug-/.test(html(i2)), '#190: Accept all suggestions clears every one');
+  const src = String(vm.runInContext('renderNewJV', sb));
+  assert(/jvSugCount\(\)>1/.test(src) && /jvSugAcceptAll\(\)/.test(src), 'Accept all shows only with two or more suggestions');
+}
+async function testV544RowHighlight(){
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'LedgerOS.html'), 'utf8');
+  assert(/\.sticky-table tbody tr:hover>td,\.row-hl tbody tr:hover>td\{box-shadow:inset/.test(html), '#191: hovering a Budget / Forecast / P&L row tints the whole line');
+  const pnl = String(vm.runInContext('renderPnL', makeSandbox()));
+  assert((pnl.match(/<table class="row-hl"/g)||[]).length===2, '#191: P&L Income and Expenses tables take the highlight');
+  assert(/const gridTable = [^\n]*<table class="row-hl"/.test(html), '#191: Real Estate grid takes the highlight');
 }
