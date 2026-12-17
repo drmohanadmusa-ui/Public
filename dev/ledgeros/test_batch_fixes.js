@@ -2518,8 +2518,9 @@ async function testForecastSnapshotCaptureUsesAnchoredChainAndFastPath(){
 
 async function testSnapshotComparisonNowFigureUsesAnchoredChain(){
   const src = fs.readFileSync(APP_HTML, 'utf8');
-  const compareFn = src.slice(src.indexOf('function renderForecastSnapshotComparison'), src.indexOf('function renderForecastSnapshotComparison')+2000);
-  assert(/computeMonthlyCashFlow\(\[targetMonth\]/.test(compareFn), 'The comparison\'s live "now" figure must use the anchored chain');
+  // v5.43 (#188): the live "now" side is built in forecastCompareModel (one month or every captured month)
+  const compareFn = (src.match(/function forecastCompareModel\([\s\S]*?\n\}/)||[''])[0];
+  assert(/computeMonthlyCashFlow\(months, cur\)/.test(compareFn) && !/computeMonthlyCashFlowPure/.test(compareFn) && /beginForecastFastPath/.test(compareFn) && /endForecastFastPath/.test(compareFn), 'The comparison\'s live "now" figure must use the anchored chain, fast-path wrapped');
   const chartFn = src.match(/function renderForecastSnapshotTrendChart\([\s\S]*?\n\}/)[0];
   assert(/computeMonthlyCashFlow\(\[targetMonth\]/.test(chartFn), 'The trend chart\'s "Now" point must use the anchored chain');
 }
@@ -8168,6 +8169,16 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV540BudgetActualsAndCompare();
   await testV540MonthChecklists();
   await testV541DepositRatesAndVariance();
+  await testV542PriceGuardAndRemove();
+  await testV542CryptoPlanCheck();
+  await testV543SnapshotSavesAccounts();
+  await testV543SnapshotViewAndCsv();
+  await testV543CompareByAccount();
+  await testV543CompareOldSnapshotAndSnapshotVsSnapshot();
+  await testV544MonthsOrEndMonth();
+  await testV544BudgetQuickCopy();
+  await testV544AcceptSuggestion();
+  await testV544RowHighlight();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -10743,9 +10754,9 @@ async function testV513SuggestionIsAmberUntilChanged(){
   const idx = (id, n) => jv.lines.map((l,i)=>[l,i]).filter(([l])=>l.smsId===id)[n][1];
   const html = i => sb.jvLineRow(jv.lines[i], i);
   const i1 = idx(1,1), i2 = idx(2,1), own = idx(1,0);
-  assert(/class="jv-sug-exact"/.test(html(i1)) && /var\(--yellow\) 22%/.test(html(i1)) && />suggested</.test(html(i1)), 'Exact shop: amber with a suggested tag');
+  assert(/class="jv-sug-exact"/.test(html(i1)) && /var\(--yellow\) 22%/.test(html(i1)) && />suggested[ <]/.test(html(i1)), 'Exact shop: amber with a suggested tag');   // v5.44 (#190): the ✓ follows the word
   assert(/class="jv-sug-word"/.test(html(i2)) && /var\(--yellow\) 10%/.test(html(i2)), 'Similar name: paler amber');
-  assert(!/jv-sug-/.test(html(own)) && !/>suggested</.test(html(own)), 'The card/bank line is never coloured');
+  assert(!/jv-sug-/.test(html(own)) && !/>suggested[ <]/.test(html(own)), 'The card/bank line is never coloured');
   jv.lines[i1].acc = 60104;
   assert(!/jv-sug-/.test(html(i1)), 'Another account in the line: no colour');
   const pick = String(vm.runInContext('pickJVAcc', sb)), typed = String(vm.runInContext('jvAccInput', sb));
@@ -13067,4 +13078,272 @@ async function testV541DepositRatesAndVariance(){
   assert(/data-pvavar="1">[^<]*16,000/.test(t) && !/>—</.test(t.split('data-pvavar')[1]), '#184: blank plan with an actual: the variance shows the actual, got ' + t);
   assert(/data-pvavar="1">—</.test(sb.fcPvaTds(null, 0)) && /data-pvavar="1">—</.test(sb.fcPvaTds(null, 0.001)), '#184: blank plan and no actual keeps the dash');
   assert(/data-pvavar="1">[^<]*200</.test(sb.fcPvaTds(-200, 0)) && /data-pvavar="1">[^<]*0</.test(sb.fcPvaTds(0, 0)), '#184: with a plan the variance is unchanged');
+}
+
+// ---------- v5.42.0 (#185 price guard + Remove price, #186 crypto plan check) ----------
+async function testV542PriceGuardAndRemove(){
+  const poolRoute = (list) => [/geckoterminal\.com\/api\/v2\/networks\/solana\/tokens\/[^/]+\/pools/, {data:list.map(([px, liq])=>({attributes:{base_token_price_usd:String(px), reserve_in_usd:String(liq), name:'X / SOL'}, relationships:{base_token:{data:{id:'solana_'+FROG}}}}))}];
+  // the pool picker follows the last saved price; without one it takes the deepest pool
+  const sbP = v56Sandbox({}, [poolRoute([[0.9, 498000], [0.00031, 15000], [0.05, 16000]])]);
+  const near = await sbP.invGtTopPool('solana', FROG, 0.0003), deep = await sbP.invGtTopPool('solana', FROG);
+  assert(near && near.price===0.00031 && deep && deep.price===0.9, '#185: with a last price the closest pool wins, without one the deepest, got ' + JSON.stringify([near, deep]));
+  // a price that moved more than 2x is not saved, shows in Needs you and can be accepted
+  const sb = v56Sandbox({invValuations:[{id:1, positionId:1, date:'2026-11-10', price:2000}, {id:7, positionId:3, date:'2026-11-10', price:0.0001}]}, v56PriceRoutes());
+  await v56Link(sb, V56_LINKS);
+  sb._writes.length = 0;
+  const r = await sb.refreshInvPrices({quiet:true});
+  const rows = sb._writes.filter(x=>x.t==='pd_inv_valuations').map(x=>x.row);
+  assert(!rows.some(x=>x.position_id===3) && rows.some(x=>x.position_id===1 && x.price===3000), '#185: the 25x price is not saved, the 1.5x one is, got ' + JSON.stringify(rows));
+  assert(r.failed[3] && /2x/.test(r.failed[3]), '#185: the refresh says why, got ' + JSON.stringify(r.failed));
+  const need = sb.invNeedsYouItems().find(i=>i.key==='jump3');
+  assert(need && /Use this price/.test(need.btn) && /FROG/.test(need.text), '#185: Needs you offers Use this price, got ' + JSON.stringify(need));
+  assert(sb.invPriceJumped(1, 2.01) && sb.invPriceJumped(1, 0.49) && !sb.invPriceJumped(1, 2) && !sb.invPriceJumped(1, 0.5) && !sb.invPriceJumped(0, 99), '#185: the limit is exactly double / half, and no last price means no guard');
+  await sb.invAcceptJump(3);
+  assert(sb._writes.some(x=>x.t==='pd_inv_valuations' && x.row.position_id===3 && x.row.price===0.0025) && !sb.invNeedsYouItems().some(i=>i.key==='jump3'), '#185: Use this price saves it and clears the item');
+  // Remove this price
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  // the test sandbox stubs openInvPosition, so the row's button is checked in the app source
+  assert(/data-rmprice="\$\{v2\.id\}" onclick="removeInvPrice\(\$\{v2\.id\}, \$\{posId\}\)"/.test(fs.readFileSync(APP_JS, 'utf8')), '#185: each Recent prices row has a Remove button');
+  sb.confirm = ()=>false; await sb.removeInvPrice(7, 3);
+  assert(sb._D.invValuations.some(v=>v.id===7), '#185: nothing is removed if he says no');
+  sb.confirm = ()=>true; await sb.removeInvPrice(7, 3);
+  assert(!sb._D.invValuations.some(v=>v.id===7) && sb._writes.some(x=>x.t==='pd_inv_valuations' && x.op==='delete' && x.row.id===7), '#185: after yes the price is gone locally and on the server');
+}
+async function testV542CryptoPlanCheck(){
+  const sb = v56Sandbox({
+    accounts:[{id:70201, name:'70201 - Buying Crypto', status:'Active'}, {id:70202, name:'70202 - Selling Crypto', status:'Active'}, {id:10111, name:'Bank', status:'Active'}],
+    invOwners:[{id:1, name:'Me', isSelf:true}],
+    ledger:[{id:1, jv:1, date:'2026-08-05', acc:70202, amt:-30000, descr:'sold'}, {id:2, jv:2, date:'2026-10-05', acc:70202, amt:-10000, descr:'sold'}, {id:3, jv:3, date:'2026-10-06', acc:70201, amt:99999, descr:'bought (not counted)'}]});
+  sb.localStorage.setItem('gridEndMonth', '2027-02');
+  sb.__set('invOwnerHoldings', ()=>[]);
+  sb.__set('invHoldingsTotals', ()=>({valueSar:110000, cashSar:20000}));
+  const plan = {70202:{'2026-12':-50000, '2027-01':50000, '2027-02':50000}, 70201:{'2026-12':20000}};
+  sb.__set('computeForecastCell', (a, mk)=>({plan: (plan[a.id]||{})[mk]===undefined? null : plan[a.id][mk]}));
+  let c = sb.cryptoGuardCalc();
+  assert(c && c.soldActual===40000 && c.soldAhead===150000 && c.buyAhead===20000 && c.portfolio===130000 && c.short===40000 && c.firstMonth==='2027-02', '#186: sold 40k + 150k planned vs 130k + 20k still to buy, first short in Feb, got ' + JSON.stringify(c));
+  assert(sb.cryptoGuardAlert(), '#186: the alert is on');
+  const need = sb.invNeedsYouItems().find(i=>i.key==='cryptoplan');
+  assert(need && /short by/.test(need.text) && need.dismiss && /openCryptoGuardStart/.test(need.act), '#186: Needs you shows it with Dismiss and Start month, got ' + JSON.stringify(need));
+  assert(sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title) && i.dismiss), '#186: the Dashboard to-do shows it with Dismiss');
+  assert(/data-cryptobar="bad"/.test(sb.cryptoGuardBarHTML()), '#186: the line on Mine shows the state');
+  // the start month changes the count: from Oct only 10k was sold, from Nov nothing
+  await sb.saveCryptoGuardCfg({start:'2026-10'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===10000 && c.short===10000, '#186: from October only the October sale counts, got ' + JSON.stringify(c));
+  await sb.saveCryptoGuardCfg({start:'2026-11'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===0 && c.short===0 && !sb.cryptoGuardAlert() && /data-cryptobar="ok"/.test(sb.cryptoGuardBarHTML()), '#186: from November nothing is short and the line says OK, got ' + JSON.stringify(c));
+  assert(!sb.invNeedsYouItems().some(i=>i.key==='cryptoplan') && !sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title)), '#186: no alert items when it is fine');
+  await sb.saveCryptoGuardCfg({start:null});
+  assert(/data-needdismiss="cryptoplan"[^>]*dismissCryptoGuard\(\)/.test(sb.invNeedsYouHTML()), '#186: the Needs you row has a Dismiss button');
+  // this month: the part already posted counts once, the rest of the plan is added
+  plan[70202]['2026-11'] = -5000; sb._D.ledger.push({id:9, jv:9, date:'2026-11-03', acc:70202, amt:-2000, descr:'sold now'});
+  c = sb.cryptoGuardCalc();
+  assert(c.soldActual===42000 && c.soldAhead===153000 && c.sold===195000, '#186: this month counts the posted 2,000 once and the 3,000 still planned, got ' + JSON.stringify(c));
+  plan[70202]['2026-11'] = undefined; sb._D.ledger.pop();
+  // the start month window saves what he picks
+  await sb.saveCryptoGuardCfg({start:null});
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  sb.openCryptoGuardStart();
+  sb.document.getElementById('cgStart').value = '2026-10';
+  await sb.saveCryptoGuardStart();
+  assert(sb.cryptoGuardCfg().start==='2026-10', '#186: the Start month window saves the month');
+  // dismiss hides for a week, then it comes back
+  await sb.saveCryptoGuardCfg({start:null});
+  await sb.dismissCryptoGuard();
+  assert(sb.cryptoGuardHidden() && !sb.invNeedsYouItems().some(i=>i.key==='cryptoplan') && !sb.dashboardTodoItems().some(i=>/crypto selling/.test(i.title)), '#186: dismissed: hidden in Needs you and on the Dashboard');
+  freezeDate(sb, '2026-11-18T10:00:00Z');
+  assert(sb.cryptoGuardHidden(), '#186: still hidden after six days');
+  freezeDate(sb, '2026-11-19T10:00:00Z');
+  assert(!sb.cryptoGuardHidden() && sb.invNeedsYouItems().some(i=>i.key==='cryptoplan'), '#186: back after a week');
+}
+
+// ================= v5.43.0 (#188): Forecast snapshot view, CSV, compare by account =================
+function v543Sandbox(extraSnaps){
+  const sb = fcSnapSandbox({
+    accounts: [
+      {id:10101, category:'Bank Accounts', acc_type:'Individual Account', status:'Active'},
+      {id:30101, name:'30101 - Pay Alpha', category:'Regular Income', acc_type:'Individual Account', status:'Active', forecast_category:'income'},
+      {id:30102, name:'30102 - Pay Beta', category:'Regular Income', acc_type:'Individual Account', status:'Active', forecast_category:'income'}
+    ],
+    forecastPlans: {30101:{'2026-09':1000, '2026-10':1000}, 30102:{'2026-09':500, '2026-10':200}},
+    forecastSnapshots: extraSnaps||[]
+  });
+  sb.__set('todayStr', ()=>'2026-09-05');
+  sb.document.body.insertAdjacentHTML('beforeend', '<div id="modalRoot"></div>');
+  return sb;
+}
+async function testV543SnapshotSavesAccounts(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  const sep = rec.months.find(m=>m.month==='2026-09'), oct = rec.months.find(m=>m.month==='2026-10');
+  assert(sep && sep.accounts && sep.accounts.income && sep.accounts.income[30101]===1000 && sep.accounts.income[30102]===500, '#188: each month saves every account per category, got ' + JSON.stringify(sep && sep.accounts));
+  assert(oct && oct.accounts.income[30102]===200, '#188: October has its own account figures, got ' + JSON.stringify(oct && oct.accounts));
+  rec.months.forEach(m=>{ const tot = Object.values(m.accounts.income||{}).reduce((s,v)=>s+v,0);
+    assert(Math.abs(tot - (m.subrows.income||0))<0.01, '#188: a category\'s accounts add up to its row in ' + m.month + ', got ' + tot + ' vs ' + m.subrows.income); });
+  assert(sb.categoryMonthFlow('income', '2026-09', '2026-09')===1500, '#188: categoryMonthFlow still adds the accounts up the same way');
+}
+async function testV543SnapshotViewAndCsv(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb._D.forecastSnapshots.push({id:99, anchorMonth:'2026-08', takenAt:'2026-08-01', kind:'auto', months:[{month:'2026-09', starting:10, closing:1510, subrows:{income:1500}}]});
+  assert(/data-fcsnapopen="99"/.test(sb.renderForecastSnapshotList()) && /forecastSnapshotCsv\(99\)/.test(sb.renderForecastSnapshotList()), '#188: every snapshot in the list has Open and CSV');
+  sb.openForecastSnapshotView(rec.id);
+  let root = sb.document.getElementById('modalRoot');
+  assert(root.querySelector('[data-fcsnapview]') && root.querySelector('[data-fcsnapcat="income"]') && !root.querySelector('[data-fcsnapacc]'), '#188: the view shows category rows, accounts closed');
+  assert((root.querySelectorAll('thead th')||[]).length===3, '#188: one column per captured month (plus the label column)');
+  sb.toggleForecastSnapViewCat('income');
+  root = sb.document.getElementById('modalRoot');
+  const acc = root.querySelector('[data-fcsnapacc="30102"]');
+  assert(acc && /500/.test(acc.textContent) && /200/.test(acc.textContent), '#188: ▸ opens the accounts with their month figures, got ' + (acc && acc.textContent));
+  const csv = sb.forecastSnapshotCsvRows(rec);
+  assert(csv[0].join('|')==='Row|Category|Account #|Account|2026-09|2026-10', '#188: CSV header has one column per month, got ' + csv[0].join('|'));
+  const accRow = csv.find(r=>r[0]==='Account' && r[2]===30101);
+  assert(accRow && accRow[4]===1000 && accRow[5]===1000, '#188: CSV has the account rows, got ' + JSON.stringify(accRow));
+  assert(csv.some(r=>r[0]==='Category' && r[4]===1500) && csv[csv.length-1][0]==='Closing balance', '#188: CSV has category rows and the closing balance');
+  // an old snapshot (no accounts) still opens, says so, and has no ▸
+  sb.openForecastSnapshotView(99);
+  root = sb.document.getElementById('modalRoot');
+  const note = root.querySelector('[data-fcsnapnote]');
+  assert(note && note.getAttribute('data-fcsnapnote')==='none' && !root.querySelector('[data-fcsnapcat] button'), '#188: an old snapshot says accounts were not captured and has no ▸');
+  assert(!sb.forecastSnapshotCsvRows(sb._D.forecastSnapshots.find(s=>s.id===99)).some(r=>r[0]==='Account'), '#188: an old snapshot exports category rows only');
+}
+async function testV543CompareByAccount(){
+  const sb = v543Sandbox();
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb._D.forecastPlans[30102]['2026-09'] = 800;   // the plan changed after the snapshot
+  sb.__set('forecastSnapCompareId', rec.id); sb.__set('forecastSnapCompareMonth', '2026-09'); sb.__set('forecastSnapCompareAgainst', 'now');
+  let st = sb.forecastCompareState();
+  assert(st.model && st.model.then.subrows.income===1500 && st.model.now.subrows.income===1800, '#188: category then / now, got ' + JSON.stringify(st.model && [st.model.then.subrows, st.model.now.subrows]));
+  let rows = sb.forecastCompareAccountRows(st.model, 'income');
+  const b = rows.find(r=>r.id===30102), a = rows.find(r=>r.id===30101);
+  assert(b && b.then===500 && b.now===800 && b.diff===300 && a && a.diff===0, '#188: account then / now / diff, got ' + JSON.stringify(rows));
+  sb.setForecastCmpChangedOnly(true);
+  rows = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(rows.length===1 && rows[0].id===30102, '#188: Changed only hides accounts that did not move, got ' + JSON.stringify(rows));
+  sb.setForecastCmpChangedOnly(false);
+  sb.toggleForecastCmpCat('income');
+  let html = sb.renderForecastSnapshotComparison();
+  assert(/data-fccmpacc="30102"/.test(html) && /data-fccmpacc="30101"/.test(html) && /option value="__all"/.test(html) && /forecastCompareCsv\(\)/.test(html), '#188: compare shows account rows, All captured months and CSV');
+  const csv = sb.forecastCompareCsvRows(st.model, st.thenLabel, st.nowLabel);
+  const csvB = csv.find(r=>r[0]==='Account' && r[2]===30102);
+  assert(csvB && csvB[4]===500 && csvB[5]===800 && csvB[6]===300, '#188: compare CSV has the account rows, got ' + JSON.stringify(csvB));
+  // all captured months: flows added up, starting = first month, closing = last month
+  sb.__set('forecastSnapCompareMonth', '__all');
+  st = sb.forecastCompareState();
+  assert(st.model && st.model.months.length===2 && st.model.then.subrows.income===2700 && st.model.now.subrows.income===3000, '#188: All captured months adds both months up, got ' + JSON.stringify(st.model && [st.model.months, st.model.then.subrows, st.model.now.subrows]));
+  const sep = rec.months[0], oct = rec.months[1];
+  assert(st.model.then.starting===sep.starting && st.model.then.closing===oct.closing, '#188: starting is the first month\'s, closing the last month\'s');
+  assert(sb.forecastCompareAccountRows(st.model, 'income').find(r=>r.id===30102).then===700, '#188: account figures add up across months too');
+  html = sb.renderForecastSnapshotComparison();
+  assert(/2 months added up/.test(html) && !/<polyline/.test(html), '#188: All captured months says what it added and shows no single-month trend chart');
+}
+async function testV543CompareOldSnapshotAndSnapshotVsSnapshot(){
+  const old = {id:99, anchorMonth:'2026-08', takenAt:'2026-08-01', kind:'auto', signFlips:{}, months:[{month:'2026-09', starting:10, closing:1510, subrows:{income:1500}}, {month:'2026-10', starting:1510, closing:2710, subrows:{income:1200}}]};
+  const sb = v543Sandbox([old]);
+  await sb.setForecastSnapshotHorizon(2);
+  const rec = await sb.takeForecastSnapshot('manual');
+  sb.__set('forecastSnapCompareId', 99); sb.__set('forecastSnapCompareMonth', '2026-09'); sb.__set('forecastSnapCompareAgainst', 'now');
+  let st = sb.forecastCompareState();
+  const rows = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(st.model.then.accounts===null && rows.length===2 && rows.every(r=>r.then===null && r.diff===null && r.now!==null), '#188: an old snapshot\'s accounts are "not captured", got ' + JSON.stringify(rows));
+  sb.toggleForecastCmpCat('income');
+  const html = sb.renderForecastSnapshotComparison();
+  assert(/data-fccmpnoacc="1"/.test(html) && /not captured/.test(html), '#188: the compare says the old snapshot has no accounts');
+  // snapshot vs snapshot, all months: only the months both captured
+  sb._D.forecastSnapshots.push({id:98, anchorMonth:'2026-10', takenAt:'2026-10-01', kind:'auto', signFlips:{}, months:[{month:'2026-10', starting:0, closing:999, subrows:{income:900}, accounts:{income:{30101:900}}}]});
+  sb.__set('forecastSnapCompareId', rec.id); sb.__set('forecastSnapCompareMonth', '__all'); sb.__set('forecastSnapCompareAgainst', 'snapshot'); sb.__set('forecastSnapCompareOtherId', 98);
+  st = sb.forecastCompareState();
+  assert(st.model && st.model.months.join()==='2026-10' && st.model.then.subrows.income===1200 && st.model.now.subrows.income===900, '#188: snapshot vs snapshot uses the months both captured, got ' + JSON.stringify(st.model && [st.model.months, st.model.then.subrows, st.model.now.subrows]));
+  const r2 = sb.forecastCompareAccountRows(st.model, 'income');
+  assert(r2.find(r=>r.id===30102).now===0 && r2.find(r=>r.id===30102).diff===-200, '#188: an account missing on one side counts as 0 there');
+  sb.__set('forecastSnapCompareOtherId', 99); sb.__set('forecastSnapCompareId', 98); sb.__set('forecastSnapCompareMonth', '2026-10');
+  assert(sb.forecastCompareState().model.now.accounts===null, '#188: compared with an old snapshot, its side has no accounts');
+}
+// v5.44 (#189): Budget quick copy asks months or an end month; (#190) accept suggested accounts; (#191) row highlight. Invented figures only.
+async function testV544MonthsOrEndMonth(){
+  const sb = makeSandbox();
+  sb.__set('toast', ()=>{});
+  const p = sb.parseMonthInput;
+  assert(p('2027-06')==='2027-06' && p('6/2027')==='2027-06' && p('Jun 2027')==='2027-06' && p('june 2027')==='2027-06' && p('6')===null && p('Foo 2027')===null && p('2027-13')===null, '#189: an end month is read as 2027-06, 6/2027 or Jun 2027; a plain number is not a month');
+  const shown = ['2027-02','2027-03','2027-04','2027-05'];
+  const ask = v => { sb.prompt = ()=>v; return sb.askMonthsAhead('2027-01', shown); };
+  let r = ask('2');
+  assert(r && JSON.stringify(r.months)==='["2027-02","2027-03"]' && r.cut===false, 'A number still means months ahead, got ' + JSON.stringify(r));
+  r = ask('Apr 2027');
+  assert(r && JSON.stringify(r.months)==='["2027-02","2027-03","2027-04"]' && r.cut===false, '#189: an end month copies up to and including it, got ' + JSON.stringify(r));
+  r = ask('2027-09');
+  assert(r && r.months.length===4 && r.cut===true, '#189: an end month past the grid stops at the grid end and says so, got ' + JSON.stringify(r));
+  assert(ask('2027-01')===null && ask('Dec 2026')===null && ask('abc')===null && ask('')===null && ask(null)===null, 'The same month, an earlier month, nonsense, empty and Cancel do nothing');
+}
+async function testV544BudgetQuickCopy(){
+  const sb = makeSandbox();
+  const D = vm.runInContext('D', sb);
+  const cm = sb.todayStr().slice(0,7), m1 = sb.nextMonthKeyPlain(cm), m2 = sb.nextMonthKeyPlain(m1), m3 = sb.nextMonthKeyPlain(m2), m4 = sb.nextMonthKeyPlain(m3);
+  D.accounts = [{id:60101, name:'Test Groceries', acc_type:'Individual Account', status:'Active', category:'Expenses'}];
+  D.budget = [
+    {id:5, date:m2+'-01', acc:60101, descr:'old', amt:300, updated_at:'t5'},
+    {id:6, date:m2+'-01', acc:60101, descr:'dup', amt:20, updated_at:'t6'},
+    {id:7, date:m4+'-01', acc:60101, descr:'old', amt:900}];
+  sb.__set('budgetWindowStart', cm);
+  sb.__set('getGridEndMonth', ()=>m4);
+  sb.__set('blockIfSyncing', ()=>false);
+  sb.__set('renderBudgetGrid', ()=>{});
+  sb.__set('toast', ()=>{});
+  const realResolve = sb.resolvedBudgetCell;
+  sb.__set('resolvedBudgetCell', (acc, mk)=> mk===m3? {plan:50, source:'provisions', editable:false} : realResolve(acc, mk));
+  const td = sb.document.createElement('table');
+  td.innerHTML = '<tr>' + sb.renderBudgetCell(D.accounts[0], m1, false) + '</tr>';
+  const btn = td.querySelector('.fc-copy');
+  assert(btn && /budgetCopyForward\(60101,'[0-9-]+'\)/.test(btn.getAttribute('onmousedown')||'') && td.querySelector('#budgetCell_60101_'+m1), '#189: each typed Budget cell has a copy button');
+  sb.document.body.appendChild(td);
+  td.querySelector('input').value = '1,250';
+  let ops = []; sb.__set('syncWriteMany', async o=>{ ops = o; });
+  let msg = ''; sb.confirm = t=>{ msg = t; return true; };
+  sb.prompt = ()=>'3';
+  await sb.budgetCopyForward(60101, m1);
+  const amt = mk => D.budget.filter(b=>b.acc===60101 && sb.monthOf(b.date)===mk).map(b=>b.amt);
+  assert(JSON.stringify(amt(m1))==='[1250]' && JSON.stringify(amt(m2))==='[1250]' && JSON.stringify(amt(m4))==='[1250]', '#189: this month and the next ones get 1,250, the duplicate row goes, got ' + JSON.stringify(D.budget));
+  assert(amt(m3).length===0 && /1 month is planned by Provisions/.test(msg) && /2 already have a different figure/.test(msg), '#189: a Provisions month is skipped and counted; the overwrite count is in the question, got ' + msg);
+  const kinds = ops.map(o=>o.table+':'+o.kind+':'+o.row.id).sort().join(',');
+  assert(ops.length===4 && /pd_budget:delete:6/.test(kinds) && /pd_budget:upsert:5/.test(kinds) && /pd_budget:upsert:7/.test(kinds) && ops.every(o=>o.table==='pd_budget' && (o.kind==='delete' || o.row.amt===1250)), 'One batch: the new row, two updates and the duplicate delete, got ' + kinds);
+  assert(ops.find(o=>o.row.id===5).base==='t5', 'Updates send the row\'s base for conflict checks');
+  sb.prompt = ()=>'Dec 2099'; td.querySelector('input').value = '40';
+  await sb.budgetCopyForward(60101, m1);
+  assert(/stops there/.test(msg) && JSON.stringify(amt(m4))==='[40]', '#189: an end month past the grid stops at the grid end, got ' + msg);
+  sb.confirm = ()=>false; td.querySelector('input').value = '7'; ops = [];
+  await sb.budgetCopyForward(60101, m1);
+  assert(JSON.stringify(amt(m2))==='[40]' && ops.length===0, 'Cancelled = nothing changes');
+}
+async function testV544AcceptSuggestion(){
+  const {sb, D, R} = v513Sandbox();
+  await sb.__map({'1111':10101});
+  D.smsInbox.push(R(1, {descr:'GREEN MART 12', amt:33}), R(2, {descr:'GREEN MART 9', amt:8}));
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  sb.__set('screen', 'newjv');
+  await sb.smsCreateJVs('a:10101', true);
+  const jv = vm.runInContext('jvDraft', sb);
+  const idx = (id, n) => jv.lines.map((l,i)=>[l,i]).filter(([l])=>l.smsId===id)[n][1];
+  const i1 = idx(1,1), i2 = idx(2,1), own = idx(1,0);
+  const html = i => sb.jvLineRow(jv.lines[i], i);
+  assert(/data-jvsugok="\d+"[^>]*onclick="jvSugAccept\(\d+\)"/.test(html(i1)) && !/data-jvsugok/.test(html(own)), '#190: a suggested line has a ✓ button; the card line does not');
+  assert(sb.jvSugCount()===2, 'Two suggestions waiting, got ' + sb.jvSugCount());
+  if(!sb.document.getElementById('jvSugAll')) sb.document.body.insertAdjacentHTML('beforeend', '<div id="jvSugAll"></div>');
+  sb.jvSugAccept(i1);
+  assert(jv.lines[i1]._sugOk===true && String(jv.lines[i1].acc)==='60103' && !/jv-sug-|>suggested[ <]|data-jvsugok/.test(html(i1)), '#190: ✓ keeps the account and drops the colour and tag, even after a redraw');
+  assert(!sb.document.getElementById('jvSugAll') && /jv-sug-/.test(html(i2)), 'Accept all goes once one suggestion is left; the other line keeps its colour');
+  sb.jvSugAcceptAll();
+  assert(sb.jvSugCount()===0 && !/jv-sug-/.test(html(i2)), '#190: Accept all suggestions clears every one');
+  const src = String(vm.runInContext('renderNewJV', sb));
+  assert(/jvSugCount\(\)>1/.test(src) && /jvSugAcceptAll\(\)/.test(src), 'Accept all shows only with two or more suggestions');
+}
+async function testV544RowHighlight(){
+  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'LedgerOS.html'), 'utf8');
+  assert(/\.sticky-table tbody tr:hover>td,\.row-hl tbody tr:hover>td\{box-shadow:inset/.test(html), '#191: hovering a Budget / Forecast / P&L row tints the whole line');
+  const pnl = String(vm.runInContext('renderPnL', makeSandbox()));
+  assert((pnl.match(/<table class="row-hl"/g)||[]).length===2, '#191: P&L Income and Expenses tables take the highlight');
+  assert(/const gridTable = [^\n]*<table class="row-hl"/.test(html), '#191: Real Estate grid takes the highlight');
 }

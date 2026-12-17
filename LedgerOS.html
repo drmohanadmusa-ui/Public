@@ -356,6 +356,8 @@ nav button:focus-visible{outline:2px solid var(--rail-on-bg);outline-offset:2px}
 .nav-chip .nav-svg{width:16px;height:16px}
 /* v5.33 (#157): Forecast copy-forward button, shown on hover / while typing (always on touch) */
 .fc-cell{position:relative}
+/* v5.44 (#191): tint the row under the mouse on the wide grids (box-shadow paints over inline cell backgrounds) */
+.sticky-table tbody tr:hover>td,.row-hl tbody tr:hover>td{box-shadow:inset 0 0 0 999px color-mix(in srgb,var(--accent) 13%,transparent)}
 .fc-copy{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--accent);font-size:13px;line-height:1;padding:2px 3px;cursor:pointer;opacity:0;transition:opacity .12s}
 .fc-cell:hover .fc-copy,.fc-cell:focus-within .fc-copy{opacity:1}
 @media (hover:none){.fc-copy{opacity:.7}}
@@ -639,12 +641,27 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.41.0';
+const APP_VERSION = '5.44.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.44.0', date:'2026-12-14', changes:[
+    'Budget grid: every cell you can type in has \u21e5 to copy its figure to later months. It asks how many months ahead or up to which month (for example 6, 2027-06 or Jun 2027), up to the grid end month; months planned by Provisions are skipped and counted. The \u21e5 on the Forecast grid and Real Estate asks the same way now (#189).',
+    'New JV: a suggested account has a \u2713 to accept it. The account stays, and the \u201csuggested\u201d tag and amber colour go and stay gone. With two or more suggestions, \u2713 Accept all suggestions is above the lines (#190).',
+    'The row under the mouse is tinted in your accent colour on the Budget grid, the P&L Overview account lines, the Forecast grid and Real Estate, so on a wide screen you can follow a line across (#191).'
+  ]},
+  {version:'5.43.0', date:'2026-12-09', changes:[
+    'Forecast \u2192 Settings \u2192 Forecast Snapshots: each snapshot has \ud83d\udc41 to open it like the Cash Position panel (starting balance, each category, closing, one column per month; \u25b8 opens a category\'s accounts) and \u2b07 CSV to export it (#188).',
+    'Compare a Snapshot: \u25b8 on a category shows its accounts with then / now / difference, Changed only hides accounts that did not move, \u2b07 CSV exports the comparison, and the month picker has All captured months (every month both sides captured, added up) (#188).',
+    'Snapshots now save each account\'s figure per month. Snapshots taken before this version only have category totals, so their accounts show \u201cnot captured\u201d: press \ud83d\udcf8 Take Snapshot Now once to get an account-level starting point (#188).'
+  ]},
+  {version:'5.42.0', date:'2026-12-06', changes:[
+    'Investments: a price that is more than double or less than half of the last saved price is no longer saved. Needs you says what the price was, what the sources now say and offers Use this price (if the move is real). It covers every price source. When DexScreener has nothing and the backup picks a pool, it now takes the pool closest to the last saved price instead of the biggest one (#185).',
+    'Investments: every row under Recent prices in a position window has a Remove button, so a wrong price can be cleaned up without touching anything else (#185).',
+    'Investments: Crypto plan check. When the forecast of Selling Crypto (what has been sold since your start month plus what is planned) is more than your own portfolio plus the Buying Crypto still planned, a red item shows in Needs you and on the Dashboard, naming the amounts and the first month it runs out. A line on Mine always shows the state and lets you choose the start month. Dismiss hides it for a week (#186).',
+  ]},
   {version:'5.41.0', date:'2026-12-05', changes:[
     'Investments: a deposit recorded from the ledger (Needs you \u2192 Record deposit) now keeps the SAR of the ledger line, so the real rate is used (Net money in, the reconciliation) instead of the default rate. On a platform with an exchange key (Binance, KuCoin, MEXC, LBank, Poloniex, Blofin) the USD amount starts blank for you to type from the exchange, and the SAR stays at the ledger figure (#182).',
     'Investments: every deposit in Cash movements and Activity shows its rate; a deposit with no SAR on record says \u201crate 3.7500 (default)\u201d instead of nothing. Such a deposit gets a \u21c6 SAR from ledger button that takes the SAR from the one matching ledger line (same people\u2019s accounts or any account within 5 days and 5% of the amount), with a confirmation (#182).',
@@ -5517,6 +5534,8 @@ function dashboardTodoItems(){
     sub:'Owed '+money(c.owed)+' of a '+money(c.limit)+' limit. Top it up to bring it to '+ccSt.pct+'% or less', label:'Open', onclick:`openStatement(${c.id})`},
     ccSt.dismissable? {dismiss:`dismissCcUtil(${c.id})`, dismissTitle:'Hide it; it comes back '+CC_UTIL_BACK[ccSt.back]} : {})));
   // v5.17 (#68): the month just closed waits for its review from the 1st until marked reviewed
+  { const cg = cryptoGuardAlert();   // v5.42 (#186)
+    if(cg && !cryptoGuardHidden()) items.push({tone:'neg', title:'Planned crypto selling is more than your portfolio', sub:cryptoGuardText(cg).replace(/^Crypto plan: /,''), label:'Open', onclick:"go('investments')", dismiss:'dismissCryptoGuard()', dismissTitle:'Hide for a week'}); }
   const mrMk = mrDueMonth();
   if(!mrIsDone(mrMk) && !mrTodoHidden('review') && (D.ledger||[]).length) items.push({tone:'warn', title:'Review '+monthLabel(mrMk), sub:'Month review: actual vs plan, suggested budgets, provisions', label:'Review', onclick:"mrMonth=null; go('monthreview')", dismiss:"mrDismissTodo('review')", dismissTitle:'Hide until next month'});
   mcDue().forEach(d=>items.push({tone:'warn', title:(d.kind==='end'? 'Month end' : 'Month start')+' checklist: '+d.done+' of '+d.total+' ticked', sub:monthLabel(d.mk), label:'Open', onclick:`openMonthChecklist('${d.kind}','${d.mk}')`}));   // v5.40 (#176)
@@ -5851,6 +5870,7 @@ function renderNewJV(){
       </div>
       ${jvBalanceCheckMode? renderJvBalanceCheckBar() : ''}
       ${accrualPanelOpen? renderAccrualPanel() : ''}
+      ${jvSugCount()>1? `<div class="row noprint" id="jvSugAll" style="margin:6px 0"><button class="btn ghost sm" onclick="jvSugAcceptAll()">\u2713 Accept all suggestions</button></div>` : ''}
       <table class="jv-lines">
         <thead><tr>${jvBalanceCheckMode? '<th style="width:34px"></th>' : ''}<th style="width:38%">Account</th><th style="width:38%">Description</th><th style="width:16%">Amount</th><th></th></tr></thead>
         <tbody id="jvLinesBody">${jvDraft.lines.map((l,i)=>jvLineRow(l,i)).join('')}</tbody>
@@ -5936,9 +5956,13 @@ function renderJvBalanceCheckBar(){
     <button class="btn ghost sm" onclick="clearJvBalanceCheckSelection()">Clear selection</button>
   </div>`;
 }
+// v5.44 (#190): accepting a suggestion keeps the account and drops the amber tag for good (_sugOk on the line).
+function jvSugAccept(i){ const l = jvDraft.lines[i]; if(l) l._sugOk = true; jvSugClear(i); const all = document.getElementById('jvSugAll'); if(all && jvSugCount()<2) all.remove(); }
+function jvSugCount(){ return (jvDraft && jvDraft.lines || []).filter(l=>!l._sugOk && jvLineSuggestion(l)).length; }
+function jvSugAcceptAll(){ (jvDraft.lines||[]).forEach((l,i)=>{ if(!l._sugOk && jvLineSuggestion(l)){ l._sugOk = true; jvSugClear(i); } }); const all = document.getElementById('jvSugAll'); if(all) all.remove(); }
 function jvLineRow(l,i){
   const bcOn = jvBalanceCheckMode;
-  const sug = jvLineSuggestion(l);
+  const sug = l._sugOk? null : jvLineSuggestion(l);
   const bcSelected = jvBalanceCheckSelected.has(i);
   return `<tr style="${bcOn && !bcSelected? 'opacity:.4' : ''}">
     ${bcOn? `<td style="text-align:center"><input type="checkbox" ${bcSelected?'checked':''} onchange="toggleJvBalanceCheckLine(${i})"></td>` : ''}
@@ -5946,7 +5970,7 @@ function jvLineRow(l,i){
       <input id="jvAcc_${i}" style="flex:1${sug? ';border-color:var(--yellow);background:color-mix(in srgb, var(--yellow) '+(sug==='exact'?'22':'10')+'%, transparent)' : ''}"${sug? ` class="jv-sug-${sug}" title="Suggested from the account you used for this shop before${sug==='word'?' (similar name)':''}: keep it or pick another"` : ''} placeholder="Search account…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${l.acc? esc(accName(l.acc)) : (l._q||'')}"
         oninput="jvAccInput(${i},this.value)" onfocus="jvAccInput(${i},this.value)"
         onkeydown="jvAccKey(event,${i})" onblur="setTimeout(()=>closeAcDrop(${i}),150)">
-      ${sug? `<span id="jvSug_${i}" class="mut" style="font-size:10.5px;color:var(--yellow);white-space:nowrap">suggested</span>` : ''}
+      ${sug? `<span id="jvSug_${i}" class="mut" style="font-size:10.5px;color:var(--yellow);white-space:nowrap">suggested <button type="button" class="btn ghost sm" style="padding:0 5px;font-size:11px" title="Keep this account" aria-label="Accept the suggested account" data-jvsugok="${i}" onclick="jvSugAccept(${i})">\u2713</button></span>` : ''}
       ${i>0? `<button type="button" class="x" title="Copy account from line above" onclick="copyAccAbove(${i})">⤴</button>` : ''}
       <button type="button" class="x" title="Clear" onclick="clearJVField(${i},'acc')">✕</button>
       <div class="acdrop" id="acdrop_${i}"></div>
@@ -8353,8 +8377,44 @@ function renderBudgetCell(a, monthKey, isCurrentMonth){
     return `<td class="num mono" style="${bg}" title="Sourced from Provisions — click to open">${c.plan!==null?money(c.plan):'—'} <span class="badge pos click" onclick="openProvisionSourceFor(${a.id},'${monthKey}')">P</span></td>`;
   }
   const raw = c.plan!==null? c.plan : '';
-  return `<td class="num" style="${bg}"><input type="text" inputmode="decimal" class="num" style="width:100px" value="${raw!==''?fmt2(raw):''}" placeholder="—" data-raw="${raw}" id="budgetCell_${a.id}_${monthKey}"
-    onfocus="this.value=this.dataset.raw" onblur="saveBudgetCell(${a.id},'${monthKey}',this.value)"></td>`;
+  return `<td class="num fc-cell" style="${bg}"><input type="text" inputmode="decimal" class="num" style="width:100px" value="${raw!==''?fmt2(raw):''}" placeholder="—" data-raw="${raw}" id="budgetCell_${a.id}_${monthKey}"
+    onfocus="this.value=this.dataset.raw" onblur="saveBudgetCell(${a.id},'${monthKey}',this.value)"><button class="fc-copy noprint" tabindex="-1" title="Copy this figure forward: asks how many months or up to which month" aria-label="Copy this figure to later months" onmousedown="event.preventDefault(); budgetCopyForward(${a.id},'${monthKey}')">\u21e5</button></td>`;
+}
+// v5.44 (#189): copy one Budget figure to later months (asks a number of months or an end month, up to the grid
+// end month). Months planned by Provisions are locked here, so they are skipped and counted.
+async function budgetCopyForward(accId, m){
+  if(blockIfSyncing()) return;
+  const el = document.getElementById('budgetCell_'+accId+'_'+m); if(!el) return;
+  const clean = String(el.value).replace(/,/g,'').trim();
+  if(clean==='' || isNaN(Number(clean))){ toast('Type a figure first', true); return; }
+  const shown = budgetMonthsWindow().filter(x=>x>m);
+  if(!shown.length){ toast('This is the grid end month (Settings \u2192 Grid & Export End Month)', true); return; }
+  const n = askMonthsAhead(m, shown); if(!n) return;
+  const val = Number(clean);
+  const targets = n.months.filter(x=>resolvedBudgetCell(accId, x).editable), skipped = n.months.length - targets.length;
+  if(!targets.length){ toast('Every month in that range is planned by Provisions', true); return; }
+  const differ = targets.filter(x=>{ const p = budgetPlanFor(accId, x); return p!==null && Math.abs(p-val)>0.005; }).length;
+  if(!confirm(`Copy ${money0(val)} to ${targets.length} month${targets.length===1?'':'s'}, up to ${monthLabel(targets[targets.length-1])}?`
+    + (n.cut? `\nThe grid ends at ${monthLabel(n.months[n.months.length-1])}, so it stops there.` : '')
+    + (differ? `\n${differ} already ha${differ===1?'s':'ve'} a different figure and will be overwritten.` : '')
+    + (skipped? `\n${skipped} month${skipped===1?' is':'s are'} planned by Provisions and stay${skipped===1?'s':''} as ${skipped===1?'it is':'they are'}.` : ''))) return;
+  const ops = [];
+  [m, ...targets].forEach(mk=>{
+    const rows = D.budget.filter(b=>b.acc===accId && monthOf(b.date)===mk);
+    if(rows.length){
+      const keep = rows[0];
+      rows.slice(1).forEach(r=>{ D.budget = D.budget.filter(b=>b!==r); ops.push({table:'pd_budget', kind:'delete', row:{id:r.id}, base:r.updated_at||null}); });
+      const base = keep.updated_at||null; keep.amt = val;
+      ops.push({table:'pd_budget', kind:'upsert', row:{id:keep.id, entry_date:keep.date, acc:keep.acc, descr:keep.descr, amt:val}, base});
+    } else {
+      const row = {id: nextBudgetId(), date: mk+'-01', acc: accId, descr: 'Budget - '+monthLabel(mk), amt: val};
+      D.budget.push(row);
+      ops.push({table:'pd_budget', kind:'upsert', row:{id:row.id, entry_date:row.date, acc:row.acc, descr:row.descr, amt:row.amt}, base:null});
+    }
+  });
+  persistLocal(); renderBudgetGrid();
+  await syncWriteMany(ops);
+  toast(`Copied to ${targets.length} month${targets.length===1?'':'s'}`+(skipped? ` (${skipped} skipped: Provisions)` : '')+' \u2713');
 }
 function renderBudgetCategorySection(cat, accs, months, currentMonth){
   const collapsed = getBudgetCollapsedSections().includes(cat);
@@ -9515,9 +9575,9 @@ function renderPnL(){
       <div class="kpi"><div class="l">Net Result</div><div class="v ${moneyClass(net)}">${money(net)}</div></div>
     </div>
     <div id="budgetCharts"></div>
-    <div class="panel"><h3>Income</h3><table><tbody>${incBody||'<tr><td class="empty" colspan="2">No income activity</td></tr>'}</tbody>
+    <div class="panel"><h3>Income</h3><table class="row-hl"><tbody>${incBody||'<tr><td class="empty" colspan="2">No income activity</td></tr>'}</tbody>
       <tfoot><tr><td>Total Income</td><td class="num mono g" style="font-size:15px">${money(incTotal)}</td></tr></tfoot></table></div>
-    <div class="panel"><h3>Expenses</h3><table><thead><tr><th></th><th class="num">Budget</th><th class="num">Actual</th><th class="num">% of Total</th><th class="num">Variance</th></tr></thead>
+    <div class="panel"><h3>Expenses</h3><table class="row-hl"><thead><tr><th></th><th class="num">Budget</th><th class="num">Actual</th><th class="num">% of Total</th><th class="num">Variance</th></tr></thead>
       <tbody>${expBody||'<tr><td class="empty" colspan="5">No expense activity</td></tr>'}</tbody>
       <tfoot><tr><td>Total Expenses</td><td class="num mono" style="font-size:15px">${money(expBudgetTotal)}</td><td class="num mono" style="font-size:15px">${money(expTotal)}</td><td class="num mono" style="font-size:15px">${Math.abs(expTotal)<0.005?'—':'100.00%'}</td><td class="num mono ${moneyClass(pnlVarianceMagnitude(expBudgetTotal,expTotal))}" style="font-size:15px">${money(pnlVarianceMagnitude(expBudgetTotal,expTotal))}</td></tr></tfoot></table></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Net Result</h3><div class="num mono" style="font-size:20px;font-weight:700;color:${moneyClass(net)==='r'?'var(--red)':(moneyClass(net)==='g'?'var(--green)':'inherit')}">${money(net)}</div></div>
@@ -12528,7 +12588,7 @@ async function invQuoteDex(items){       // items: [{posId, chain, address}]
         missing.forEach(it=>{ const p = Number(lower[String(it.address).toLowerCase()]); if(p>0) out[it.posId] = {price:p, note:''}; });
       }catch(e){}
       for(const it of chunk.filter(x=>!out[x.posId])){   // #88: last resort, the deepest GeckoTerminal pool
-        try{ const pl = await invGtTopPool(chain, it.address); if(pl) out[it.posId] = {price:pl.price, note: pl.liq<1000? 'thin pool ($'+fmt2(pl.liq)+')' : ''}; }catch(e){}
+        try{ const pl = await invGtTopPool(chain, it.address, it.lastPrice); if(pl) out[it.posId] = {price:pl.price, note: pl.liq<1000? 'thin pool ($'+fmt2(pl.liq)+')' : ''}; }catch(e){}
       }
     }
   }
@@ -12559,7 +12619,7 @@ async function invQuoteAll(positions){
   const dex=[], cg=[], st=[];
   positions.forEach(p=>{
     const l = cfg.links[p.id]; if(!l || !l.kind) return;
-    if(l.kind==='dex') dex.push({posId:p.id, chain:l.chain, address:l.address});
+    if(l.kind==='dex') dex.push({posId:p.id, chain:l.chain, address:l.address, lastPrice:invLastPriceBefore(p.id, todayStr())});
     else if(l.kind==='cg') cg.push({posId:p.id, id:l.id});
     else if(l.kind==='stock') st.push({posId:p.id, id:l.id});
   });
@@ -12574,7 +12634,30 @@ async function invQuoteAll(positions){
 }
 
 // ---------- refresh (one price per position per day) ----------
-let invPriceState = {running:false, failed:{}, notes:{}, errors:[], lastAt:null};
+let invPriceState = {running:false, failed:{}, notes:{}, errors:[], lastAt:null, jumps:{}};
+// v5.42 (#185): the last price saved before today (today's row is the one being refreshed), for the 2x guard.
+function invLastPriceBefore(posId, date){
+  const ids = invCoinPosIds(posId);
+  const vals = (D.invValuations||[]).filter(v=>ids.has(v.positionId) && v.date<date && Number(v.price)>0).slice().sort(invValCmp);
+  return vals.length? Number(vals[vals.length-1].price) : 0;
+}
+function invPriceJumped(last, price){ return last>0 && (price > last*2 || price < last/2); }
+async function invAcceptJump(posId){
+  const j = (invPriceState.jumps||{})[posId]; if(!j) return;
+  const rec = invTodayLiveRow(posId, j.price, todayStr());
+  const base = rec.updated_at||null; rec.updated_at = nowISO();
+  await syncWrite('pd_inv_valuations','upsert',{id:rec.id, position_id:rec.positionId, entry_date:rec.date, price:rec.price}, base);
+  delete invPriceState.jumps[posId]; persistLocal(); toast('Price saved');
+  if(typeof screen!=='undefined' && screen==='investments') renderInvestmentsPage();
+  renderNav();
+}
+async function removeInvPrice(id, posId){
+  const v = (D.invValuations||[]).find(x=>x.id===id); if(!v) return;
+  if(!confirm('Remove the price of '+v.date+'?')) return;
+  D.invValuations = D.invValuations.filter(x=>x.id!==id);
+  await syncWrite('pd_inv_valuations','delete',{id}, v.updated_at||null);
+  persistLocal(); openInvPosition(posId); renderInvestmentsPage(); toast('Price removed');
+}
 function invLastRefreshAt(){ try{ return localStorage.getItem('invPricesFetchedAt')||null; }catch(e){ return null; } }
 // v5.40 (#174): when prices / balances were last checked, DD/MM/YYYY HH:mm. Synced in dismissals.invChecked
 // {prices: ISO, bal: {platformId: ISO}}; display only (the 6-hour auto refresh still reads this device's invPricesFetchedAt).
@@ -12610,18 +12693,20 @@ async function refreshInvPrices(opts){
     const {quotes, errors} = await invQuoteAll(positions);
     const date = todayStr();
     const ops = [];
-    const failed = {}, notes = {};
+    const failed = {}, notes = {}, jumps = {};
     positions.forEach(p=>{
       if(!invPriceLink(p.id)) return;
       const q = quotes[p.id];
       if(!q){ failed[p.id] = 'no price found'; return; }
+      const last = invLastPriceBefore(p.id, date);
+      if(invPriceJumped(last, q.price)){ jumps[p.id] = {price:q.price, last}; failed[p.id] = 'price moved more than 2x: not saved'; return; }   // v5.42 (#185)
       if(q.note) notes[p.id] = q.note;
       const rec = invTodayLiveRow(p.id, q.price, date);
       const base = rec.updated_at||null; rec.updated_at = nowISO();
       ops.push({table:'pd_inv_valuations', kind:'upsert', row:{id:rec.id, position_id:rec.positionId, entry_date:rec.date, price:rec.price}, base});
     });
     if(ops.length){ await syncWriteMany(ops); persistLocal(); }
-    invPriceState.failed = failed; invPriceState.notes = notes; invPriceState.errors = errors;
+    invPriceState.failed = failed; invPriceState.notes = notes; invPriceState.errors = errors; invPriceState.jumps = jumps;
     invPriceState.lastAt = nowISO();
     try{ localStorage.setItem('invPricesFetchedAt', invPriceState.lastAt); }catch(e){}
     await invStampChecked({prices:true});
@@ -12823,7 +12908,7 @@ function invLinkAddressHTML(l){
     ${INV_EXPLORER[l.chain]? `<a href="${INV_EXPLORER[l.chain]}${esc(l.address)}" target="_blank" rel="noopener">${l.chain==='solana'? 'Solscan' : 'Explorer'} \u2197</a>` : ''}</div>`;
 }
 // v5.16 (#88): GeckoTerminal's deepest pool for a token: some tokens (tiny pools) are on neither CoinGecko nor DexScreener.
-async function invGtTopPool(chain, address){
+async function invGtTopPool(chain, address, lastPrice){
   const net = INV_CHAINS[chain].gt;
   const r = await invFetchJson(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${encodeURIComponent(address)}/pools?page=1`);
   const same = a => chain==='solana'? a===address : String(a).toLowerCase()===String(address).toLowerCase();
@@ -12831,6 +12916,8 @@ async function invGtTopPool(chain, address){
     const a = pl.attributes||{}, base = String((((pl.relationships||{}).base_token||{}).data||{}).id||'').replace(/^[^_]+_/, '');
     return {price:Number(same(base)? a.base_token_price_usd : a.quote_token_price_usd), liq:Number(a.reserve_in_usd)||0, name:a.name||''};
   }).filter(x=>x.price>0).sort((a,b)=>b.liq-a.liq);
+  // v5.42 (#185): with a last saved price, the pool that quotes closest to it, not just the biggest one
+  if(lastPrice>0) pools.sort((a,b)=>Math.abs(Math.log(a.price/lastPrice)) - Math.abs(Math.log(b.price/lastPrice)));
   return pools[0]||null;
 }
 async function invLookupAddress(chain, address){
@@ -13690,6 +13777,70 @@ function invUnmatchedPlatformDeposits(){
   }
   return out;
 }
+// ---------- v5.42 (#186): Crypto plan check ----------
+// Selling Crypto planned (sold since the start month + the rest of the forecast) must not be more than your own portfolio
+// (value + cash) plus the Buying Crypto still planned. Settings in dismissals.cryptoGuard = {start:'YYYY-MM', until:'YYYY-MM-DD'}.
+// shortcut: the accounts are found by name (Buying Crypto / Selling Crypto), selling is counted as a size (sign ignored), months run to the grid's end month.
+function cryptoGuardCfg(){ const c = getUiDismissals().cryptoGuard; return (c && typeof c==='object' && !Array.isArray(c))? c : {}; }
+function cryptoGuardAccounts(){
+  const f = re => (D.accounts||[]).find(a=>a.status!=='Deleted' && re.test(String(a.name||'')));
+  return {buy:f(/buying crypto/i), sell:f(/selling crypto/i)};
+}
+function cryptoGuardCalc(){
+  const {buy, sell} = cryptoGuardAccounts(); if(!buy || !sell) return null;
+  const self = (D.invOwners||[]).find(o=>o.isSelf); if(!self) return null;
+  const cfg = cryptoGuardCfg(), cur = todayStr().slice(0,7), start = /^\d{4}-\d{2}$/.test(cfg.start||'')? cfg.start : null;
+  const t = invHoldingsTotals(invOwnerHoldings(self.id, invCashState(null).state));
+  const portfolio = t.valueSar + t.cashSar;
+  const actualSum = a => (D.ledger||[]).filter(l=>l.acc===a.id && (!start || String(l.date).slice(0,7)>=start)).reduce((x,l)=>x+Number(l.amt),0);
+  const soldActual = Math.abs(actualSum(sell));
+  let soldAhead = 0, buyAhead = 0, firstMonth = null, cumSold = soldActual, cumBuy = 0;
+  const end = getGridEndMonth();
+  beginForecastFastPath();
+  try{
+    for(let mk = cur; mk<=end; mk = nextMonthKeyPlain(mk)){
+      const planOf = a => { const c = computeForecastCell(a, mk, cur); return c.plan===null || c.plan===undefined? 0 : Number(c.plan); };
+      let sellM = Math.abs(planOf(sell)), buyM = planOf(buy);
+      if(mk===cur){ sellM = Math.max(0, sellM - Math.abs(forecastActual(sell.id, mk))); buyM = Math.max(0, buyM - forecastActual(buy.id, mk)); }   // the part of this month already posted is counted above
+      soldAhead += sellM; buyAhead += buyM; cumSold += sellM; cumBuy += buyM;
+      if(!firstMonth && cumSold > portfolio + Math.max(0, cumBuy) + 0.5) firstMonth = mk;
+    }
+  } finally { endForecastFastPath(); }
+  buyAhead = Math.max(0, buyAhead);
+  const sold = soldActual + soldAhead;
+  return {start, sold, soldActual, soldAhead, buyAhead, portfolio, short: sold - (portfolio + buyAhead), firstMonth};
+}
+function cryptoGuardAlert(){ try{ const c = cryptoGuardCalc(); return c && c.short>=1? c : null; }catch(e){ return null; } }
+function cryptoGuardHidden(){ const u = cryptoGuardCfg().until; return !!u && todayStr()<u; }
+function cryptoGuardText(c){
+  return `Crypto plan: selling ${money(c.sold)} SAR${c.start? ' since '+esc(monthLabel(c.start)) : ''} (${money(c.soldActual)} sold, ${money(c.soldAhead)} planned) is more than your portfolio ${money(c.portfolio)} plus ${money(c.buyAhead)} still to buy: short by ${money(c.short)}${c.firstMonth? ', runs out in '+esc(monthLabel(c.firstMonth)) : ''}`;
+}
+async function saveCryptoGuardCfg(patch){
+  await saveUiDismissals(Object.assign({}, getUiDismissals(), {cryptoGuard:Object.assign({}, cryptoGuardCfg(), patch)}));
+  if(typeof screen!=='undefined' && screen==='investments') renderInvestmentsPage(); else if(typeof screen!=='undefined' && screen==='dashboard') renderDashboard();
+  renderNav();
+}
+async function dismissCryptoGuard(){ await saveCryptoGuardCfg({until: shiftDate(todayStr(), 7)}); toast('Hidden for a week'); }
+function openCryptoGuardStart(){
+  showModal(`<h3 style="margin-top:0">Crypto plan: start month</h3>
+    <div class="mut" style="font-size:12.5px;margin-bottom:10px">Selling Crypto is counted from this month (what was posted since, plus the forecast to come). Leave empty for the whole history.</div>
+    <input type="month" id="cgStart" value="${esc(cryptoGuardCfg().start||'')}">
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn pri" data-cgsave="1" onclick="saveCryptoGuardStart()">Save</button></div>`, true);
+}
+async function saveCryptoGuardStart(){
+  const v = (document.getElementById('cgStart')||{}).value||'';
+  closeModal(); await saveCryptoGuardCfg({start: v||null, until: null});
+}
+function cryptoGuardBarHTML(){
+  let c = null; try{ c = cryptoGuardCalc(); }catch(e){}
+  if(!c) return '';
+  const bad = c.short>=1, hidden = cryptoGuardHidden();
+  const txt = bad? (hidden? 'Crypto plan alert hidden until '+esc(cryptoGuardCfg().until)+': short by '+money(c.short)+' SAR' : '\u26a0 Crypto plan: short by '+money(c.short)+' SAR (see Needs you)')
+    : 'Crypto plan check: OK, selling '+money(c.sold)+' vs portfolio plus still to buy '+money(c.portfolio+c.buyAhead);
+  return `<div class="row mut" data-cryptobar="${bad?'bad':'ok'}" style="gap:10px;align-items:center;font-size:12px;margin:0 0 8px;${bad&&!hidden?'color:var(--red)':''}"><span>${txt}${c.start? ' \u00b7 from '+esc(monthLabel(c.start)) : ''}</span>
+    <button class="btn ghost sm noprint" onclick="openCryptoGuardStart()">\ud83d\udcc5 Start month</button></div>`;
+}
 function invNeedsYouItems(){
   const items = [];
   try{
@@ -13738,6 +13889,12 @@ function invNeedsYouItems(){
       const diff = (r.rows||[]).filter(invWalletDiffers);
       if(diff.length) items.push({key:'wal'+pid, icon:'\ud83d\udc5b', text:`${esc(plat.name)}: the wallet differs from LedgerOS for ${diff.map(x=>esc(x.pos.ticker||x.pos.name)+' ('+(x.wallet-x.tracker>0?'+':'')+invFmtUnits(x.wallet-x.tracker)+')').join(', ')}`, btn:'\ud83d\udc5b Show', act:`invShowWalletDiff(${pid})`});
     });
+    Object.entries(invPriceState.jumps||{}).forEach(([pid, j])=>{   // v5.42 (#185)
+      const pos = invPositionById(Number(pid)); if(!pos) return;
+      items.push({key:'jump'+pid, icon:'\u26a0\ufe0f', text:`${esc(pos.ticker||pos.name)}: the price now says ${esc(invFmtPrice(j.price))}, the last saved one was ${esc(invFmtPrice(j.last))} (${j.price>j.last? '\u00d7'+(j.price/j.last).toFixed(1) : '\u00f7'+(j.last/j.price).toFixed(1)}). Not saved: check the price link`, btn:'Use this price', act:`invAcceptJump(${pid})`});
+    });
+    { const cg = cryptoGuardAlert();   // v5.42 (#186)
+      if(cg && !cryptoGuardHidden()) items.push({key:'cryptoplan', icon:'\ud83d\udea8', text:cryptoGuardText(cg), btn:'\ud83d\udcc5 Start month', act:'openCryptoGuardStart()', dismiss:'dismissCryptoGuard()'}); }
     const recon = invReconIssueCount();
     if(recon) items.push({key:'recon', icon:'✅', text:`${recon} ${recon===1?'person\'s':'people\'s'} ledger and tracker don't agree`, btn:'✅ Reconcile', act:"setInvView('recon')"});
     invActionablePlatformsSorted().forEach(p=>{
@@ -13763,6 +13920,7 @@ function invNeedsYouHTML(){
   const main = items.filter(i=>!i.minor), minor = items.filter(i=>i.minor);
   const row = i => `<div class="row inv-need" data-need="${esc(i.key)}" style="gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)">
       <div style="width:22px;text-align:center">${i.icon}</div><div style="flex:1;font-size:12.5px">${i.text}</div>
+      ${i.dismiss? `<button class="btn ghost sm noprint" data-needdismiss="${esc(i.key)}" title="Hide for a week" onclick="${i.dismiss}">Dismiss</button>` : ''}
       <button class="btn ghost sm noprint" onclick="${i.act}">${i.btn}</button></div>`;
   return `<div class="panel inv-needs" id="invNeedsYou"><h3 style="margin:0 0 4px">Needs you <span class="mut" style="font-weight:400;font-size:12px">${main.length} item${main.length===1?'':'s'}</span></h3>
     ${main.map(row).join('')}
@@ -13839,7 +13997,7 @@ function renderInvMineView(nav){
   if(invPlatformPageId!==null){ renderInvPlatformPage(nav, holdings); return; }
   const t = invHoldingsTotals(holdings);
   const mine = holdings.filter(h=>h.hasAnything), empty = holdings.filter(h=>!h.hasAnything);
-  app.innerHTML = nav + invNeedsYouHTML() + invTotalsCardsHTML(t, {value:'My Value', cost:'My Cost', costSub:'what it cost you', cash:'My Cash'}, 'mine') +
+  app.innerHTML = nav + invNeedsYouHTML() + cryptoGuardBarHTML() + invTotalsCardsHTML(t, {value:'My Value', cost:'My Cost', costSub:'what it cost you', cash:'My Cash'}, 'mine') +
     invPricesBarHTML() +
     (holdings.length? invBoxesHTML(mine.concat(empty)) : `<div class="panel empty">You don't hold anything yet — use + Add.</div>`);
 }
@@ -15915,8 +16073,8 @@ function openInvPosition(posId){
       <td class="noprint"><button class="btn ghost sm" onclick="openInvTxModal(${posId}, ${t.id})">✎</button></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty">No transactions yet</td></tr>'}</tbody></table></div>
     <h3 style="font-size:14px;margin-top:16px">Recent prices</h3>
-    <table><thead><tr><th>Date</th><th class="num">Price (${esc(pos.currency)})</th></tr></thead>
-    <tbody>${vals.map(v2=>`<tr><td class="mono">${esc(v2.date)}</td><td class="num mono">${invFmtPrice(v2.price)}</td></tr>`).join('') || '<tr><td colspan="2" class="empty">No prices logged</td></tr>'}</tbody></table>
+    <table><thead><tr><th>Date</th><th class="num">Price (${esc(pos.currency)})</th><th class="noprint"></th></tr></thead>
+    <tbody>${vals.map(v2=>`<tr><td class="mono">${esc(v2.date)}</td><td class="num mono">${invFmtPrice(v2.price)}</td><td class="noprint"><button class="btn ghost sm" data-rmprice="${v2.id}" onclick="removeInvPrice(${v2.id}, ${posId})">Remove</button></td></tr>`).join('') || '<tr><td colspan="3" class="empty">No prices logged</td></tr>'}</tbody></table>
     <div class="row noprint" style="justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn ghost" onclick="openInvPositionModal(invPositionById(${posId}))">✎ Edit position</button>
       <button class="btn pri" onclick="closeModal()">Done</button>
@@ -17762,7 +17920,7 @@ function renderBuildingSection(b, months, currentMonth){
   // box and feeds Provisions; any other row shows its Provisions/Budget plan. `reverse` flips display sign only (Revenue accounts, per the person's
   // own COA setup, are stored with a sign that reads naturally reversed here); it never touches
   // the underlying stored data.
-  const gridTable = (accs, unlinkFn, emptyMsg, reverse) => `<table style="min-width:${tableMinWidth}px;table-layout:fixed">
+  const gridTable = (accs, unlinkFn, emptyMsg, reverse) => `<table class="row-hl" style="min-width:${tableMinWidth}px;table-layout:fixed">
       ${colgroup}
       <thead><tr><th></th>${months.map(m=>`<th class="num" style="${m===currentMonth?'background:var(--chip)':''}">${esc(monthLabel(m))}</th>`).join('')}</tr></thead>
       <tbody>${accs.length? accs.map(a=>`<tr>
@@ -18976,7 +19134,7 @@ function renderForecastSnapshotList(){
       <td>${esc(monthLabel(s.anchorMonth))}</td>
       <td>${s.kind==='auto'? '<span class="badge">auto</span>' : '<span class="badge pos">manual</span>'}</td>
       <td class="num mono">${(s.months||[]).length}</td>
-      <td><button class="btn del sm" onclick="deleteForecastSnapshot(${s.id})">🗑</button></td>
+      <td style="white-space:nowrap"><button class="btn ghost sm" title="Open" data-fcsnapopen="${s.id}" onclick="openForecastSnapshotView(${s.id})">\ud83d\udc41</button> <button class="btn ghost sm" title="Export CSV" onclick="forecastSnapshotCsv(${s.id})">\u2b07 CSV</button> <button class="btn del sm" onclick="deleteForecastSnapshot(${s.id})">🗑</button></td>
     </tr>`).join('')}</tbody></table>`;
 }
 let forecastSnapCompareId = null;
@@ -19023,48 +19181,145 @@ function forecastCompareSignFlipWarning(thenFlips, nowFlips){
   }
   return `<div class="mut" style="font-size:11.5px;margin:8px 0;color:var(--red)">⚠ The sign convention for ${changed.map(esc).join(', ')} has changed since the earlier point being compared — part of the difference below may be caused by that alone, not by any real change to your data.</div>`;
 }
-function renderForecastSnapshotComparison(){
+// v5.43 (#188): open a snapshot like the Cash Position panel (rows = starting, categories ▸ accounts, closing;
+// columns = the months it captured), and export it.
+let fcSnapViewId = null;
+const fcSnapViewOpen = new Set();
+function forecastCatLabel(c){ return FORECAST_CATEGORIES[c]? FORECAST_CATEGORIES[c].label : c; }
+function forecastSnapshotTable(s){
+  const rows = s.months||[];
+  const cats = [...FORECAST_INFLOW_CATS, ...FORECAST_OUTFLOW_CATS].filter(c=>rows.some(r=>Math.abs((r.subrows||{})[c]||0)>0.005 || Object.keys((r.accounts||{})[c]||{}).length));
+  const accIds = c => [...new Set(rows.flatMap(r=>Object.keys((r.accounts||{})[c]||{})))].map(Number).sort((a,b)=>a-b);
+  return {months: rows.map(r=>r.month), rows, cats, accIds, hasAccounts: rows.length>0 && rows.every(r=>!!r.accounts)};
+}
+function openForecastSnapshotView(id){ fcSnapViewId = Number(id); fcSnapViewOpen.clear(); renderForecastSnapshotView(); }
+function toggleForecastSnapViewCat(c){ if(fcSnapViewOpen.has(c)) fcSnapViewOpen.delete(c); else fcSnapViewOpen.add(c); renderForecastSnapshotView(); }
+function renderForecastSnapshotView(){
+  const s = (D.forecastSnapshots||[]).find(x=>x.id===fcSnapViewId); if(!s) return;
+  const t = forecastSnapshotTable(s);
+  const tds = vals => vals.map(v=>`<td class="num mono">${money0(v)}</td>`).join('');
+  const body = `<tr style="background:var(--chip)"><td>Month Cash Starting Balance</td>${tds(t.rows.map(r=>r.starting))}</tr>` +
+    t.cats.map(c=>{
+      const open = fcSnapViewOpen.has(c);
+      return `<tr data-fcsnapcat="${c}"><td style="white-space:nowrap">${t.hasAccounts? `<button class="btn ghost sm" style="padding:0 6px" aria-expanded="${open}" onclick="toggleForecastSnapViewCat('${c}')">${open? '▾' : '▸'}</button> ` : ''}<b>${esc(forecastCatLabel(c))}</b></td>${tds(t.rows.map(r=>(r.subrows||{})[c]||0))}</tr>` +
+        (open? t.accIds(c).map(id=>`<tr data-fcsnapacc="${id}" class="mut"><td style="padding-left:34px;white-space:nowrap">${esc(accShort(id))}</td>${tds(t.rows.map(r=>((r.accounts||{})[c]||{})[id]||0))}</tr>`).join('') : '');
+    }).join('') +
+    `<tr style="font-weight:700"><td>Closing Balance</td>${tds(t.rows.map(r=>r.closing))}</tr>`;
+  showModal(`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">📸 Snapshot ${esc(s.takenAt)} <span class="mut" style="font-weight:400;font-size:12px">· ${esc(s.kind)} · from ${esc(monthLabel(s.anchorMonth))}</span></h3><div><button class="btn ghost sm" onclick="forecastSnapshotCsv(${s.id})">⬇ CSV</button> <button class="x noprint" onclick="closeModal()">✕</button></div></div>
+    <div class="mut" style="font-size:11.5px;margin:4px 0 8px" data-fcsnapnote="${t.hasAccounts? 'accounts' : 'none'}">${t.hasAccounts? '▸ opens a category\'s accounts.' : 'Accounts not captured: this snapshot was taken before v5.43, so it only has category totals.'}</div>
+    <div style="overflow-x:auto" data-fcsnapview="${s.id}"><table style="font-size:12.5px"><thead><tr><th>Category</th>${t.months.map(m=>`<th class="num" style="white-space:nowrap">${esc(monthLabel(m))}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`, true);
+}
+function forecastSnapshotCsvRows(s){
+  const t = forecastSnapshotTable(s);
+  const out = [['Row','Category','Account #','Account', ...t.months]];
+  out.push(['Starting balance','','','', ...t.rows.map(r=>r.starting||0)]);
+  t.cats.forEach(c=>{
+    out.push(['Category', forecastCatLabel(c), '', '', ...t.rows.map(r=>(r.subrows||{})[c]||0)]);
+    t.accIds(c).forEach(id=>out.push(['Account', forecastCatLabel(c), id, accShort(id), ...t.rows.map(r=>((r.accounts||{})[c]||{})[id]||0)]));
+  });
+  out.push(['Closing balance','','','', ...t.rows.map(r=>r.closing||0)]);
+  return out;
+}
+function forecastSnapshotCsv(id){ const s = (D.forecastSnapshots||[]).find(x=>x.id===Number(id)); if(s) invCsvDownload('Forecast snapshot '+s.takenAt, forecastSnapshotCsvRows(s)); }
+
+// v5.43 (#188): compare by account, Changed only, CSV, and "All captured months".
+let fcCmpChangedOnly = false;
+const fcCmpOpen = new Set();
+function toggleForecastCmpCat(c){ if(fcCmpOpen.has(c)) fcCmpOpen.delete(c); else fcCmpOpen.add(c); renderForecastSettingsPage(); }
+function setForecastCmpChangedOnly(on){ fcCmpChangedOnly = !!on; renderForecastSettingsPage(); }
+// Adds month rows up: starting = the first month's, closing = the last month's, flows summed. accounts is null when
+// any month lacks them (a snapshot from before v5.43).
+function forecastSnapAgg(rows){
+  const subrows = {}; let accounts = {};
+  rows.forEach(r=>{
+    Object.entries(r.subrows||{}).forEach(([c,v])=>{ subrows[c] = (subrows[c]||0) + (Number(v)||0); });
+    if(!r.accounts){ accounts = null; return; }
+    if(accounts) Object.entries(r.accounts).forEach(([c,o])=>{ const t = accounts[c] = accounts[c]||{}; Object.entries(o).forEach(([id,v])=>{ t[id] = (t[id]||0) + (Number(v)||0); }); });
+  });
+  return {starting: rows.length? Number(rows[0].starting)||0 : 0, closing: rows.length? Number(rows[rows.length-1].closing)||0 : 0, subrows, accounts};
+}
+// The two sides for one month, or for '__all' = every month the snapshot captured (and the other snapshot too, if any).
+function forecastCompareModel(snap, monthSel, otherSnap){
+  let months = monthSel==='__all'? (snap.months||[]).map(m=>m.month) : [monthSel];
+  if(otherSnap){ const has = new Set((otherSnap.months||[]).map(m=>m.month)); months = months.filter(m=>has.has(m)); }
+  if(!months.length) return null;
+  const pick = sn => months.map(m=>(sn.months||[]).find(r=>r.month===m)).filter(Boolean);
+  let nowRows;
+  if(otherSnap) nowRows = pick(otherSnap);
+  else {
+    const cur = todayStr().slice(0,7);
+    try{ beginForecastFastPath(); nowRows = computeMonthlyCashFlow(months, cur).map((r,i)=>Object.assign({}, r, {accounts: forecastSnapshotAccounts(months[i], cur)})); }
+    finally{ endForecastFastPath(); }
+  }
+  return {months, then: forecastSnapAgg(pick(snap)), now: forecastSnapAgg(nowRows)};
+}
+function forecastCompareAccountRows(model, c){
+  const th = model.then.accounts, nw = model.now.accounts;
+  const ids = [...new Set([...Object.keys((th||{})[c]||{}), ...Object.keys((nw||{})[c]||{})])].map(Number).sort((a,b)=>a-b);
+  return ids.map(id=>{
+    const then = th? ((th[c]||{})[id]||0) : null, now = nw? ((nw[c]||{})[id]||0) : null;
+    return {id, name: accShort(id), then, now, diff: (then===null||now===null)? null : now-then};
+  }).filter(r=>!fcCmpChangedOnly || r.diff===null || Math.abs(r.diff)>=0.5);
+}
+function forecastCompareState(){
   const snaps = (D.forecastSnapshots||[]).slice().sort((a,b)=> b.takenAt<a.takenAt?-1:(b.takenAt>a.takenAt?1:0));
-  if(!snaps.length) return '<div class="mut" style="font-size:12px">Take a snapshot first — there\'s nothing to compare yet.</div>';
   const snap = forecastSnapCompareId? snaps.find(s=>s.id===forecastSnapCompareId) : null;
   const monthOptions = snap? (snap.months||[]).map(m=>m.month) : [];
-  const targetMonth = forecastSnapCompareMonth && monthOptions.includes(forecastSnapCompareMonth)? forecastSnapCompareMonth : (monthOptions[0]||null);
-  const otherSnaps = snaps.filter(s=>s.id!==(snap&&snap.id));
+  const targetMonth = !snap? null : forecastSnapCompareMonth==='__all'? '__all' : (forecastSnapCompareMonth && monthOptions.includes(forecastSnapCompareMonth)? forecastSnapCompareMonth : (monthOptions[0]||null));
   const otherSnap = forecastSnapCompareAgainst==='snapshot' && forecastSnapCompareOtherId? snaps.find(s=>s.id===forecastSnapCompareOtherId) : null;
-
+  const model = snap && targetMonth? forecastCompareModel(snap, targetMonth, otherSnap) : null;
+  return {snaps, snap, monthOptions, targetMonth, otherSnap, model,
+    thenLabel: snap? 'Projected on '+snap.takenAt : '', nowLabel: otherSnap? 'Projected on '+otherSnap.takenAt : 'Projected now'};
+}
+function forecastCompareCsvRows(model, thenLabel, nowLabel){
+  const out = [['Row','Category','Account #','Account', thenLabel, nowLabel, 'Diff']];
+  out.push(['Starting balance','','','', model.then.starting, model.now.starting, model.now.starting-model.then.starting]);
+  forecastCompareCategoryRows(model.then.subrows, model.now.subrows).forEach(r=>{
+    out.push(['Category', r.label, '', '', r.then, r.now, r.diff]);
+    forecastCompareAccountRows(model, r.catKey).forEach(a=>out.push(['Account', r.label, a.id, a.name, a.then===null? 'not captured' : a.then, a.now===null? 'not captured' : a.now, a.diff===null? '' : a.diff]));
+  });
+  out.push(['Closing balance','','','', model.then.closing, model.now.closing, model.now.closing-model.then.closing]);
+  return out;
+}
+function forecastCompareCsv(){
+  const st = forecastCompareState(); if(!st.model) return;
+  invCsvDownload('Forecast compare '+st.snap.takenAt+' '+(st.targetMonth==='__all'? 'all months' : st.targetMonth), forecastCompareCsvRows(st.model, st.thenLabel, st.nowLabel));
+}
+function renderForecastSnapshotComparison(){
+  const st = forecastCompareState();
+  const {snaps, snap, monthOptions, targetMonth, otherSnap} = st;
+  if(!snaps.length) return '<div class="mut" style="font-size:12px">Take a snapshot first — there\'s nothing to compare yet.</div>';
+  const otherSnaps = snaps.filter(s=>s.id!==(snap&&snap.id));
+  const dcell = d => d===null? '<td class="num mono mut">—</td>' : `<td class="num mono ${Math.abs(d)>0.5? moneyClass(-d) : 'mut'}">${Math.abs(d)>0.005? money0(d) : '—'}</td>`;
   let body = '';
   if(snap && targetMonth){
-    const thenRow = (snap.months||[]).find(m=>m.month===targetMonth) || {closing:0, subrows:{}};
-    const then = thenRow.closing;
-    let nowLabel, now, nowSubrows, nowSignFlips, nowStarting, sourceLabel;
-    if(forecastSnapCompareAgainst==='snapshot' && otherSnap){
-      const otherRow = (otherSnap.months||[]).find(m=>m.month===targetMonth);
-      if(!otherRow){
-        body = `<div class="mut" style="font-size:12px;margin-top:10px">${esc(otherSnap.takenAt)}'s snapshot didn't capture ${esc(monthLabel(targetMonth))} — its horizon didn't reach that far.</div>`;
-      } else {
-        now = otherRow.closing; nowSubrows = otherRow.subrows||{}; nowSignFlips = otherSnap.signFlips||{}; nowStarting = otherRow.starting;
-        nowLabel = 'Projected on '+esc(otherSnap.takenAt);
-      }
-    } else {
-      try{ beginForecastFastPath(); const r = computeMonthlyCashFlow([targetMonth], todayStr().slice(0,7))[0]; now = r.closing; nowSubrows = r.subrows; nowStarting = r.starting; }
-      finally{ endForecastFastPath(); }
-      nowSignFlips = getForecastSignFlips();
-      nowLabel = 'Projected now';
-    }
-    if(now!==undefined){
-      const diff = now - then;
-      const catRows = forecastCompareCategoryRows(thenRow.subrows||{}, nowSubrows||{});
-      const startingDiff = (nowStarting||0) - (thenRow.starting||0);
-      body = `<div class="mut" style="font-size:11px;margin-top:10px">Source: 💰 Bank Accounts — Projected Cash Position, Closing Balance row.</div>
-      ${forecastCompareSignFlipWarning(snap.signFlips||{}, nowSignFlips)}
-      <div style="overflow-x:auto"><table style="margin-top:6px;min-width:420px"><thead><tr><th>Category</th><th class="num">Projected on ${esc(snap.takenAt)}</th><th class="num">${nowLabel}</th><th class="num">Diff</th></tr></thead>
+    const m = st.model;
+    if(!m && otherSnap){
+      body = `<div class="mut" style="font-size:12px;margin-top:10px">${esc(otherSnap.takenAt)}'s snapshot didn't capture ${targetMonth==='__all'? 'any of the same months' : esc(monthLabel(targetMonth))} — its horizon didn't reach that far.</div>`;
+    } else if(m){
+      const diff = m.now.closing - m.then.closing;
+      const startingDiff = m.now.starting - m.then.starting;
+      const catRows = forecastCompareCategoryRows(m.then.subrows, m.now.subrows);
+      const all = targetMonth==='__all';
+      body = `<div class="mut" style="font-size:11px;margin-top:10px">Source: 💰 Bank Accounts — Projected Cash Position${all? `, ${m.months.length} month${m.months.length===1?'':'s'} added up (${esc(monthLabel(m.months[0]))} – ${esc(monthLabel(m.months[m.months.length-1]))}): starting balance = the first month's, closing balance = the last month's` : ', Closing Balance row'}.</div>
+      ${forecastCompareSignFlipWarning(snap.signFlips||{}, otherSnap? (otherSnap.signFlips||{}) : getForecastSignFlips())}
+      <div class="row" style="gap:12px;align-items:center;margin-top:6px;flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;cursor:pointer"><input type="checkbox" class="chk" style="width:auto" data-fccmpchanged="1" ${fcCmpChangedOnly?'checked':''} onchange="setForecastCmpChangedOnly(this.checked)"> Changed only</label>
+        ${m.then.accounts? '' : `<span class="mut" style="font-size:11.5px" data-fccmpnoacc="1">Accounts not captured in the ${esc(snap.takenAt)} snapshot (taken before v5.43).</span>`}
+        <button class="btn ghost sm" style="margin-left:auto" onclick="forecastCompareCsv()">⬇ CSV</button>
+      </div>
+      <div style="overflow-x:auto"><table data-fccompare="${esc(targetMonth)}" style="margin-top:6px;min-width:420px"><thead><tr><th>Category</th><th class="num">${esc(st.thenLabel)}</th><th class="num">${esc(st.nowLabel)}</th><th class="num">Diff</th></tr></thead>
       <tbody>
-      <tr style="background:var(--chip)"><td>Month Cash Starting Balance</td><td class="num mono">${money0(thenRow.starting||0)}</td><td class="num mono">${money0(nowStarting||0)}</td><td class="num mono ${Math.abs(startingDiff)>0.5?moneyClass(startingDiff):'mut'}">${Math.abs(startingDiff)>0.005?money0(startingDiff):'—'}</td></tr>
-      ${catRows.map(r=>`<tr><td>${esc(r.label)}</td><td class="num mono">${money0(r.then)}</td><td class="num mono">${money0(r.now)}</td><td class="num mono ${Math.abs(r.diff)>0.5?moneyClass(-r.diff):'mut'}">${Math.abs(r.diff)>0.005?money0(r.diff):'—'}</td></tr>`).join('') || ''}</tbody>
+      <tr style="background:var(--chip)"><td>Month Cash Starting Balance</td><td class="num mono">${money0(m.then.starting)}</td><td class="num mono">${money0(m.now.starting)}</td><td class="num mono ${Math.abs(startingDiff)>0.5?moneyClass(startingDiff):'mut'}">${Math.abs(startingDiff)>0.005?money0(startingDiff):'—'}</td></tr>
+      ${catRows.map(r=>{
+        const open = fcCmpOpen.has(r.catKey);
+        return `<tr data-fccmpcat="${r.catKey}"><td style="white-space:nowrap"><button class="btn ghost sm" style="padding:0 6px" aria-expanded="${open}" onclick="toggleForecastCmpCat('${r.catKey}')">${open? '▾' : '▸'}</button> ${esc(r.label)}</td><td class="num mono">${money0(r.then)}</td><td class="num mono">${money0(r.now)}</td>${dcell(r.diff)}</tr>` +
+          (open? forecastCompareAccountRows(m, r.catKey).map(a=>`<tr data-fccmpacc="${a.id}" class="mut"><td style="padding-left:34px;white-space:nowrap">${esc(a.name)}</td><td class="num mono">${a.then===null? 'not captured' : money0(a.then)}</td><td class="num mono">${a.now===null? 'not captured' : money0(a.now)}</td>${dcell(a.diff)}</tr>`).join('') : '');
+      }).join('')}</tbody>
       <tfoot>
-        <tr style="font-weight:700"><td>Closing Balance</td><td class="num mono">${money(then)}</td><td class="num mono">${money(now)}</td><td class="num mono ${moneyClass(diff)}">${money(diff)}</td></tr>
+        <tr style="font-weight:700"><td>Closing Balance</td><td class="num mono">${money(m.then.closing)}</td><td class="num mono">${money(m.now.closing)}</td><td class="num mono ${moneyClass(diff)}">${money(diff)}</td></tr>
       </tfoot></table></div>
-      ${renderForecastSnapshotTrendChart(targetMonth)}`;
+      ${all? '' : renderForecastSnapshotTrendChart(targetMonth)}`;
     }
   }
   return `<div class="row" style="gap:10px;flex-wrap:wrap">
@@ -19074,6 +19329,7 @@ function renderForecastSnapshotComparison(){
     </select></div>
     <div style="flex:1;min-width:180px"><label class="fl">Month to compare</label><select ${!snap?'disabled':''} onchange="setForecastSnapCompare(undefined, this.value, undefined, undefined)">
       ${monthOptions.map(m=>`<option value="${m}" ${targetMonth===m?'selected':''}>${esc(monthLabel(m))}</option>`).join('')}
+      ${snap? `<option value="__all" ${targetMonth==='__all'?'selected':''}>All captured months</option>` : ''}
     </select></div>
     <div style="flex:1;min-width:180px"><label class="fl">Compare against</label><select ${!snap?'disabled':''} onchange="setForecastSnapCompare(undefined, undefined, this.value, null)">
       <option value="now" ${forecastSnapCompareAgainst==='now'?'selected':''}>Current forecast</option>
@@ -19326,18 +19582,30 @@ function forecastCategoryAccounts(catKey){
 // plan/actual fallback used everywhere else on the Forecast page. Sign-flip applies to the WHOLE
 // row (historical, current month, and future) uniformly, per explicit instruction — not just the
 // future portion.
+// v5.43 (#188): one account's plan-or-actual flow for a month: the figure categoryMonthFlow adds up.
+function forecastAccountFlow(a, monthKey, currentMonth){
+  // Inactive accounts are hidden from the Forecast page and don't contribute to current/future
+  // totals — but their real historical activity (before they went inactive) stays counted in
+  // past totals for accuracy.
+  if(monthKey>=currentMonth && a.status==='Inactive') return 0;
+  const c = computeForecastCell(a, monthKey, currentMonth);
+  return Number(c.plan!==null? c.plan : (monthKey<currentMonth? c.actual : 0))||0;
+}
 function categoryMonthFlow(catKey, monthKey, currentMonth){
   let sum = 0;
-  forecastCategoryAccounts(catKey).forEach(a=>{
-    // Inactive accounts are hidden from the Forecast page and don't contribute to current/future
-    // totals — but their real historical activity (before they went inactive) stays counted in
-    // past totals for accuracy.
-    if(monthKey>=currentMonth && a.status==='Inactive') return;
-    const c = computeForecastCell(a, monthKey, currentMonth);
-    const val = c.plan!==null? c.plan : (monthKey<currentMonth? c.actual : 0);
-    sum += Number(val)||0;
-  });
+  forecastCategoryAccounts(catKey).forEach(a=>{ sum += forecastAccountFlow(a, monthKey, currentMonth); });
   return sum * categorySignMultiplier(catKey);
+}
+// v5.43 (#188): every account's flow for one month, per Forecast category, with the row's sign flip, so a
+// category's accounts add up to its row. Zeros left out to keep snapshots small.
+function forecastSnapshotAccounts(monthKey, currentMonth){
+  const out = {};
+  [...FORECAST_INFLOW_CATS, ...FORECAST_OUTFLOW_CATS].forEach(c=>{
+    const m = categorySignMultiplier(c), row = {};
+    forecastCategoryAccounts(c).forEach(a=>{ const v = forecastAccountFlow(a, monthKey, currentMonth)*m; if(Math.abs(v)>=0.005) row[a.id] = roundCents(v); });
+    if(Object.keys(row).length) out[c] = row;
+  });
+  return out;
 }
 function exportAccountCurrentBalancesCSV(){
   const accs = allExportableAccounts();
@@ -19416,7 +19684,8 @@ function buildForecastSnapshotMonths(anchorMonth, horizon){
   for(let i=0;i<horizon;i++){ months.push(mk); mk = nextMonthKeyPlain(mk); }
   // Same fix as the Closing Balance Watch widget: use the anchored chain (what the grid actually
   // shows), and wrap in the fast path so a snapshot doesn't re-scan the whole ledger per month.
-  try{ beginForecastFastPath(); return computeMonthlyCashFlow(months, todayStr().slice(0,7)); }
+  try{ beginForecastFastPath(); const cur = todayStr().slice(0,7);
+    return computeMonthlyCashFlow(months, cur).map((r,i)=>Object.assign({}, r, {accounts: forecastSnapshotAccounts(months[i], cur)})); }   // v5.43 (#188)
   finally{ endForecastFastPath(); }
 }
 async function takeForecastSnapshot(kind){
@@ -19621,15 +19890,33 @@ function renderCashFlowPanel(months, currentMonth){
 // confirm). Months planned by Provisions, Budget or a Smart Rule are not typed cells and are left alone.
 // v5.35 (#161): "Copy to how many months ahead?" Counts calendar months from the one after `m`;
 // returns the ones among `shown` (cut = asked for more than are shown), or null when cancelled.
+// v5.44 (#189): "6", "2027-06", "6/2027" or "Jun 2027" -> 'YYYY-MM'; null when it isn't a month.
+function parseMonthInput(raw){
+  const t = String(raw||'').trim();
+  let y, mo, x = t.match(/^(\d{4})-(\d{1,2})$/);
+  if(x){ y = +x[1]; mo = +x[2]; }
+  else if((x = t.match(/^(\d{1,2})\/(\d{4})$/))){ y = +x[2]; mo = +x[1]; }
+  else if((x = t.match(/^([A-Za-z]{3,})\.?\s*'?(\d{4})$/))){
+    mo = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(x[1].slice(0,3).toLowerCase())+1; y = +x[2];
+  }
+  return (y && mo>=1 && mo<=12)? y+'-'+String(mo).padStart(2,'0') : null;
+}
 function askMonthsAhead(m, shown){
-  const raw = prompt('Copy to how many months ahead? (counted from the month after '+monthLabel(m)+')', '');
+  const raw = prompt('Copy to how many months ahead, or up to which month? (e.g. 6, 2027-06 or Jun 2027; counted from the month after '+monthLabel(m)+')', '');
   if(raw===null || String(raw).trim()==='') return null;
-  const n = parseInt(raw, 10);
-  if(!(n>0)){ toast('Type a whole number of months', true); return null; }
-  const want = []; let k = m;
-  for(let i=0;i<n;i++){ k = nextMonthKeyPlain(k); want.push(k); }
+  const end = parseMonthInput(raw);
+  let want = [];
+  if(end){
+    if(end<=m){ toast('Pick a month after '+monthLabel(m), true); return null; }
+    let k = m, guard = 0;
+    while(k<end && guard<1200){ k = nextMonthKeyPlain(k); want.push(k); guard++; }
+  } else {
+    if(!/^\d+$/.test(String(raw).trim()) || !(parseInt(raw, 10)>0)){ toast('Type a number of months or a month, like 6 or Jun 2027', true); return null; }
+    const n = parseInt(raw, 10); let k = m;
+    for(let i=0;i<n;i++){ k = nextMonthKeyPlain(k); want.push(k); }
+  }
   const months = want.filter(x=>shown.includes(x));
-  return months.length? {months, cut: months.length<n} : null;
+  return months.length? {months, cut: months.length<want.length} : null;
 }
 async function fcCopyForward(accId, m, sign){
   if(blockIfSyncing()) return;
