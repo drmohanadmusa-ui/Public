@@ -597,3 +597,17 @@ Questions: Q140 secondary muscles on by default: A (rec.) the build switches it 
 Answers 2026-12-04: Q140 A, Q141 A. Items 121-126 agreed; waiting for "ship".
 
 Shipped as v5.7.0 (120-126). No SQL. Standing rule (126): any new rest advice is also added to the rotating tips (`REST_TIPS` / `MUSCLE_REST_TIPS`).
+
+
+## Batch 2026-12-17 (18): exported list, 0/2 done (after v5.7.0)
+
+| # | Comment (lightly tidied) | Type | Status |
+|---|---|---|---|
+| 127 | (his 1) Health Log: the "Sleep Hours" input text looks different from the other input boxes. | bug | question asked |
+| 128 | (his 2) Health Log: show completed days highlighted in green (mock-up needed); and a weekly metric should show only on its designated day. | change | mock-up sent, questions asked |
+
+Facts:
+- 127: confirmed in a screenshot (phone and computer). A metric with the Sleep meaning draws two small number boxes (24 px: hours, then minutes) with "h" and "min" floating in the middle; every other number metric draws one big 30 px number with its unit at the right. Same card, different type size and layout.
+- 128 (green days): the day strip already has a dot under each day: teal when "Day complete" is ticked, amber when something is logged. A day opens dark when selected. A mock-up with three green options (A soft green card + tick, B solid green, C green bar under the day) was sent in chat.
+- 128 (weekly metrics): no "how often" setting exists today. Every metric shows every day. `health_metric_defs` has no spare column to hold a weekday, so a synced weekday needs one new column (SQL), or it stays per device (no SQL).
+Questions: Q142 Sleep box: A (rec.) keep two boxes but match the others: same big size, "7 h 30 min" laid out like the other units (unit right after each number), same card height; B one box in hours with decimals (7.5), which changes how sleep is typed. Q143 which green: A, B or C from the mock-up (A rec.: soft, keeps the open day readable). Q144 what "completed" means: A (rec.) the existing "Day complete" tick; B automatic: a day turns green when every metric due that day has a value (no tick). Q145 weekly metrics: each metric gets "How often: every day / weekly on [day]" in its edit window. Storage: A (rec.) a new `weekday` column on `health_metric_defs`, synced to all devices (SQL: one additive line, I will say so in the changelog), B per device only (no SQL, set on each device). On the other days a weekly metric is hidden from the Health Log page (A rec.; its numbers still show in History on its own day), or B hidden with a "Show weekly metrics" link for entering one late. Weekly metrics are never counted as missing on other days (Day complete / the Review Pack's partial-day flag).
