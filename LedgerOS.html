@@ -641,12 +641,18 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.44.0';
+const APP_VERSION = '5.45.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.45.0', date:'2026-12-22', changes:[
+    'New JV from SMS: the lines are now grouped per purchase: card, expense, cashback on the card, cashback income (and any fee). A purchase with no cashback simply has the first two.',
+    'Change the name on any line of a purchase and its other lines follow. The cashback lines keep \u201cCashback \u00b7\u201d and the amount. A line you have already worded differently is left alone.',
+    'Tick \u201cRemember this name\u201d under a purchase and the next SMS from that shop arrives with your name (saved when you post). The list is in \ud83d\udce9 SMS \u2192 Remembered names, where you can remove any.',
+    'Dashboard: the statements that need updating are one line now, with a button to hide it until tomorrow.',
+  ]},
   {version:'5.44.0', date:'2026-12-14', changes:[
     'Budget grid: every cell you can type in has \u21e5 to copy its figure to later months. It asks how many months ahead or up to which month (for example 6, 2027-06 or Jun 2027), up to the grid end month; months planned by Provisions are skipped and counted. The \u21e5 on the Forecast grid and Real Estate asks the same way now (#189).',
     'New JV: a suggested account has a \u2713 to accept it. The account stays, and the \u201csuggested\u201d tag and amber colour go and stay gone. With two or more suggestions, \u2713 Accept all suggestions is above the lines (#190).',
@@ -4384,6 +4390,11 @@ function setDriftDismissed(key, anchorMonth){
 }
 // Over budget: hidden for that category for the rest of the month, unless it goes further over.
 let dashOverBudgetKeys = [];
+// v5.45 (#192): the grouped statements line is hidden until tomorrow, on every device.
+function dismissStaleStatements(){
+  saveUiDismissals(Object.assign({}, getUiDismissals(), {stmtStale: todayStr()}));
+  renderDashboard();
+}
 function dismissOverBudget(i){
   const k = dashOverBudgetKeys[i]; if(!k) return;
   const d = getUiDismissals(), ym = todayStr().slice(0,7);
@@ -5547,6 +5558,7 @@ function dashboardTodoItems(){
   if(planBad.length && !mrTodoHidden('conflicts', planBad)) items.push({dismiss:"mrDismissTodo('conflicts')", dismissTitle:'Hide until another account starts to disagree', tone:'warn', title:planBad.length+' account'+(planBad.length===1?' has plans':'s have plans')+' that disagree', sub:'Forecast, Budget and Provisions should match. Opens the Month review', label:'Review', onclick:"mrGoTo('mrConflicts')"});
   const smsLook = smsNeedsLookCount();   // #59
   if(smsLook) items.push({tone:'neg', title:smsLook+' SMS need'+(smsLook===1?'s':'')+' a look', sub:'Needs review or possibly missing. Opens the SMS inbox', label:'Open', onclick:"go('newjv'); openSmsInbox()"});
+  const stale = [];   // v5.45 (#192): one line for all of them
   dashboardBankAccounts().active.forEach(a=>{
     const s = bankReconState(a);
     if(s.noLimit) return;
@@ -5554,8 +5566,12 @@ function dashboardTodoItems(){
     const focus = `var el=document.getElementById('stmtBal_${a.id}'); if(el){ el.scrollIntoView({block:'center'}); el.focus(); }`;
     if(!s.hasStmt) items.push({tone:'warn', title:name+' has no statement balance', sub:'Type it in the Bank accounts table', label:'Enter', onclick:focus});
     else if(!s.reconciled) items.push({tone:'neg', title:name+' is off by '+money(s.variance), sub:'Statement vs ledger. Opens a New JV to clear it', label:'Work it off', onclick:`startReconcile(${a.id})`});
-    else if(!s.reconciledFresh) items.push({tone:'warn', title:name+' last reconciled '+(s.daysSinceStmt===null? 'on an unknown date' : s.daysSinceStmt+' day'+(s.daysSinceStmt===1?'':'s')+' ago'), sub:'Statement from '+(a.stmt_date? fmtDateShort(a.stmt_date) : '?')+'. Check a newer one', label:'Update', onclick:focus});
+    else if(!s.reconciledFresh) stale.push({date:a.stmt_date||'', focus});
   });
+  if(stale.length && getUiDismissals().stmtStale!==todayStr()){
+    const old = stale.sort((a,b)=>a.date.localeCompare(b.date))[0];
+    items.push({tone:'warn', title:stale.length+(stale.length===1?' account needs':' accounts need')+' a newer statement', sub:'Oldest statement from '+(old.date? fmtDateShort(old.date) : '?'), label:'Update', onclick:old.focus, dismiss:'dismissStaleStatements()', dismissTitle:'Hide until tomorrow'});
+  }
   const ym = todayStr().slice(0,7), obDismissed = getUiDismissals().overBudget||{};
   dashOverBudgetKeys = [];
   dashboardBudgetRows(ym).forEach(c=>{
@@ -5981,7 +5997,7 @@ function jvLineRow(l,i){
       ${i>0? `<button type="button" class="x" title="Copy description from line above" onclick="copyDescrAbove(${i})">⤴</button>` : ''}
       <button type="button" class="x" title="Clear" onclick="clearJVField(${i},'descr')">✕</button>
       <div class="acdrop" id="descrdrop_${i}"></div>
-    </div></td>
+    </div>${jvRememberHTML(l,i)}</td>
     <td><div style="display:flex;gap:4px;align-items:center">
       <input id="jvAmt_${i}" class="num" style="flex:1" type="text" inputmode="decimal" autocomplete="off" value="${l.amt===''?'':fmt2(l.amt)}"
         oninput="jvDraft.lines[${i}].amt=this.value"
@@ -5996,14 +6012,14 @@ function jvLineRow(l,i){
 function clearJVField(i, field){
   const l = jvDraft.lines[i]; if(!l) return;
   if(field==='acc'){ l.acc=''; l._q=''; l._matches=[]; l._hi=-1; const el=document.getElementById('jvAcc_'+i); if(el){ el.value=''; el.focus(); } closeAcDrop(i); }
-  else if(field==='descr'){ l.descr=''; const el=document.getElementById('jvDescr_'+i); if(el){ el.value=''; el.focus(); } }
+  else if(field==='descr'){ jvLinkDescr(i, ''); const el=document.getElementById('jvDescr_'+i); if(el){ el.value=''; el.focus(); } }
   else if(field==='amt'){ l.amt=''; const el=document.getElementById('jvAmt_'+i); if(el){ el.value=''; el.focus(); } }
   updateJVTotals();
 }
 function copyDescrAbove(i){
   if(i<1 || i>=jvDraft.lines.length) return;
   const val = jvDraft.lines[i-1].descr||'';
-  jvDraft.lines[i].descr = val;
+  jvLinkDescr(i, val);
   const el = document.getElementById('jvDescr_'+i);
   if(el) el.value = val;
   const amtEl = document.getElementById('jvAmt_'+i);
@@ -6027,12 +6043,12 @@ function copyAccAbove(i){
 // (since a debit/credit pair usually shares the same description), and when picked, fills this
 // line's amount as the reverse sign of the matched line's amount to help balance the entry.
 function jvDescrInput(i, val){
-  jvDraft.lines[i].descr = val;
+  jvLinkDescr(i, val);
   const q = val.toLowerCase().trim();
   if(!q){ jvDraft.lines[i]._descrMatches=[]; closeDescrDrop(i); return; }
   const seen = new Set(); const uniq=[];
   jvDraft.lines.forEach((l,idx)=>{
-    if(idx===i) return;
+    if(idx===i || (l.smsId && jvSmsGroup(l)===jvSmsGroup(jvDraft.lines[i]))) return;
     if(l.descr && l.descr.toLowerCase().includes(q) && !seen.has(l.descr)){ seen.add(l.descr); uniq.push(l); }
   });
   jvDraft.lines[i]._descrMatches = uniq.slice(0,8);
@@ -6062,7 +6078,7 @@ function jvDescrKey(ev,i){
 function pickDescrMatch(i, key){
   const matched = jvDraft.lines.find(l=>l.key===key);
   if(!matched) return;
-  jvDraft.lines[i].descr = matched.descr;
+  jvLinkDescr(i, matched.descr);
   const hasAmt = matched.amt!==''&&matched.amt!==null&&!isNaN(Number(matched.amt));
   const reverseAmt = hasAmt ? -Number(matched.amt) : '';
   jvDraft.lines[i].amt = reverseAmt;
@@ -6579,7 +6595,7 @@ async function saveJVDraft(){
   if(blockIfSyncing()) return;
   const lines = jvDraft.lines.filter(l=>l.acc || l.descr || l.amt!=='');
   if(!lines.length){ toast('Nothing to save yet', true); return; }
-  const draft = { id: nextDraftId(), date: jvDraft.date, lines: lines.map(l=>Object.assign({acc:l.acc, descr:l.descr||'', amt:l.amt}, l.smsId? {smsId:l.smsId} : {})), savedAt: nowISO() };
+  const draft = { id: nextDraftId(), date: jvDraft.date, lines: lines.map(l=>Object.assign({acc:l.acc, descr:l.descr||'', amt:l.amt}, l.smsId? {smsId:l.smsId} : {}, l.remName!==undefined? {remName:l.remName} : {})), savedAt: nowISO() };
   jvDrafts.push(draft);
   saveJVDraftsList();
   toast('Saved as draft — find it under 📝 Drafts'+(syncQueue.length?' (queued for sync)':''));
@@ -6644,7 +6660,7 @@ async function continueDraft(id){
   const d = jvDrafts.find(x=>x.id===id);
   if(!d) return;
   const base = d.updated_at||null;
-  jvDraft = { date: d.date, lines: d.lines.map(l=>Object.assign({key:Math.random().toString(36).slice(2), acc:l.acc, descr:l.descr, amt:l.amt, _matches:[], _hi:-1}, l.smsId? {smsId:l.smsId} : {})) };
+  jvDraft = { date: d.date, lines: d.lines.map(l=>Object.assign({key:Math.random().toString(36).slice(2), acc:l.acc, descr:l.descr, amt:l.amt, _matches:[], _hi:-1}, l.smsId? {smsId:l.smsId} : {}, l.remName!==undefined? {remName:l.remName} : {})) };
   jvDrafts = jvDrafts.filter(x=>x.id!==id);
   saveJVDraftsList();
   closeModal();
@@ -6760,9 +6776,63 @@ function smsCashbackPurchase(r){
   return cands.find(x=>at(x)===at(r)) || cands.sort((a,b)=>at(b).localeCompare(at(a)))[0] || null;
 }
 function smsDescr(r){
-  if(!smsIsCashback(r)) return r.descr;
+  if(!smsIsCashback(r)) return getSmsNames()[smsMerchantKey(r)] || r.descr;
   const p = smsCashbackPurchase(r);
-  return p? `Cashback \u00b7 ${p.descr} (${fmt2(p.amt||0)})` : 'Cashback (purchase not found)';
+  return p? `Cashback \u00b7 ${smsDescr(p)} (${fmt2(p.amt||0)})` : 'Cashback (purchase not found)';
+}
+// v5.45 (#193): merchant names he chose to keep, synced in dismissals.smsNames {merchant key: name}.
+function getSmsNames(){ return getUiDismissals().smsNames || {}; }
+let smsNamesOpen = false;
+async function smsForgetName(key){
+  const names = Object.assign({}, getSmsNames()); delete names[key];
+  const saved = saveUiDismissals(Object.assign({}, getUiDismissals(), {smsNames:names}));
+  openSmsInbox();
+  await saved;
+}
+// Saved at posting, only for lines whose "Remember this name" box he touched.
+async function smsSaveNames(lines){
+  const names = Object.assign({}, getSmsNames()); let changed = false;
+  lines.forEach(l=>{
+    const r = l.remName===undefined? null : smsRowOf(l);
+    if(!r) return;
+    const k = smsMerchantKey(r), name = jvDescrParts(l.descr).core.trim();
+    if(l.remName && name && name!==r.descr) names[k] = name; else delete names[k];
+    changed = true;
+  });
+  if(changed) await saveUiDismissals(Object.assign({}, getUiDismissals(), {smsNames:names}));
+}
+// v5.45 (#193): the lines of one purchase (its cashback SMS included) share their text.
+function smsRowOf(l){ return l && l.smsId? (D.smsInbox||[]).find(x=>x.id===Number(l.smsId)) || null : null; }
+function jvSmsGroup(l){
+  const r = smsRowOf(l); if(!r) return null;
+  const p = smsIsCashback(r)? smsCashbackPurchase(r) : null;
+  return (p||r).id;
+}
+function jvDescrParts(s){
+  const m = /^((?:Cashback|Fee|Transfer fee) \u00b7 )?([\s\S]*?)( \([\d,.]+\))?$/.exec(String(s||''));
+  const pre = m[1]||'', cb = pre.startsWith('Cashback');
+  return {pre, core: cb? m[2] : m[2]+(m[3]||''), suf: cb? (m[3]||'') : ''};
+}
+// Sets line i's description; linked lines that still had the same name follow it.
+function jvLinkDescr(i, val){
+  const l = jvDraft.lines[i], a = jvDescrParts(l.descr);
+  l.descr = val;
+  const g = jvSmsGroup(l); if(g===null) return;
+  const b = jvDescrParts(val);
+  if(a.pre!==b.pre || a.suf!==b.suf) return;
+  jvDraft.lines.forEach((o,j)=>{
+    if(j===i || jvSmsGroup(o)!==g) return;
+    const c = jvDescrParts(o.descr);
+    if(c.core!==a.core) return;
+    o.descr = c.pre+b.core+c.suf;
+    const el = document.getElementById('jvDescr_'+j); if(el) el.value = o.descr;
+  });
+}
+function jvRememberHTML(l,i){
+  const r = smsRowOf(l);
+  if(!r || smsIsCashback(r) || smsAccFor(r.counter) || !smsMerchantKey(r) || jvDraft.lines.findIndex(x=>x.smsId===l.smsId)!==i) return '';
+  const on = l.remName!==undefined? l.remName : !!getSmsNames()[smsMerchantKey(r)];
+  return `<label class="mut" style="display:flex;gap:5px;align-items:center;font-size:11px;margin-top:3px" title="The next SMS from ${esc(r.descr)} arrives with this name. Saved when you post."><input type="checkbox" class="chk" style="width:auto" data-smsrem="${i}" ${on?'checked':''} onchange="jvDraft.lines[${i}].remName=this.checked">Remember this name</label>`;
 }
 function getSmsCashbackAcc(){ const v = Number(getUiDismissals().smsCashbackAcc); return v && ACC_BY_ID[v]? v : null; }
 async function setSmsCashbackAcc(v){
@@ -6824,24 +6894,28 @@ function smsBuildJVs(groupKey){
     if(netted.has(r.id) || taken.has(r.id)) return;
     taken.add(r.id);
     const d = r.date || todayStr();
-    const day = (byDate[d] = byDate[d] || {own:[], other:[], fees:[]});
+    // v5.45 (#193): one block per purchase: card, expense, cashback on the card, cashback income, fees
+    const day = (byDate[d] = byDate[d] || new Map());
+    const key = (smsIsCashback(r) && (smsCashbackPurchase(r)||{}).id) || r.id;
+    if(!day.has(key)) day.set(key, {own:[], other:[], cbOwn:[], cbOther:[], fees:[]});
+    const b = day.get(key), own = smsIsCashback(r)? b.cbOwn : b.own, other = smsIsCashback(r)? b.cbOther : b.other;
     const signed = smsSigned(r);
     const descr = smsDescr(r);
-    day.own.push(L(accA, descr, signed, r.id));
+    own.push(L(accA, descr, signed, r.id));
     const accB = smsAccFor(r.counter);
     if(accB && accB!==accA){
       const p = smsFindPartner(r, accA, accB, pool, taken);
       if(p){
         taken.add(p.id);
         const pSigned = smsSigned(p);
-        day.other.push(L(accB, p.descr || r.descr, pSigned, p.id));
+        other.push(L(accB, p.descr || r.descr, pSigned, p.id));
         const diff = smsR2(-(signed + pSigned));
-        if(Math.abs(diff)>=0.005) day.fees.push(L('', 'Transfer fee · '+r.descr, diff, r.id));
-      } else day.other.push(L(accB, r.descr, signed===null? null : -signed, r.id));
-    } else { const sug = smsIsCashback(r)? null : smsSuggestAcc(r, mem); day.other.push(L(smsIsCashback(r)? (getSmsCashbackAcc()||'') : (sug? sug.acc : ''), descr, signed===null? null : -signed, r.id)); }
-    if(r.fee && r.fee>0){ day.own.push(L(accA, 'Fee · '+r.descr, -r.fee, r.id)); day.fees.push(L('', 'Fee · '+r.descr, r.fee, r.id)); }
+        if(Math.abs(diff)>=0.005) b.fees.push(L('', 'Transfer fee · '+descr, diff, r.id));
+      } else other.push(L(accB, r.descr, signed===null? null : -signed, r.id));
+    } else { const sug = smsIsCashback(r)? null : smsSuggestAcc(r, mem); other.push(L(smsIsCashback(r)? (getSmsCashbackAcc()||'') : (sug? sug.acc : ''), descr, signed===null? null : -signed, r.id)); }
+    if(r.fee && r.fee>0) b.fees.push(L(accA, 'Fee · '+descr, -r.fee, r.id), L('', 'Fee · '+descr, r.fee, r.id));
   });
-  return {jvs: Object.keys(byDate).sort().map(d=>({date:d, lines:[...byDate[d].own, ...byDate[d].other, ...byDate[d].fees]})), netted:[...netted], group:g};
+  return {jvs: Object.keys(byDate).sort().map(d=>({date:d, lines:[...byDate[d].values()].flatMap(b=>[...b.own, ...b.other, ...b.cbOwn, ...b.cbOther, ...b.fees])})), netted:[...netted], group:g};
 }
 async function smsSetStatus(ids, status, jv){
   const set = new Set(ids.map(Number));
@@ -7194,6 +7268,8 @@ function openSmsInbox(){
     ${matched.length? `<details style="margin-top:12px" id="smsMatchedList"><summary class="btn ghost sm" style="display:inline-block">Cleared automatically (${matched.length})</summary>
       <div class="mut" style="font-size:11.5px;margin:6px 0">Transfer SMS already in a posted JV (the other bank\u2019s SMS booked this side), so they were not posted again.</div>
       <table><tbody>${matched.map(s=>smsRowHTML(s, `<span class="mut" style="font-size:11px">in JV #${esc(String(s.jv||''))}</span> <button class="btn ghost sm" onclick="smsUndoAutoClear(${s.id})">Undo</button>`)).join('')}</tbody></table></details>` : ''}
+    ${Object.keys(getSmsNames()).length? `<details style="margin-top:12px" ${smsNamesOpen?'open':''} ontoggle="smsNamesOpen=this.open"><summary>\ud83c\udff7 Remembered names (${Object.keys(getSmsNames()).length})</summary>
+      <table id="smsNames"><tbody>${Object.entries(getSmsNames()).sort().map(([k,n])=>`<tr><td class="mut">${esc(k)}</td><td>${esc(n)}</td><td style="text-align:right"><button class="x" title="Forget this name" aria-label="Forget this name" onclick="smsForgetName(${esc(JSON.stringify(k))})">\u2715</button></td></tr>`).join('')}</tbody></table></details>` : ''}
     <div style="margin-top:12px"><button class="btn ghost sm" id="smsMapToggle" onclick="smsMapOpen=!smsMapOpen; openSmsInbox()">${smsMapOpen? '▾' : '▸'} 🔗 Numbers & accounts (${Object.keys(getSmsMap()).length})</button>
       ${smsMapOpen? smsMapHTML() : ''}</div>
     <div style="margin-top:12px"><button class="btn ghost sm" id="smsDoneToggle" onclick="smsDoneOpen=!smsDoneOpen; openSmsInbox()">${smsDoneOpen? '▾' : '▸'} Done (${done.length})</button>
@@ -7237,6 +7313,7 @@ async function postJV(){
     }
     const smsIds = [...new Set(lines.map(l=>Number(l.smsId)).filter(Boolean))];
     if(smsIds.length){ try{ await smsSetStatus(smsIds, 'posted', jv); }catch(e){ logActivity('error', 'Posted JV #'+jv+' but could not mark its SMS as posted: '+e); } }
+    try{ await smsSaveNames(lines); }catch(e){ logActivity('error', 'Posted JV #'+jv+' but could not save the merchant names: '+e); }
     toast('JV #'+jv+' posted ✓'+(smsIds.length? ' · '+smsIds.length+' SMS done' : '')+(syncQueue.length? ' (queued for sync)':''));
     logActivity('action', 'Posted JV #'+jv+' ('+lines.length+' lines, net '+money(total)+')');
     if(smsIds.length){ try{ await smsAutoClear(); }catch(e){ logActivity('error', 'SMS auto-clear after JV #'+jv+' failed: '+e); } }

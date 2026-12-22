@@ -8179,6 +8179,9 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV544BudgetQuickCopy();
   await testV544AcceptSuggestion();
   await testV544RowHighlight();
+  await testV545LinkedPurchaseLines();
+  await testV545RememberedNames();
+  await testV545StaleStatementsOneLine();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -8433,7 +8436,7 @@ async function testThingsThatNeedYouList(){
   const items = sb.dashboardTodoItems();
   const t = items.map(i=>i.title);
   assert(t.some(x=>/Acc 10101 is off by -250\.50/.test(x)) && items.find(i=>/off by/.test(i.title)).onclick==='startReconcile(10101)', 'An unreconciled account is listed and opens a reconciliation');
-  assert(t.some(x=>/Acc 10102 last reconciled 37 days ago/.test(x)), 'A stale reconciliation is listed');
+  assert(t.filter(x=>/1 account needs a newer statement/.test(x)).length===1, 'v5.45 (#192): stale reconciliations are one line');
   assert(t.some(x=>/New bank has no statement balance/.test(x)), 'An account with no statement is listed');
   assert(!t.some(x=>/Old bank|10199/.test(x)), 'Inactive accounts and Working Capital are left out');
   assert(t.some(x=>/Living is over budget by 300\.00/.test(x)), 'An over-budget category is listed');
@@ -10027,8 +10030,8 @@ async function testV57SmsJvKeepsTheAccountsLinesTogether(){
   await sb.__map({'1111':10101});
   const lines = sb.smsBuildJVs('a:10101').jvs[0].lines;
   const sig = lines.map(l=>(l.acc||'?')+':'+l.amt).join(' ');
-  assert(sig==='10101:-88.1 10101:-2 10101:1.25 ?:88.1 ?:-1.25 ?:2',
-    'Card lines first (purchase, its fee, cashback), then the other halves in the same order, fee other half last; got ' + sig);
+  assert(sig==='10101:-88.1 ?:88.1 10101:1.25 ?:-1.25 10101:-2 ?:2',
+    'v5.45: one block per purchase: card, expense, cashback on the card, cashback income, then the fee; got ' + sig);
   assert(Math.abs(lines.reduce((s,l)=>s+Number(l.amt),0))<0.005, 'Still balances');
 }
 async function testV57SmsTransferPartnerAndFeeGoAfterTheAccountsLines(){
@@ -10039,7 +10042,7 @@ async function testV57SmsTransferPartnerAndFeeGoAfterTheAccountsLines(){
   await sb.__map({'A debit':10101, '0101':10101, '2222':10102});
   const lines = sb.smsBuildJVs('a:10101').jvs[0].lines;
   const sig = lines.map(l=>(l.acc||'?')+':'+l.amt).join(' ');
-  assert(sig==='10101:-500.5 10101:-20 10102:500 ?:20 ?:0.5', 'Own account first; the other bank as the other half; the transfer fee at the bottom; got ' + sig);
+  assert(sig==='10101:-500.5 10102:500 ?:0.5 10101:-20 ?:20', 'v5.45: each SMS keeps its lines together (transfer, partner, fee difference), then the next; got ' + sig);
 }
 async function testV57SmsNumbersAndAccountsCanBeChanged(){
   const sb = smsSandbox(); const D = vm.runInContext('D', sb), R = sb.__R;
@@ -13346,4 +13349,75 @@ async function testV544RowHighlight(){
   const pnl = String(vm.runInContext('renderPnL', makeSandbox()));
   assert((pnl.match(/<table class="row-hl"/g)||[]).length===2, '#191: P&L Income and Expenses tables take the highlight');
   assert(/const gridTable = [^\n]*<table class="row-hl"/.test(html), '#191: Real Estate grid takes the highlight');
+}
+
+function v545Sandbox(){
+  const sb = smsSandbox(); const D = vm.runInContext('D', sb), R = sb.__R;
+  D.smsInbox.push(R(1, {descr:'GRN MART', amt:40}), R(2, {descr:'Cashback', kind:'Cashback', amt:0.5, side:'Dr'}), R(3, {descr:'RIDE APP', amt:18, time:'11:00'}));
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  sb.__set('screen', 'newjv');
+  return {sb, D, R};
+}
+async function testV545LinkedPurchaseLines(){
+  const {sb} = v545Sandbox();
+  await sb.__map({'1111':10101});
+  await sb.smsCreateJVs('a:10101', true);
+  const jv = () => vm.runInContext('jvDraft', sb).lines;
+  const d = () => jv().map(l=>l.descr);
+  assert(jv().map(l=>l.smsId).join()==='1,1,2,2,3,3', '#193: card, expense, cashback, cashback income, then the next purchase; got ' + jv().map(l=>l.smsId).join());
+  sb.renderNewJV();
+  sb.jvDescrInput(1, 'Green Mart');
+  const cb = 'Cashback \u00b7 Green Mart (40.00)';
+  assert(d()[0]==='Green Mart' && d()[2]===cb && d()[3]===cb && d()[4]==='RIDE APP', '#193: the purchase lines follow, the next purchase does not; got ' + d().join('|'));
+  const el = sb.document.getElementById('jvDescr_2');
+  assert(el && el.value===cb, '#193: the other inputs change on screen');
+  sb.jvDescrInput(2, 'Cashback \u00b7 Green Mart weekly (40.00)');
+  assert(d()[0]==='Green Mart weekly' && d()[1]==='Green Mart weekly', '#193: editing inside a cashback line updates the card and expense lines');
+  sb.jvDescrInput(3, 'my own words');
+  assert(d()[0]==='Green Mart weekly' && d()[2]==='Cashback \u00b7 Green Mart weekly (40.00)', '#193: breaking the cashback shape changes only that line');
+  sb.jvDescrInput(0, 'Shop');
+  assert(d()[1]==='Shop' && d()[3]==='my own words', '#193: a line worded differently is left alone');
+  sb.clearJVField(0, 'descr');
+  sb.jvDescrInput(0, 'New');
+  assert(d()[1]==='New', '#193: clearing and retyping still carries over');
+}
+async function testV545RememberedNames(){
+  const {sb, D, R} = v545Sandbox();
+  await sb.__map({'1111':10101});
+  await sb.smsCreateJVs('a:10101', true);
+  const jv = () => vm.runInContext('jvDraft', sb).lines;
+  const html = i => sb.jvLineRow(jv()[i], i);
+  assert(/data-smsrem="0"/.test(html(0)) && !/data-smsrem/.test(html(1)) && !/data-smsrem/.test(html(2)) && /data-smsrem="4"/.test(html(4)) && !/ checked onchange/.test(html(0)), '#193: one unticked box per purchase');
+  sb.jvDescrInput(0, 'Green Mart');
+  jv()[0].remName = true;
+  sb.jvDescrInput(4, 'Ride with Sam');   // a one-off note, box not ticked
+  await sb.saveJVDraft();
+  const saved = vm.runInContext('jvDrafts', sb)[0];
+  assert(saved && saved.lines[0].remName===true, '#193: the tick is kept in a draft');
+  await sb.continueDraft(saved.id);
+  jv().forEach(l=>{ if(!l.acc) l.acc = '60102'; });
+  await sb.postJV();
+  const names = sb.getSmsNames();
+  assert(names['grn mart']==='Green Mart' && !('ride app' in names), '#193: only the ticked name is saved; got ' + JSON.stringify(names));
+  D.smsInbox.push(R(4, {descr:'GRN MART', amt:10, date:'2026-11-12'}));
+  const next = sb.smsBuildJVs('a:10101').jvs[0].lines;
+  assert(next[0].descr==='Green Mart' && next[1].descr==='Green Mart', '#193: the next SMS from that shop arrives renamed');
+  sb.openSmsInbox();
+  assert(/Remembered names \(1\)/.test(sb.document.getElementById('modalRoot').textContent), '#193: listed in the SMS inbox');
+  await sb.smsForgetName('grn mart');
+  assert(sb.smsBuildJVs('a:10101').jvs[0].lines[0].descr==='GRN MART', '#193: forgetting a name brings the SMS text back');
+}
+async function testV545StaleStatementsOneLine(){
+  const sb = dashSandbox(); const D = vm.runInContext('D', sb);
+  D.accounts.push({id:10103, name:'Third', category:'Bank Accounts', status:'Active', acc_type:'Individual Account'});
+  sb.rebuildIndex();
+  [10101, 10102, 10103].forEach((id,i)=>{ const a = D.accounts.find(x=>x.id===id); a.stmt_balance = sb.accountBalance(id); a.stmt_date = '2026-10-0'+(3-i); });
+  const line = () => sb.dashboardTodoItems().filter(x=>/newer statement|last reconciled/.test(x.title));
+  let l = line();
+  assert(l.length===1 && l[0].title==='3 accounts need a newer statement' && /stmtBal_10103/.test(l[0].onclick), '#192: one line, opening the oldest statement box; got ' + JSON.stringify(l.map(x=>x.title)));
+  assert(l[0] && l[0].dismiss==='dismissStaleStatements()', '#192: it has Dismiss');
+  sb.dismissStaleStatements();
+  assert(line().length===0, '#192: hidden for today');
+  sb.__set('todayStr', ()=>'2999-01-01');
+  assert(line().length===1, '#192: back the next day');
 }
