@@ -8182,6 +8182,7 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV545LinkedPurchaseLines();
   await testV545RememberedNames();
   await testV545StaleStatementsOneLine();
+  await testV5461TemplateAmountWidth();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -13418,6 +13419,16 @@ async function testV545RememberedNames(){
   await sb.smsRememberName(0);
   await sb.smsForgetName('grn mart');
   assert(sb.smsBuildJVs('a:10101').jvs[0].lines[0].descr==='GRN MART', '#193: forgetting a name brings the SMS text back');
+}
+// v5.46.1 (#196): Edit Template gives the Amount column room for the figure and the Smart button.
+async function testV5461TemplateAmountWidth(){
+  const sb = makeSandbox();
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  sb.openTemplateModal();
+  const ths = [...sb.document.querySelectorAll('#modalRoot table.jv-lines thead th')].map(t=>t.getAttribute('style')||'');
+  const pct = s => { const m = /width:(\d+)%/.exec(s); return m? Number(m[1]) : null; };
+  assert(ths.length===5 && pct(ths[3])>=24 && pct(ths[1])+pct(ths[2])+pct(ths[3])<=90, '#196: Amount is at least 24% and the three columns leave room for the rest; got ' + JSON.stringify(ths));
+  assert(/width:1%/.test(ths[4]), '#196: the remove column only takes the width of its buttons');
 }
 async function testV545StaleStatementsOneLine(){
   const sb = dashSandbox(); const D = vm.runInContext('D', sb);
