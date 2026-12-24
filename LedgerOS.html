@@ -641,12 +641,16 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.45.0';
+const APP_VERSION = '5.46.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.46.0', date:'2026-12-24', changes:[
+    '\u201cRemember this name\u201d under an SMS purchase in New JV is now a button: it opens a small window where you type the name to remember for that shop (filled in with the shop\u2019s name, or the name already remembered). It is saved when you press OK; each line\u2019s own description and account stay yours to change. Leave the box empty to forget the name.',
+    'SMS JVs with several purchases are now in blocks: all the bank or card lines first, then all the expense lines, then the cashback lines (card side, then cashback income), with fees last.'
+  ]},
   {version:'5.45.0', date:'2026-12-22', changes:[
     'New JV from SMS: the lines are now grouped per purchase: card, expense, cashback on the card, cashback income (and any fee). A purchase with no cashback simply has the first two.',
     'Change the name on any line of a purchase and its other lines follow. The cashback lines keep \u201cCashback \u00b7\u201d and the amount. A line you have already worded differently is left alone.',
@@ -6595,7 +6599,7 @@ async function saveJVDraft(){
   if(blockIfSyncing()) return;
   const lines = jvDraft.lines.filter(l=>l.acc || l.descr || l.amt!=='');
   if(!lines.length){ toast('Nothing to save yet', true); return; }
-  const draft = { id: nextDraftId(), date: jvDraft.date, lines: lines.map(l=>Object.assign({acc:l.acc, descr:l.descr||'', amt:l.amt}, l.smsId? {smsId:l.smsId} : {}, l.remName!==undefined? {remName:l.remName} : {})), savedAt: nowISO() };
+  const draft = { id: nextDraftId(), date: jvDraft.date, lines: lines.map(l=>Object.assign({acc:l.acc, descr:l.descr||'', amt:l.amt}, l.smsId? {smsId:l.smsId} : {})), savedAt: nowISO() };
   jvDrafts.push(draft);
   saveJVDraftsList();
   toast('Saved as draft — find it under 📝 Drafts'+(syncQueue.length?' (queued for sync)':''));
@@ -6660,7 +6664,7 @@ async function continueDraft(id){
   const d = jvDrafts.find(x=>x.id===id);
   if(!d) return;
   const base = d.updated_at||null;
-  jvDraft = { date: d.date, lines: d.lines.map(l=>Object.assign({key:Math.random().toString(36).slice(2), acc:l.acc, descr:l.descr, amt:l.amt, _matches:[], _hi:-1}, l.smsId? {smsId:l.smsId} : {}, l.remName!==undefined? {remName:l.remName} : {})) };
+  jvDraft = { date: d.date, lines: d.lines.map(l=>Object.assign({key:Math.random().toString(36).slice(2), acc:l.acc, descr:l.descr, amt:l.amt, _matches:[], _hi:-1}, l.smsId? {smsId:l.smsId} : {})) };
   jvDrafts = jvDrafts.filter(x=>x.id!==id);
   saveJVDraftsList();
   closeModal();
@@ -6789,17 +6793,17 @@ async function smsForgetName(key){
   openSmsInbox();
   await saved;
 }
-// Saved at posting, only for lines whose "Remember this name" box he touched.
-async function smsSaveNames(lines){
-  const names = Object.assign({}, getSmsNames()); let changed = false;
-  lines.forEach(l=>{
-    const r = l.remName===undefined? null : smsRowOf(l);
-    if(!r) return;
-    const k = smsMerchantKey(r), name = jvDescrParts(l.descr).core.trim();
-    if(l.remName && name && name!==r.descr) names[k] = name; else delete names[k];
-    changed = true;
-  });
-  if(changed) await saveUiDismissals(Object.assign({}, getUiDismissals(), {smsNames:names}));
+// v5.46 (#194): the button asks for the name to keep for this shop and saves it straight away (empty = forget).
+async function smsRememberName(i){
+  const r = smsRowOf(jvDraft.lines[i]); if(!r) return;
+  const k = smsMerchantKey(r), names = Object.assign({}, getSmsNames());
+  const v = prompt('Name to remember for '+r.descr+' (the next SMS from this shop arrives with it; leave empty to forget)', names[k] || r.descr);
+  if(v===null) return;
+  const name = v.trim();
+  if(name && name!==r.descr) names[k] = name; else delete names[k];
+  const btn = document.querySelector(`[data-smsrem="${i}"]`); if(btn) btn.outerHTML = jvRememberHTML(jvDraft.lines[i], i, names);
+  await saveUiDismissals(Object.assign({}, getUiDismissals(), {smsNames:names}));
+  toast(names[k]? 'Remembered: '+r.descr+' \u2192 '+names[k] : 'Name forgotten for '+r.descr);
 }
 // v5.45 (#193): the lines of one purchase (its cashback SMS included) share their text.
 function smsRowOf(l){ return l && l.smsId? (D.smsInbox||[]).find(x=>x.id===Number(l.smsId)) || null : null; }
@@ -6828,11 +6832,11 @@ function jvLinkDescr(i, val){
     const el = document.getElementById('jvDescr_'+j); if(el) el.value = o.descr;
   });
 }
-function jvRememberHTML(l,i){
+function jvRememberHTML(l,i,names){
   const r = smsRowOf(l);
   if(!r || smsIsCashback(r) || smsAccFor(r.counter) || !smsMerchantKey(r) || jvDraft.lines.findIndex(x=>x.smsId===l.smsId)!==i) return '';
-  const on = l.remName!==undefined? l.remName : !!getSmsNames()[smsMerchantKey(r)];
-  return `<label class="mut" style="display:flex;gap:5px;align-items:center;font-size:11px;margin-top:3px" title="The next SMS from ${esc(r.descr)} arrives with this name. Saved when you post."><input type="checkbox" class="chk" style="width:auto" data-smsrem="${i}" ${on?'checked':''} onchange="jvDraft.lines[${i}].remName=this.checked">Remember this name</label>`;
+  const kept = (names || getSmsNames())[smsMerchantKey(r)];
+  return `<button type="button" class="btn ghost sm" data-smsrem="${i}" style="font-size:11px;margin-top:3px" title="Type the name the next SMS from ${esc(r.descr)} should arrive with" onclick="smsRememberName(${i})">\ud83c\udff7 ${kept? 'Remembered as '+esc(kept)+' \u270e' : 'Remember this name\u2026'}</button>`;
 }
 function getSmsCashbackAcc(){ const v = Number(getUiDismissals().smsCashbackAcc); return v && ACC_BY_ID[v]? v : null; }
 async function setSmsCashbackAcc(v){
@@ -6894,7 +6898,7 @@ function smsBuildJVs(groupKey){
     if(netted.has(r.id) || taken.has(r.id)) return;
     taken.add(r.id);
     const d = r.date || todayStr();
-    // v5.45 (#193): one block per purchase: card, expense, cashback on the card, cashback income, fees
+    // v5.46 (#195): collected per purchase, laid out by kind: all card lines, all expense, cashback card side, cashback income, fees
     const day = (byDate[d] = byDate[d] || new Map());
     const key = (smsIsCashback(r) && (smsCashbackPurchase(r)||{}).id) || r.id;
     if(!day.has(key)) day.set(key, {own:[], other:[], cbOwn:[], cbOther:[], fees:[]});
@@ -6915,7 +6919,7 @@ function smsBuildJVs(groupKey){
     } else { const sug = smsIsCashback(r)? null : smsSuggestAcc(r, mem); other.push(L(smsIsCashback(r)? (getSmsCashbackAcc()||'') : (sug? sug.acc : ''), descr, signed===null? null : -signed, r.id)); }
     if(r.fee && r.fee>0) b.fees.push(L(accA, 'Fee · '+descr, -r.fee, r.id), L('', 'Fee · '+descr, r.fee, r.id));
   });
-  return {jvs: Object.keys(byDate).sort().map(d=>({date:d, lines:[...byDate[d].values()].flatMap(b=>[...b.own, ...b.other, ...b.cbOwn, ...b.cbOther, ...b.fees])})), netted:[...netted], group:g};
+  return {jvs: Object.keys(byDate).sort().map(d=>({date:d, lines:['own','other','cbOwn','cbOther','fees'].flatMap(k=>[...byDate[d].values()].flatMap(b=>b[k]))})), netted:[...netted], group:g};
 }
 async function smsSetStatus(ids, status, jv){
   const set = new Set(ids.map(Number));
@@ -7313,7 +7317,6 @@ async function postJV(){
     }
     const smsIds = [...new Set(lines.map(l=>Number(l.smsId)).filter(Boolean))];
     if(smsIds.length){ try{ await smsSetStatus(smsIds, 'posted', jv); }catch(e){ logActivity('error', 'Posted JV #'+jv+' but could not mark its SMS as posted: '+e); } }
-    try{ await smsSaveNames(lines); }catch(e){ logActivity('error', 'Posted JV #'+jv+' but could not save the merchant names: '+e); }
     toast('JV #'+jv+' posted ✓'+(smsIds.length? ' · '+smsIds.length+' SMS done' : '')+(syncQueue.length? ' (queued for sync)':''));
     logActivity('action', 'Posted JV #'+jv+' ('+lines.length+' lines, net '+money(total)+')');
     if(smsIds.length){ try{ await smsAutoClear(); }catch(e){ logActivity('error', 'SMS auto-clear after JV #'+jv+' failed: '+e); } }
