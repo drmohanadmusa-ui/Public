@@ -10042,7 +10042,7 @@ async function testV57SmsTransferPartnerAndFeeGoAfterTheAccountsLines(){
   await sb.__map({'A debit':10101, '0101':10101, '2222':10102});
   const lines = sb.smsBuildJVs('a:10101').jvs[0].lines;
   const sig = lines.map(l=>(l.acc||'?')+':'+l.amt).join(' ');
-  assert(sig==='10101:-500.5 10102:500 ?:0.5 10101:-20 ?:20', 'v5.45: each SMS keeps its lines together (transfer, partner, fee difference), then the next; got ' + sig);
+  assert(sig==='10101:-500.5 10101:-20 10102:500 ?:20 ?:0.5', 'v5.46 (#195): the account\'s lines first, then the other halves, the fee difference last; got ' + sig);
 }
 async function testV57SmsNumbersAndAccountsCanBeChanged(){
   const sb = smsSandbox(); const D = vm.runInContext('D', sb), R = sb.__R;
@@ -13364,22 +13364,23 @@ async function testV545LinkedPurchaseLines(){
   await sb.smsCreateJVs('a:10101', true);
   const jv = () => vm.runInContext('jvDraft', sb).lines;
   const d = () => jv().map(l=>l.descr);
-  assert(jv().map(l=>l.smsId).join()==='1,1,2,2,3,3', '#193: card, expense, cashback, cashback income, then the next purchase; got ' + jv().map(l=>l.smsId).join());
+  const acc = () => jv().map(l=>l.acc).join();
+  assert(jv().map(l=>l.smsId).join()==='1,3,1,3,2,2' && /^10101,10101,/.test(acc()), '#195: all card lines, then all expense lines, then cashback card side and cashback income; got ' + jv().map(l=>l.smsId).join() + ' / ' + acc());
   sb.renderNewJV();
-  sb.jvDescrInput(1, 'Green Mart');
+  sb.jvDescrInput(2, 'Green Mart');
   const cb = 'Cashback \u00b7 Green Mart (40.00)';
-  assert(d()[0]==='Green Mart' && d()[2]===cb && d()[3]===cb && d()[4]==='RIDE APP', '#193: the purchase lines follow, the next purchase does not; got ' + d().join('|'));
-  const el = sb.document.getElementById('jvDescr_2');
+  assert(d()[0]==='Green Mart' && d()[4]===cb && d()[5]===cb && d()[1]==='RIDE APP' && d()[3]==='RIDE APP', '#193: the purchase lines follow across the blocks, the next purchase does not; got ' + d().join('|'));
+  const el = sb.document.getElementById('jvDescr_4');
   assert(el && el.value===cb, '#193: the other inputs change on screen');
-  sb.jvDescrInput(2, 'Cashback \u00b7 Green Mart weekly (40.00)');
-  assert(d()[0]==='Green Mart weekly' && d()[1]==='Green Mart weekly', '#193: editing inside a cashback line updates the card and expense lines');
-  sb.jvDescrInput(3, 'my own words');
-  assert(d()[0]==='Green Mart weekly' && d()[2]==='Cashback \u00b7 Green Mart weekly (40.00)', '#193: breaking the cashback shape changes only that line');
+  sb.jvDescrInput(4, 'Cashback \u00b7 Green Mart weekly (40.00)');
+  assert(d()[0]==='Green Mart weekly' && d()[2]==='Green Mart weekly', '#193: editing inside a cashback line updates the card and expense lines');
+  sb.jvDescrInput(5, 'my own words');
+  assert(d()[0]==='Green Mart weekly' && d()[4]==='Cashback \u00b7 Green Mart weekly (40.00)', '#193: breaking the cashback shape changes only that line');
   sb.jvDescrInput(0, 'Shop');
-  assert(d()[1]==='Shop' && d()[3]==='my own words', '#193: a line worded differently is left alone');
+  assert(d()[2]==='Shop' && d()[5]==='my own words', '#193: a line worded differently is left alone');
   sb.clearJVField(0, 'descr');
   sb.jvDescrInput(0, 'New');
-  assert(d()[1]==='New', '#193: clearing and retyping still carries over');
+  assert(d()[2]==='New', '#193: clearing and retyping still carries over');
 }
 async function testV545RememberedNames(){
   const {sb, D, R} = v545Sandbox();
@@ -13387,23 +13388,34 @@ async function testV545RememberedNames(){
   await sb.smsCreateJVs('a:10101', true);
   const jv = () => vm.runInContext('jvDraft', sb).lines;
   const html = i => sb.jvLineRow(jv()[i], i);
-  assert(/data-smsrem="0"/.test(html(0)) && !/data-smsrem/.test(html(1)) && !/data-smsrem/.test(html(2)) && /data-smsrem="4"/.test(html(4)) && !/ checked onchange/.test(html(0)), '#193: one unticked box per purchase');
-  sb.jvDescrInput(0, 'Green Mart');
-  jv()[0].remName = true;
-  sb.jvDescrInput(4, 'Ride with Sam');   // a one-off note, box not ticked
+  assert(/<button[^>]*data-smsrem="0"[^>]*onclick="smsRememberName\(0\)"/.test(html(0)) && /data-smsrem="1"/.test(html(1)) && [2,3,4,5].every(i=>!/data-smsrem/.test(html(i))) && !/type="checkbox"[^>]*data-smsrem/.test(html(0)), '#194: one Remember button per purchase, no tick box');
+  sb.renderNewJV();
+  let asked = '';
+  sb.prompt = (q, d)=>{ asked = q+'|'+d; return '  HHR  '; };
+  sb.jvDescrInput(0, 'Ticket for two');
+  await sb.smsRememberName(0);
+  assert(/for GRN MART /.test(asked) && /\|GRN MART$/.test(asked), '#194: the window is filled with the shop name as the SMS gives it; got ' + asked);
+  assert(sb.getSmsNames()['grn mart']==='HHR' && jv()[0].descr==='Ticket for two', '#194: the typed name is saved straight away; the line keeps its own description; got ' + JSON.stringify(sb.getSmsNames()));
+  const btn = sb.document.querySelector('[data-smsrem="0"]');
+  assert(btn && /Remembered as HHR/.test(btn.textContent), '#194: the button shows the remembered name');
+  sb.prompt = (q, d)=>{ asked = d; return null; };
+  await sb.smsRememberName(0);
+  assert(asked==='HHR' && sb.getSmsNames()['grn mart']==='HHR', '#194: the window opens with the remembered name; Cancel changes nothing');
   await sb.saveJVDraft();
   const saved = vm.runInContext('jvDrafts', sb)[0];
-  assert(saved && saved.lines[0].remName===true, '#193: the tick is kept in a draft');
-  await sb.continueDraft(saved.id);
-  jv().forEach(l=>{ if(!l.acc) l.acc = '60102'; });
-  await sb.postJV();
-  const names = sb.getSmsNames();
-  assert(names['grn mart']==='Green Mart' && !('ride app' in names), '#193: only the ticked name is saved; got ' + JSON.stringify(names));
+  assert(saved && saved.lines.every(l=>!('remName' in l)), '#194: drafts no longer carry a tick');
   D.smsInbox.push(R(4, {descr:'GRN MART', amt:10, date:'2026-11-12'}));
-  const next = sb.smsBuildJVs('a:10101').jvs[0].lines;
-  assert(next[0].descr==='Green Mart' && next[1].descr==='Green Mart', '#193: the next SMS from that shop arrives renamed');
+  const next = sb.smsBuildJVs('a:10101').jvs.find(j=>j.lines.some(l=>l.smsId===4));
+  assert(next && next.lines.filter(l=>l.smsId===4).every(l=>l.descr==='HHR'), '#193: the next SMS from that shop arrives renamed');
   sb.openSmsInbox();
   assert(/Remembered names \(1\)/.test(sb.document.getElementById('modalRoot').textContent), '#193: listed in the SMS inbox');
+  await sb.continueDraft(saved.id);
+  sb.renderNewJV();
+  sb.prompt = ()=>'';
+  await sb.smsRememberName(0);
+  assert(!('grn mart' in sb.getSmsNames()), '#194: an empty box forgets the name');
+  sb.prompt = ()=>'HHR';
+  await sb.smsRememberName(0);
   await sb.smsForgetName('grn mart');
   assert(sb.smsBuildJVs('a:10101').jvs[0].lines[0].descr==='GRN MART', '#193: forgetting a name brings the SMS text back');
 }
