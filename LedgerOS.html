@@ -641,12 +641,15 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.46.0';
+const APP_VERSION = '5.46.1';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.46.1', date:'2026-12-24', changes:[
+    'Edit Template: the Amount box is wider, so the whole figure shows next to the \u26a1 Smart button; the \u2715 column no longer takes the spare room.'
+  ]},
   {version:'5.46.0', date:'2026-12-24', changes:[
     '\u201cRemember this name\u201d under an SMS purchase in New JV is now a button: it opens a small window where you type the name to remember for that shop (filled in with the shop\u2019s name, or the name already remembered). It is saved when you press OK; each line\u2019s own description and account stay yours to change. Leave the box empty to forget the name.',
     'SMS JVs with several purchases are now in blocks: all the bank or card lines first, then all the expense lines, then the cashback lines (card side, then cashback income), with fees last.'
@@ -21151,7 +21154,7 @@ function renderTemplateModal(){
     <h3>${t.id?'Edit Template':'New Template'}</h3>
     <label class="fl">Template Name</label><input id="tplName" value="${esc(t.name)}" placeholder="e.g. Month Start JV - Fixed Charges" style="margin-bottom:12px">
     <div class="mut" style="font-size:11px;margin-bottom:8px">Check two or more lines and click "Group Selected" to box them together — a reminder that they belong to the same transaction. Each group must net to zero before the template can be saved.</div>
-    <table class="jv-lines"><thead><tr><th style="width:28px"></th><th style="width:30%">Account</th><th style="width:34%">Description</th><th style="width:16%">Amount</th><th></th></tr></thead>
+    <table class="jv-lines"><thead><tr><th style="width:28px"></th><th style="width:28%">Account</th><th style="width:30%">Description</th><th style="width:26%">Amount</th><th style="width:1%;white-space:nowrap"></th></tr></thead>
     <tbody>${rows}</tbody></table>
     <div class="row noprint" style="margin-top:10px">
       <button class="btn ghost sm" onclick="window._tplDraft.lines.push({acc:'',descr:'',amt:'',_matches:[],_hi:-1,_q:''}); renderTemplateModal()">+ Add line</button>
