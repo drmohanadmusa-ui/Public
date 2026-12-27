@@ -641,12 +641,17 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.46.1';
+const APP_VERSION = '5.47.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.47.0', date:'2026-12-27', changes:[
+    'New JV: the \ud83c\udff7 Remember this name button is now a small tag inside the description box, at its right edge, so SMS lines are the same height as the rest. It turns the accent colour once a name is remembered; hover to see the name (#197).',
+    'New JV: a suggested account has only a yellow outline (no amber fill, one shade for every suggestion) and a small \u2713 inside the box to accept it. \u201cSuggested\u201d is in the tooltip, and every account box is now the same width (#198).',
+    'SMS: a cashback is named after a purchase on the same card only when that purchase SMS is within 2 minutes of it. Otherwise it says \u201cCashback (purchase SMS missing)\u201d instead of borrowing an earlier shop\u2019s name (#199).',
+  ]},
   {version:'5.46.1', date:'2026-12-24', changes:[
     'Edit Template: the Amount box is wider, so the whole figure shows next to the \u26a1 Smart button; the \u2715 column no longer takes the spare room.'
   ]},
@@ -5986,25 +5991,29 @@ function jvSugAcceptAll(){ (jvDraft.lines||[]).forEach((l,i)=>{ if(!l._sugOk && 
 function jvLineRow(l,i){
   const bcOn = jvBalanceCheckMode;
   const sug = l._sugOk? null : jvLineSuggestion(l);
+  const rem = jvRememberHTML(l,i);
   const bcSelected = jvBalanceCheckSelected.has(i);
   return `<tr style="${bcOn && !bcSelected? 'opacity:.4' : ''}">
     ${bcOn? `<td style="text-align:center"><input type="checkbox" ${bcSelected?'checked':''} onchange="toggleJvBalanceCheckLine(${i})"></td>` : ''}
     <td class="autoc"><div style="display:flex;gap:4px;align-items:center">
-      <input id="jvAcc_${i}" style="flex:1${sug? ';border-color:var(--yellow);background:color-mix(in srgb, var(--yellow) '+(sug==='exact'?'22':'10')+'%, transparent)' : ''}"${sug? ` class="jv-sug-${sug}" title="Suggested from the account you used for this shop before${sug==='word'?' (similar name)':''}: keep it or pick another"` : ''} placeholder="Search account…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${l.acc? esc(accName(l.acc)) : (l._q||'')}"
+      <span style="position:relative;flex:1;display:flex">
+      <input id="jvAcc_${i}" style="flex:1${sug? ';border-color:var(--yellow);padding-right:30px' : ''}"${sug? ` class="jv-sug-${sug}" title="Suggested from the account you used for this shop before${sug==='word'?' (similar name)':''}: keep it or pick another"` : ''} placeholder="Search account…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${l.acc? esc(accName(l.acc)) : (l._q||'')}"
         oninput="jvAccInput(${i},this.value)" onfocus="jvAccInput(${i},this.value)"
         onkeydown="jvAccKey(event,${i})" onblur="setTimeout(()=>closeAcDrop(${i}),150)">
-      ${sug? `<span id="jvSug_${i}" class="mut" style="font-size:10.5px;color:var(--yellow);white-space:nowrap">suggested <button type="button" class="btn ghost sm" style="padding:0 5px;font-size:11px" title="Keep this account" aria-label="Accept the suggested account" data-jvsugok="${i}" onclick="jvSugAccept(${i})">\u2713</button></span>` : ''}
+      ${sug? `<span id="jvSug_${i}" style="position:absolute;right:5px;top:50%;transform:translateY(-50%)"><button type="button" class="btn ghost sm" style="padding:0 5px;font-size:11px;line-height:16px;color:var(--yellow);border-color:var(--yellow)" title="Suggested${sug==='word'?' (similar name)':''}: keep this account" aria-label="Accept the suggested account" data-jvsugok="${i}" onclick="jvSugAccept(${i})">\u2713</button></span>` : ''}
+      </span>
       ${i>0? `<button type="button" class="x" title="Copy account from line above" onclick="copyAccAbove(${i})">⤴</button>` : ''}
       <button type="button" class="x" title="Clear" onclick="clearJVField(${i},'acc')">✕</button>
       <div class="acdrop" id="acdrop_${i}"></div>
     </div></td>
     <td class="autoc"><div style="display:flex;gap:4px;align-items:center">
-      <input id="jvDescr_${i}" style="flex:1" autocomplete="off" value="${esc(l.descr)}" oninput="jvDescrInput(${i},this.value)" onfocus="jvDescrInput(${i},this.value)"
-        onkeydown="jvDescrKey(event,${i})" onblur="setTimeout(()=>closeDescrDrop(${i}),150)" placeholder="Description">
+      <span style="position:relative;flex:1;display:flex">
+      <input id="jvDescr_${i}" style="flex:1${rem? ';padding-right:28px' : ''}" autocomplete="off" value="${esc(l.descr)}" oninput="jvDescrInput(${i},this.value)" onfocus="jvDescrInput(${i},this.value)"
+        onkeydown="jvDescrKey(event,${i})" onblur="setTimeout(()=>closeDescrDrop(${i}),150)" placeholder="Description">${rem}</span>
       ${i>0? `<button type="button" class="x" title="Copy description from line above" onclick="copyDescrAbove(${i})">⤴</button>` : ''}
       <button type="button" class="x" title="Clear" onclick="clearJVField(${i},'descr')">✕</button>
       <div class="acdrop" id="descrdrop_${i}"></div>
-    </div>${jvRememberHTML(l,i)}</td>
+    </div></td>
     <td><div style="display:flex;gap:4px;align-items:center">
       <input id="jvAmt_${i}" class="num" style="flex:1" type="text" inputmode="decimal" autocomplete="off" value="${l.amt===''?'':fmt2(l.amt)}"
         oninput="jvDraft.lines[${i}].amt=this.value"
@@ -6208,7 +6217,7 @@ function jvAccKey(ev,i){
 // Once he types or picks an account himself, the suggestion colour goes.
 function jvSugClear(i){
   const inp = document.getElementById('jvAcc_'+i), tag = document.getElementById('jvSug_'+i);
-  if(inp){ inp.style.borderColor=''; inp.style.background=''; inp.classList.remove('jv-sug-exact','jv-sug-word'); inp.removeAttribute('title'); }
+  if(inp){ inp.style.borderColor=''; inp.style.background=''; inp.style.paddingRight=''; inp.classList.remove('jv-sug-exact','jv-sug-word'); inp.removeAttribute('title'); }
   if(tag) tag.remove();
 }
 function pickJVAcc(i,accId){
@@ -6773,19 +6782,20 @@ function smsFindPartner(r, accA, accB, pool, taken){
 // the group's own account comes first (one per SMS, plus its fee lines), then the other halves in the
 // same order, then the fee other halves and transfer-fee differences at the bottom. The other half's
 // account is filled only when it's one of his own mapped accounts; otherwise he picks it.
-// v5.12 (#62): a cashback SMS names no merchant, so it borrows its purchase's: same card and minute, else the
-// nearest earlier purchase on that card. (#64) Its other half goes to the cashback account set in Numbers & accounts.
+// v5.12 (#62): a cashback SMS names no merchant, so it borrows its purchase's on the same card. v5.47 (#199): only a
+// purchase within 2 minutes counts; a lone cashback means the purchase SMS never arrived (no signal). (#64) Its other half goes to the cashback account set in Numbers & accounts.
 const smsIsCashback = r => /cashback/i.test(r.kind||'') || /^cashback$/i.test(r.descr||'');
 function smsCashbackPurchase(r){
-  const at = x => (x.date||'')+' '+(x.time||'');
+  const mins = x => Date.parse((x.date||'')+'T'+(x.time||'00:00')+':00Z')/60000, t = mins(r);
+  const gap = x => Math.abs(mins(x)-t);
   const cands = (D.smsInbox||[]).filter(x=>x.id!==r.id && x.source===r.source && x.acct===r.acct && x.side==='Cr' && !smsIsCashback(x)
-    && x.status!=='review' && x.status!=='dismissed' && at(x)<=at(r));
-  return cands.find(x=>at(x)===at(r)) || cands.sort((a,b)=>at(b).localeCompare(at(a)))[0] || null;
+    && x.status!=='review' && x.status!=='dismissed' && gap(x)<=2);
+  return cands.sort((a,b)=>gap(a)-gap(b))[0] || null;
 }
 function smsDescr(r){
   if(!smsIsCashback(r)) return getSmsNames()[smsMerchantKey(r)] || r.descr;
   const p = smsCashbackPurchase(r);
-  return p? `Cashback \u00b7 ${smsDescr(p)} (${fmt2(p.amt||0)})` : 'Cashback (purchase not found)';
+  return p? `Cashback \u00b7 ${smsDescr(p)} (${fmt2(p.amt||0)})` : 'Cashback (purchase SMS missing)';
 }
 // v5.45 (#193): merchant names he chose to keep, synced in dismissals.smsNames {merchant key: name}.
 function getSmsNames(){ return getUiDismissals().smsNames || {}; }
@@ -6839,7 +6849,8 @@ function jvRememberHTML(l,i,names){
   const r = smsRowOf(l);
   if(!r || smsIsCashback(r) || smsAccFor(r.counter) || !smsMerchantKey(r) || jvDraft.lines.findIndex(x=>x.smsId===l.smsId)!==i) return '';
   const kept = (names || getSmsNames())[smsMerchantKey(r)];
-  return `<button type="button" class="btn ghost sm" data-smsrem="${i}" style="font-size:11px;margin-top:3px" title="Type the name the next SMS from ${esc(r.descr)} should arrive with" onclick="smsRememberName(${i})">\ud83c\udff7 ${kept? 'Remembered as '+esc(kept)+' \u270e' : 'Remember this name\u2026'}</button>`;
+  const tip = kept? 'Remembered as '+esc(kept)+' (click to change)' : 'Remember this name\u2026 (the next SMS from '+esc(r.descr)+' arrives with it)';
+  return `<button type="button" class="x" data-smsrem="${i}" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:13px;padding:2px${kept? ';color:var(--accent)' : ';opacity:.7'}" title="${tip}" aria-label="${tip}" onclick="smsRememberName(${i})">\ud83c\udff7</button>`;
 }
 function getSmsCashbackAcc(){ const v = Number(getUiDismissals().smsCashbackAcc); return v && ACC_BY_ID[v]? v : null; }
 async function setSmsCashbackAcc(v){
