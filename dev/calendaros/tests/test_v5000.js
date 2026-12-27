@@ -151,7 +151,7 @@ function setup() {
     t.state.healthViewDate = today;
     t.state.health = [{ date: win.addDays(today, -1), dayComplete: true, custom: {} }, { date: win.addDays(today, -2), custom: { m1: 5 } }];
     let html = win.renderHealthView();
-    const strip = (html.match(/<div class="v5-daystrip"[\s\S]*?<\/div>/) || [''])[0];
+    const strip = (html.match(/<div class="v5-daystrip[^"]*"[\s\S]*?<\/div>/) || [''])[0];
     check('health: seven days in the strip', (strip.match(/<button/g) || []).length === 7, strip.length);
     check('health: complete and partial dots', strip.includes('class="full"'));
     check('health: today is the active day', strip.includes(`setHealthViewDate('${today}')`) && /class="active"/.test(strip));
