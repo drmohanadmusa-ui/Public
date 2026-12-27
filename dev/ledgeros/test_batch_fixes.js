@@ -8183,6 +8183,7 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV545RememberedNames();
   await testV545StaleStatementsOneLine();
   await testV5461TemplateAmountWidth();
+  await testV547JvLineMarkersAndLoneCashback();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -10629,8 +10630,8 @@ async function testV512CashbackIsNamedAfterItsPurchaseAndGoesToItsAccount(){
     R(4, {acct:'7777', time:'18:05', amt:0.28, side:'Dr', descr:'Cashback', kind:'Cashback'}),
     R(5, {acct:'7777', date:'2026-11-01', time:'09:00', amt:1, side:'Dr', descr:'Cashback', kind:'Cashback'}));
   assert(sb.smsDescr(D.smsInbox[1])==='Cashback · TEST SHOP (75.00)', 'Same card and minute: named after that purchase, got ' + sb.smsDescr(D.smsInbox[1]));
-  assert(sb.smsDescr(D.smsInbox[3])==='Cashback · CAFE TEST (40.00)', 'Otherwise the nearest earlier purchase on the card');
-  assert(sb.smsDescr(D.smsInbox[4])==='Cashback (purchase not found)', 'No purchase before it: says so');
+  assert(sb.smsDescr(D.smsInbox[3])==='Cashback (purchase SMS missing)', 'v5.47 (#199): a purchase 5 minutes earlier is not borrowed; got ' + sb.smsDescr(D.smsInbox[3]));
+  assert(sb.smsDescr(D.smsInbox[4])==='Cashback (purchase SMS missing)', 'No purchase near it: says so');
   await sb.__map({'7777':10101});
   let lines = sb.smsBuildJVs('a:10101').jvs.find(j=>j.date==='2026-11-11').lines.filter(l=>l.smsId===2);
   assert(lines.length===2 && lines.every(l=>l.descr==='Cashback · TEST SHOP (75.00)') && lines[1].acc==='', 'The JV lines carry the name; no cashback account set = blank other half');
@@ -10758,8 +10759,8 @@ async function testV513SuggestionIsAmberUntilChanged(){
   const idx = (id, n) => jv.lines.map((l,i)=>[l,i]).filter(([l])=>l.smsId===id)[n][1];
   const html = i => sb.jvLineRow(jv.lines[i], i);
   const i1 = idx(1,1), i2 = idx(2,1), own = idx(1,0);
-  assert(/class="jv-sug-exact"/.test(html(i1)) && /var\(--yellow\) 22%/.test(html(i1)) && />suggested[ <]/.test(html(i1)), 'Exact shop: amber with a suggested tag');   // v5.44 (#190): the ✓ follows the word
-  assert(/class="jv-sug-word"/.test(html(i2)) && /var\(--yellow\) 10%/.test(html(i2)), 'Similar name: paler amber');
+  assert(/class="jv-sug-exact"/.test(html(i1)) && /border-color:var\(--yellow\)/.test(html(i1)) && /title="Suggested/.test(html(i1)), 'Exact shop: yellow outline, suggested in the tooltip');   // v5.44 (#190): the ✓ follows the word
+  assert(/class="jv-sug-word"/.test(html(i2)) && /border-color:var\(--yellow\)/.test(html(i2)) && /\(similar name\)/.test(html(i2)) && !/color-mix/.test(html(i2)), 'Similar name: the same outline (one shade since v5.47), the tooltip says similar name');
   assert(!/jv-sug-/.test(html(own)) && !/>suggested[ <]/.test(html(own)), 'The card/bank line is never coloured');
   jv.lines[i1].acc = 60104;
   assert(!/jv-sug-/.test(html(i1)), 'Another account in the line: no colour');
@@ -13398,7 +13399,7 @@ async function testV545RememberedNames(){
   assert(/for GRN MART /.test(asked) && /\|GRN MART$/.test(asked), '#194: the window is filled with the shop name as the SMS gives it; got ' + asked);
   assert(sb.getSmsNames()['grn mart']==='HHR' && jv()[0].descr==='Ticket for two', '#194: the typed name is saved straight away; the line keeps its own description; got ' + JSON.stringify(sb.getSmsNames()));
   const btn = sb.document.querySelector('[data-smsrem="0"]');
-  assert(btn && /Remembered as HHR/.test(btn.textContent), '#194: the button shows the remembered name');
+  assert(btn && /Remembered as HHR/.test(btn.getAttribute('title')||''), '#194/#197: the button shows the remembered name (tooltip)');
   sb.prompt = (q, d)=>{ asked = d; return null; };
   await sb.smsRememberName(0);
   assert(asked==='HHR' && sb.getSmsNames()['grn mart']==='HHR', '#194: the window opens with the remembered name; Cancel changes nothing');
@@ -13419,6 +13420,39 @@ async function testV545RememberedNames(){
   await sb.smsRememberName(0);
   await sb.smsForgetName('grn mart');
   assert(sb.smsBuildJVs('a:10101').jvs[0].lines[0].descr==='GRN MART', '#193: forgetting a name brings the SMS text back');
+}
+// v5.47 (#197, #198, #199): tag inside the description box, outline-only suggestion, lone cashback. Invented figures.
+async function testV547JvLineMarkersAndLoneCashback(){
+  const {sb, D, R} = v545Sandbox();
+  await sb.__map({'1111':10101});
+  await sb.smsCreateJVs('a:10101', true);
+  const jv = () => vm.runInContext('jvDraft', sb).lines;
+  sb.renderNewJV();
+  const descrBox = sb.document.getElementById('jvDescr_0'), tag = sb.document.querySelector('[data-smsrem="0"]');
+  assert(descrBox && tag && tag.parentElement===descrBox.parentElement && /position:absolute/.test(tag.getAttribute('style')||'') && /padding-right/.test(descrBox.getAttribute('style')||''), '#197: the tag sits inside the description box');
+  assert(tag && !/Remember this name/.test(tag.textContent) && /Remember this name/.test(tag.getAttribute('title')||''), '#197: icon only, the words are in the tooltip');
+  const s2 = v513Sandbox(), sb2 = s2.sb;
+  await sb2.__map({'1111':10101});
+  s2.D.smsInbox.push(s2.R(1, {descr:'GREEN MART 12', amt:33}));
+  sb2.document.body.innerHTML += '<div id="modalRoot"></div>';
+  sb2.__set('screen', 'newjv');
+  await sb2.smsCreateJVs('a:10101', true);
+  sb2.renderNewJV();
+  const lines2 = vm.runInContext('jvDraft', sb2).lines;
+  const i1 = lines2.findIndex(l=>sb2.jvLineSuggestion(l));
+  const row = i1>=0? sb2.jvLineRow(lines2[i1], i1) : '';
+  assert(i1>=0 && !/color-mix/.test(row) && !/>suggested[ <]/.test(row) && /border-color:var\(--yellow\)/.test(row), '#198: outline only, no fill, no word beside the box');
+  const acc = sb2.document.getElementById('jvAcc_'+i1), ok = sb2.document.querySelector('[data-jvsugok="'+i1+'"]');
+  assert(acc && ok && ok.closest('span[id^="jvSug_"]') && ok.closest('span[id^="jvSug_"]').parentElement===acc.parentElement, '#198: the ✓ sits inside the account box');
+  if(i1>=0) sb2.jvSugAccept(i1);
+  assert(acc && !acc.style.paddingRight && !acc.style.borderColor, '#198: accepting clears the outline and the room for the ✓');
+  D.smsInbox.push(R(51, {acct:'1111', date:'2026-11-12', time:'10:00', amt:30, side:'Cr', descr:'TEST CAFE', kind:'POS purchase'}),
+    R(52, {acct:'1111', date:'2026-11-12', time:'10:02', amt:0.2, side:'Dr', descr:'Cashback', kind:'Cashback'}),
+    R(53, {acct:'1111', date:'2026-11-12', time:'10:03', amt:0.4, side:'Dr', descr:'Cashback', kind:'Cashback'}),
+    R(54, {acct:'1111', date:'2026-11-12', time:'09:59', amt:0.1, side:'Dr', descr:'Cashback', kind:'Cashback'}));
+  const d = id => sb.smsDescr(D.smsInbox.find(x=>x.id===id));
+  assert(d(52)==='Cashback · TEST CAFE (30.00)' && d(54)==='Cashback · TEST CAFE (30.00)', '#199: a purchase within 2 minutes (before or after) still names it; got ' + d(52) + ' / ' + d(54));
+  assert(d(53)==='Cashback (purchase SMS missing)', '#199: 3 minutes away is not borrowed; got ' + d(53));
 }
 // v5.46.1 (#196): Edit Template gives the Amount column room for the figure and the Smart button.
 async function testV5461TemplateAmountWidth(){
