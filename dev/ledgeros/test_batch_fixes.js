@@ -8184,6 +8184,7 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV545StaleStatementsOneLine();
   await testV5461TemplateAmountWidth();
   await testV547JvLineMarkersAndLoneCashback();
+  await testV548PasteJv();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -13453,6 +13454,55 @@ async function testV547JvLineMarkersAndLoneCashback(){
   const d = id => sb.smsDescr(D.smsInbox.find(x=>x.id===id));
   assert(d(52)==='Cashback · TEST CAFE (30.00)' && d(54)==='Cashback · TEST CAFE (30.00)', '#199: a purchase within 2 minutes (before or after) still names it; got ' + d(52) + ' / ' + d(54));
   assert(d(53)==='Cashback (purchase SMS missing)', '#199: 3 minutes away is not borrowed; got ' + d(53));
+}
+// v5.48 (#200): Paste JV from the data chat. Invented accounts and figures.
+async function testV548PasteJv(){
+  const sb = makeSandbox(); const D = vm.runInContext('D', sb);
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  [[19101,'Test Bank'],[39107,'Test Salary'],[39207,'Test Other'],[19213,'Test Receivable']].forEach(([id,n])=>D.accounts.push({id, name:n, descr:n, category:'Other', status:'Active', acc_type:'Individual Account'}));
+  sb.rebuildIndex();
+  sb.__set('screen', 'newjv'); sb.resetJVDraft();
+  const toasts = []; sb.__set('toast', (t, bad)=>toasts.push([t, !!bad]));
+  const jv = () => vm.runInContext('jvDraft', sb);
+  jv().date = '2026-12-01';
+  sb.renderNewJV();
+  assert(/onclick="openJvPaste\(\)"[^>]*>[^<]*Paste JV/.test(sb.document.getElementById('app').innerHTML), '#200: New JV has a Paste JV button');
+  const json = JSON.stringify({ledgeros_jv:1, lines:[{acc:19101, dr:3000, cr:0, descr:'Final settlement'}, {acc:39207, dr:150.5, cr:0, descr:'Recovery'},
+    {acc:19213, dr:0, cr:2000, descr:'Clear accrual'}, {acc:39107, dr:0, cr:250.5, descr:'Salary above accrual'}, {acc:39207, dr:0, cr:900, descr:'Leave'}]});
+  assert(sb.jvPasteText(json)===true, '#200: a JSON block is accepted');
+  let L = jv().lines;
+  assert(L.length===5 && L[0].acc===19101 && L[0].amt===3000 && L[2].amt===-2000 && L[3].amt===-250.5 && L[4].descr==='Leave', '#200: debit = plus, credit = minus, in order; got ' + JSON.stringify(L.map(l=>[l.acc,l.amt])));
+  assert(jv().date==='2026-12-01', '#200d: the JV keeps its own date');
+  assert(toasts.length && /^5 lines added · Balanced$/.test(toasts[toasts.length-1][0]) && !toasts[toasts.length-1][1], '#200g: the note says balanced; got ' + JSON.stringify(toasts));
+  // a table copied from chat (tabs), with a Total row and a code not in the chart, out of balance
+  const tsv = 'Account\tDebit\tCredit\tDescription\n19101 Test Bank\t1,000.00\t\tIn\n77777 Missing\t\t400.00\tNot here\n39107 Test Salary\t\t500.00\tPay\nTotal\t1,000.00\t900.00\t';
+  sb.jvPasteText(tsv);
+  const modal = sb.document.getElementById('modalRoot').innerHTML;
+  assert(/data-jvpaste="add"/.test(modal) && /data-jvpaste="replace"/.test(modal) && jv().lines.length===5, '#200h: with lines already there it asks Replace / Add below, nothing changed yet');
+  const pend = vm.runInContext('window._jvPasted', sb); if(pend) sb.jvPasteApply(pend, 'add');
+  L = jv().lines;
+  assert(L.length===8 && L[5].acc===19101 && L[5].amt===1000 && L[6].acc==='' && L[6].descr==='Not here' && L[6].amt===-400 && L[7].amt===-500, '#200b: Add below keeps the old lines; the unknown code leaves the account empty; got ' + JSON.stringify(L.slice(5).map(l=>[l.acc,l.amt])));
+  const last = toasts[toasts.length-1] || ['', false];
+  assert(/^3 lines added · Out by 100\.00 · 1 account not in your chart, left empty \(77777\)$/.test(last[0]) && last[1], '#200c: out of balance and the missing code are shown; got ' + last[0]);
+  // a raw markdown table, Replace
+  sb.jvPasteText('| Account | Debit | Credit | Description |\n|---|---|---|---|\n| 19101 Test Bank | 20 | | A |\n| 39207 Test Other | | 20 | B |');
+  sb.jvPasteApply(vm.runInContext('window._jvPasted', sb), 'replace');
+  L = jv().lines;
+  assert(L.length===2 && L[0].amt===20 && L[1].acc===39207 && L[1].amt===-20 && L[1].descr==='B', '#200a: a markdown table works too, Replace drops the old lines; got ' + JSON.stringify(L.map(l=>[l.acc,l.amt,l.descr])));
+  assert(sb.jvParsePasted('hello there')===null && sb.jvParsePasted('{"lines":[]}')===null && sb.jvParsePasted('{bad json')===null, '#200: anything else is not a JV');
+  // the button reads the clipboard; refused or not a JV = the paste box
+  sb.resetJVDraft();
+  let clip = async()=>json;
+  Object.defineProperty(sb.navigator, 'clipboard', {value:{readText:()=>clip()}, configurable:true});
+  await sb.openJvPaste();
+  assert(jv().lines.length===5 && jv().lines[0].acc===19101, '#200a: the button fills straight from the clipboard');
+  sb.closeModal();
+  clip = async()=>{ throw new Error('NotAllowedError'); };
+  await sb.openJvPaste();
+  assert(sb.document.getElementById('jvPasteBox') && jv().lines.length===5, '#200f: clipboard refused: the paste box opens, nothing changed');
+  sb.closeModal(); clip = async()=>'just some text';
+  await sb.openJvPaste();
+  assert(sb.document.getElementById('jvPasteBox') && /doesn\u2019t hold a JV/.test(sb.document.getElementById('modalRoot').textContent), '#200f: not a JV on the clipboard: the box opens and says so');
 }
 // v5.46.1 (#196): Edit Template gives the Amount column room for the figure and the Smart button.
 async function testV5461TemplateAmountWidth(){
