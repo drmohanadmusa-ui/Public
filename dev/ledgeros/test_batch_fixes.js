@@ -8185,6 +8185,7 @@ async function testOlderTransferPairsStillShowAsOneMove(){
   await testV5461TemplateAmountWidth();
   await testV547JvLineMarkersAndLoneCashback();
   await testV548PasteJv();
+  await testV5481PasteJvCsv();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })();
@@ -13503,6 +13504,27 @@ async function testV548PasteJv(){
   sb.closeModal(); clip = async()=>'just some text';
   await sb.openJvPaste();
   assert(sb.document.getElementById('jvPasteBox') && /doesn\u2019t hold a JV/.test(sb.document.getElementById('modalRoot').textContent), '#200f: not a JV on the clipboard: the box opens and says so');
+}
+// v5.48.1 (#201): Paste JV reads the Ledger import CSV; a failed paste keeps its text. Invented accounts and figures.
+async function testV5481PasteJvCsv(){
+  const sb = makeSandbox(); const D = vm.runInContext('D', sb);
+  sb.document.body.innerHTML += '<div id="modalRoot"></div>';
+  [[19101,'Test Bank'],[39107,'Test Salary'],[39207,'Test Other']].forEach(([id,n])=>D.accounts.push({id, name:n, descr:n, category:'Other', status:'Active', acc_type:'Individual Account'}));
+  sb.rebuildIndex();
+  sb.__set('screen', 'newjv'); sb.resetJVDraft(); sb.__set('toast', ()=>{});
+  const jv = () => vm.runInContext('jvDraft', sb);
+  jv().date = '2026-12-01';
+  const csv = 'JV#,Date,Account#,Description,Amount,Alloc#\n9001,2026-12-29,19101,Final settlement,1200.50,\n9001,2026-12-29,39207,"Recovery, wellness",30,\n9001,2026-12-29,39107,Salary above accrual,-1230.50,\n';
+  assert(sb.jvPasteText(csv)===true, '#201a: the Ledger import CSV is accepted');
+  const L = jv().lines;
+  assert(L.length===3 && L[0].acc===19101 && L[0].amt===1200.5 && L[1].descr==='Recovery, wellness' && L[2].acc===39107 && L[2].amt===-1230.5, '#201a: account, description (quoted comma kept) and signed amount; got ' + JSON.stringify(L.map(l=>[l.acc,l.amt,l.descr])));
+  assert(jv().date==='2026-12-01', '#201a: the CSV date is ignored, the JV keeps its own');
+  const dc = sb.jvParsePasted('Account,Debit,Credit,Description\n19101,50,,A\n39207,,50,B');
+  assert(dc && dc.length===2 && dc[0].amt===50 && dc[1].amt===-50, '#201a: a CSV with Debit / Credit columns works too; got ' + JSON.stringify(dc));
+  sb.resetJVDraft();
+  sb.jvPasteText('JV#;Date;Something\nnot a jv');
+  const box = sb.document.getElementById('jvPasteBox'), msg = sb.document.getElementById('modalRoot').textContent;
+  assert(box && box.value==='JV#;Date;Something\nnot a jv' && /starting at: \u201cJV#;Date;Something\u201d/.test(msg), '#201b: a failed paste keeps the text and names the line it stopped at; got ' + (box && box.value) + ' | ' + msg.slice(0,160));
 }
 // v5.46.1 (#196): Edit Template gives the Amount column room for the figure and the Smart button.
 async function testV5461TemplateAmountWidth(){

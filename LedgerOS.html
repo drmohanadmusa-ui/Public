@@ -641,12 +641,15 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.48.0';
+const APP_VERSION = '5.48.1';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.48.1', date:'2026-12-29', changes:[
+    '\ud83d\udccb Paste JV also reads the Ledger import CSV (JV#, Date, Account#, Description, Amount, Alloc#): the account, description and amount are used, the JV keeps its own date. If a paste can\u2019t be read, the text stays in the box and the message shows the line it stopped at (#201).',
+  ]},
   {version:'5.48.0', date:'2026-12-29', changes:[
     'New JV: \ud83d\udccb Paste JV fills the lines from a JV the LedgerOS Data Questions chat prepared. Copy its JSON block (or the table itself) and press the button: it reads the clipboard and adds the lines (debit as plus, credit as minus), on the JV\u2019s own date. A short note says how many lines came in, whether they balance (or by how much they are out), and which account codes are not in your chart (those lines are left without an account). If the JV already has lines it asks Replace or Add below. If the browser won\u2019t let it read the clipboard, a box opens for Ctrl+V (#200).',
   ]},
@@ -5806,6 +5809,14 @@ function jvParsePasted(text){
     if(!Array.isArray(ls) || !ls.length) return null;
     return ls.map(l=>({code: parseInt(l.acc,10)||null, amt: r2('amt' in l? num(l.amt) : num(l.dr)-num(l.cr)), descr: String(l.descr||'').trim()}));
   }
+  // v5.48.1 (#201): the Ledger import CSV (header with Account# and Amount, or Debit / Credit); JV#, Date and Alloc# are ignored.
+  const head = (t.split(/\r?\n/)[0]||'').toLowerCase();
+  if(!head.includes('\t') && !head.includes('|') && head.includes(',') && /account/.test(head) && /amount|debit|credit/.test(head)){
+    const objs = csvToObjects(t), key = o => Object.keys(o).find(k=>/^account\s*(#|no|code)?$/.test(k));
+    const ls = objs.filter(o=>/^\d{3,}/.test(o[key(o)]||'')).map(o=>({code: parseInt(o[key(o)],10),
+      amt: r2('amount' in o? num(o.amount) : num(o.debit)-num(o.credit)), descr: o.description||''}));
+    return ls.length? ls : null;
+  }
   const rows = t.split(/\r?\n/).map(r=>(r.includes('\t')? r.split('\t') : r.split('|').filter((c,i,a)=>!(i===0||i===a.length-1) || c.trim())).map(c=>c.trim()))
     .filter(c=>/^\d{3,}/.test(c[0]||'') && c.length>=3);
   if(!rows.length) return null;
@@ -5828,7 +5839,11 @@ function jvPasteApply(parsed, mode){
 }
 function jvPasteText(text){
   const parsed = jvParsePasted(text);
-  if(!parsed){ jvPasteBox('That isn\u2019t a JV block. Copy the whole JSON block (from { to }) or the table, then paste it here.'); return false; }
+  if(!parsed){
+    const first = (String(text||'').split(/\r?\n/).find(l=>l.trim())||'').trim().slice(0,70);
+    jvPasteBox('Couldn\u2019t read this as a JV'+(first? ', starting at: \u201c'+first+'\u201d' : '')+'. Paste the JSON block (from { to }), the table, or the Ledger import CSV.', text);
+    return false;
+  }
   if(!jvDraft.lines.some(l=>!jvIsBlankLine(l))){ jvPasteApply(parsed, 'replace'); return true; }
   window._jvPasted = parsed;
   showModal(`<h3>\ud83d\udccb Paste JV</h3><p class="mut">This JV already has lines. ${parsed.length} line${parsed.length===1?'':'s'} to add.</p>
@@ -5837,9 +5852,9 @@ function jvPasteText(text){
     <button class="btn pri" data-jvpaste="replace" onclick="jvPasteApply(window._jvPasted,'replace')">Replace</button></div>`);
   return true;
 }
-function jvPasteBox(note){
+function jvPasteBox(note, text){
   showModal(`<h3>\ud83d\udccb Paste JV</h3><p class="mut">${esc(note||'The browser didn\u2019t let LedgerOS read the clipboard. Press Ctrl+V in the box.')}</p>
-    <textarea id="jvPasteBox" rows="6" style="width:100%;font-family:monospace" placeholder="Paste the JV block here" onpaste="setTimeout(()=>jvPasteText(this.value),0)"></textarea>
+    <textarea id="jvPasteBox" rows="6" style="width:100%;font-family:monospace" placeholder="Paste the JV block here" onpaste="setTimeout(()=>jvPasteText(this.value),0)">${esc(text||'')}</textarea>
     <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" onclick="jvPasteText(document.getElementById('jvPasteBox').value)">Fill the JV</button></div>`);
   const b = document.getElementById('jvPasteBox'); if(b) b.focus();
 }
