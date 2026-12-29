@@ -31,3 +31,15 @@ Question: $ARGUMENTS
 4. **Query, then cross-check.** Run small, specific queries. Re-derive any total a second way (for example, the sum of lines vs a running balance). Say if the two disagree.
 5. **Answer plainly.** Lead with the number or finding. Use SAR, or USD for platform cash, with thousands separators. Then give a short note on how you got it (the tables and the filter), so he can check it in the app.
 6. If the data looks wrong (a missing buy, an unbalanced JV, a stale price), point it out and say where in the app he can fix it. **Don't fix it yourself.**
+7. **Proposing a JV for him to post (#200, his rules 2026-12-29).** He posts every JV himself; you only prepare it.
+   - **Existing accounts only.** Every line uses an account code that exists in `pd_accounts` (active, `Individual Account` or `Accrual Account`). If the right account doesn't exist, don't use a near one and don't invent a code: say which account is needed (suggested name and category) and **ask him to create it** in the app first. Give the JV once it exists.
+   - **Balance check.** Debits must equal credits. If the JV you propose doesn't balance, say so plainly, with the difference, above the table.
+   - **Show it** as the usual table: Account (`code name`), Debit, Credit, Description, then a Total row.
+   - **Then end with one JSON block**, in a ```json code block so it has a Copy button. He copies it and presses 📋 Paste JV in New JV, which fills the lines on the JV's own date (no date in the block):
+     ```json
+     {"ledgeros_jv": 1, "lines": [
+      {"acc": 10101, "dr": 100.00, "cr": 0, "descr": "Example debit"},
+      {"acc": 30101, "dr": 0, "cr": 100.00, "descr": "Example credit"}
+     ]}
+     ```
+     One object per table row, in the same order; `acc` is the account code as a number; amounts in SAR, plain numbers without commas; one of `dr`/`cr` is 0.

@@ -641,12 +641,15 @@ const SEED = {"accounts":[],"ledger":[],"budget":[],"templates":[],"categories":
 <script>
 /* ============================= STATE ============================= */
 // Bump this on every shipped change (major.minor.patch). Shown in Settings.
-const APP_VERSION = '5.47.0';
+const APP_VERSION = '5.48.0';
 // STANDING CONVENTION (as of v3.6.1, applies to every release from here on):
 // every time APP_VERSION is bumped, add a matching entry to CHANGELOG below —
 // version, date (YYYY-MM-DD), and a short bullet list of what changed. This is
 // shown to the person in Settings → Change Log. Do not skip this step.
 const CHANGELOG = [
+  {version:'5.48.0', date:'2026-12-29', changes:[
+    'New JV: \ud83d\udccb Paste JV fills the lines from a JV the LedgerOS Data Questions chat prepared. Copy its JSON block (or the table itself) and press the button: it reads the clipboard and adds the lines (debit as plus, credit as minus), on the JV\u2019s own date. A short note says how many lines came in, whether they balance (or by how much they are out), and which account codes are not in your chart (those lines are left without an account). If the JV already has lines it asks Replace or Add below. If the browser won\u2019t let it read the clipboard, a box opens for Ctrl+V (#200).',
+  ]},
   {version:'5.47.0', date:'2026-12-27', changes:[
     'New JV: the \ud83c\udff7 Remember this name button is now a small tag inside the description box, at its right edge, so SMS lines are the same height as the rest. It turns the accent colour once a name is remembered; hover to see the name (#197).',
     'New JV: a suggested account has only a yellow outline (no amber fill, one shade for every suggestion) and a small \u2713 inside the box to accept it. \u201cSuggested\u201d is in the tooltip, and every account box is now the same width (#198).',
@@ -5792,6 +5795,61 @@ function clearAllJVLines(){
 }
 if(jvDraft.lines.length===0) resetJVDraft();
 
+// v5.48 (#200): a JV copied from the data chat. JSON {lines:[{acc, dr, cr, descr}]} (or amt), else a copied table:
+// one row per line, cells by tab or | (markdown), first cell starts with the account code, then debit, credit, description.
+function jvParsePasted(text){
+  const t = String(text||'').trim(), num = v => Number(String(v==null?'':v).replace(/[,\s]/g,''))||0;
+  const r2 = v => Math.round(v*100)/100;
+  if(/^[{\[]/.test(t)){
+    let o; try{ o = JSON.parse(t); }catch(e){ return null; }
+    const ls = Array.isArray(o)? o : o && o.lines;
+    if(!Array.isArray(ls) || !ls.length) return null;
+    return ls.map(l=>({code: parseInt(l.acc,10)||null, amt: r2('amt' in l? num(l.amt) : num(l.dr)-num(l.cr)), descr: String(l.descr||'').trim()}));
+  }
+  const rows = t.split(/\r?\n/).map(r=>(r.includes('\t')? r.split('\t') : r.split('|').filter((c,i,a)=>!(i===0||i===a.length-1) || c.trim())).map(c=>c.trim()))
+    .filter(c=>/^\d{3,}/.test(c[0]||'') && c.length>=3);
+  if(!rows.length) return null;
+  return rows.map(c=>({code: parseInt(c[0],10), amt: r2(num(c[1])-num(c[2])), descr: c[3]||''}));
+}
+function jvPastedLines(parsed){
+  return parsed.map(l=>Object.assign(freshLine(), {acc: ACC_BY_ID[l.code]? l.code : '', descr: l.descr, amt: l.amt}));
+}
+function jvPasteApply(parsed, mode){
+  const fresh = jvPastedLines(parsed);
+  const kept = mode==='add'? jvDraft.lines.filter(l=>!jvIsBlankLine(l)) : [];
+  jvDraft.lines = kept.concat(fresh);
+  jvBalanceCheckSelected = new Set();
+  closeModal(); renderNewJV();
+  const total = Math.round(jvTotal()*100)/100, missing = parsed.filter(l=>!ACC_BY_ID[l.code]).map(l=>l.code||'?');
+  const msg = fresh.length+' line'+(fresh.length===1?'':'s')+' added \u00b7 '+(Math.abs(total)<0.005? 'Balanced' : 'Out by '+money(total))
+    + (missing.length? ' \u00b7 '+missing.length+' account'+(missing.length===1?'':'s')+' not in your chart, left empty ('+missing.join(', ')+')' : '');
+  toast(msg, Math.abs(total)>=0.005 || missing.length>0);
+  return msg;
+}
+function jvPasteText(text){
+  const parsed = jvParsePasted(text);
+  if(!parsed){ jvPasteBox('That isn\u2019t a JV block. Copy the whole JSON block (from { to }) or the table, then paste it here.'); return false; }
+  if(!jvDraft.lines.some(l=>!jvIsBlankLine(l))){ jvPasteApply(parsed, 'replace'); return true; }
+  window._jvPasted = parsed;
+  showModal(`<h3>\ud83d\udccb Paste JV</h3><p class="mut">This JV already has lines. ${parsed.length} line${parsed.length===1?'':'s'} to add.</p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn ghost" data-jvpaste="add" onclick="jvPasteApply(window._jvPasted,'add')">Add below</button>
+    <button class="btn pri" data-jvpaste="replace" onclick="jvPasteApply(window._jvPasted,'replace')">Replace</button></div>`);
+  return true;
+}
+function jvPasteBox(note){
+  showModal(`<h3>\ud83d\udccb Paste JV</h3><p class="mut">${esc(note||'The browser didn\u2019t let LedgerOS read the clipboard. Press Ctrl+V in the box.')}</p>
+    <textarea id="jvPasteBox" rows="6" style="width:100%;font-family:monospace" placeholder="Paste the JV block here" onpaste="setTimeout(()=>jvPasteText(this.value),0)"></textarea>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn pri" onclick="jvPasteText(document.getElementById('jvPasteBox').value)">Fill the JV</button></div>`);
+  const b = document.getElementById('jvPasteBox'); if(b) b.focus();
+}
+async function openJvPaste(){
+  let text = '';
+  try{ text = await navigator.clipboard.readText(); }catch(e){ text = ''; }
+  if(!text || !jvParsePasted(text)) return jvPasteBox(text? 'The clipboard doesn\u2019t hold a JV block. Copy it from the data chat, then paste it here.' : '');
+  return jvPasteText(text);
+}
+
 function jvTotal(){ return jvDraft.lines.reduce((s,l)=>s+(Number(l.amt)||0),0); }
 function jvIsBlankLine(l){ return !l.acc && (!l.descr||!l.descr.trim()) && (l.amt===''||l.amt===null||l.amt===undefined); }
 function jvIsCompleteLine(l){ return l.acc && l.descr && l.descr.trim() && l.amt!==''&&l.amt!==null&&l.amt!==undefined && !isNaN(Number(l.amt)); }
@@ -5893,6 +5951,7 @@ function renderNewJV(){
         <div><label class="fl">&nbsp;</label><button class="btn ghost sm" onclick="goManageTemplates()">+ Manage templates</button></div>
         <div><label class="fl">&nbsp;</label><button class="btn ghost sm" onclick="openDraftsModal()">📝 Drafts${jvDrafts.length? ' ('+jvDrafts.length+')':''}</button></div>
         <div><label class="fl">&nbsp;</label><button class="btn ${smsPending().length?'pri':'ghost'} sm" id="smsInboxBtn" onclick="openSmsInbox()">📩 SMS${smsPending().length? ' ('+smsPending().length+')':''}</button></div>
+        <div><label class="fl">&nbsp;</label><button class="btn ghost sm" onclick="openJvPaste()" title="Fill the lines from a JV copied from the data chat (JSON block or table)">\ud83d\udccb Paste JV</button></div>
         <div><label class="fl">&nbsp;</label><button class="btn ${jvBalanceCheckMode?'pri':'ghost'} sm" onclick="toggleJvBalanceCheck()">🔍 Balance Check</button></div>
         <div><label class="fl">&nbsp;</label><button class="btn ghost sm" onclick="clearAllJVLines()">🗑 Clear All</button></div>
       </div>
